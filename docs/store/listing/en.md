@@ -13,17 +13,13 @@ Open legacy sites that need Internet Explorer or 32-bit ActiveX controls. Requir
 ## Detailed description
 
 ```text
-Windows only. Install the free CompatTab companion app once to use the viewer.
+Open older sites that need Internet Explorer or 32-bit ActiveX from Chrome. Use it for public websites, intranets and device settings pages. No site registration required.
 
-Use CompatTab on a trusted business site or device console that needs the Internet Explorer engine or a 32-bit ActiveX control. Click the toolbar button to open the current address in a new tab. The original tab stays open.
+Windows only. Install the free companion app once, then click CompatTab on the page you want to open. If prompted, check the address and click “Open with CompatTab”.
 
-The Windows viewer sits over the tab and hides when you switch tabs. Use the toolbar to go back, go forward, reopen the original address, check the document mode or switch to a separate window. Pop-ups start blocked. You can allow them for the same origin during the session.
+Open only sites you trust. Cross-domain sign-in is unsupported. Results may differ from IE mode in Microsoft Edge.
 
-On first use, download the installer from the setup screen and check that its digital signature is valid. Run it, return to the tab and confirm the site. No site registration is needed. After the first confirmation, clicking the button opens private IPv4 addresses directly. Other addresses require confirmation each time.
-
-The complete address, including parameters, goes to the app on this PC. The extension stores only the fact that you confirmed once. It does not copy Chrome cookies or passwords or send addresses to the developer.
-
-Open only sites you trust. A site may require a separate 32-bit control. Cross-domain sign-in and 64-bit-only controls are unsupported. Results may differ from IE mode in Microsoft Edge.
+The full address goes to the Windows viewer on this PC. The extension saves only your confirmation status. It does not copy Chrome cookies or passwords or send addresses to the developer.
 
 Free and open source under the MIT License. CompatTab is independent of Microsoft and Google.
 

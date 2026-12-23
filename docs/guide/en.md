@@ -21,7 +21,7 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 4. Right-click the file and open **Properties > Digital Signatures**. Select the signature and click **Details**. Run the file only if Windows says "This digital signature is OK."
 5. Run the installer. Keep the IE11 option selected unless your site needs an older document mode.
 6. Return to the CompatTab tab. It checks the connection again automatically. If the screen does not change, click **Check connection**.
-7. Check the requested site and the note about how its address is used, then click **Open with CompatTab**. This first click is the only agreement CompatTab asks for.
+7. Check the requested site and the note about how its address is used, then click **Open with CompatTab**.
 
 To confirm that you have the official file, run `Get-FileHash .\CompatTab-Setup.exe` in PowerShell from the download folder. The result should match the value in `SHA256SUMS.txt` for the same version on the [release page](https://github.com/godxxy1229/CompatTab/releases).
 
@@ -29,10 +29,12 @@ The app is installed for your Windows account only, in `%LOCALAPPDATA%\Programs\
 
 ## Open a website
 
+No site registration is needed. Some addresses require confirmation each time you open them.
+
 | Address | What happens when you click CompatTab |
 | --- | --- |
-| Private IPv4 address (10.x.x.x, 172.16–31.x.x, 192.168.x.x) | Opens directly once you have clicked **Open with CompatTab** for the first time |
-| Domain name, public IP address, localhost, IPv6 | Shows the address and waits for you to click **Open with CompatTab** |
+| Domain name, public IP address, localhost, IPv6 | Check the address and click **Open with CompatTab** each time. |
+| Private IPv4 address (10.x.x.x, 172.16–31.x.x, 192.168.x.x) | After the first confirmation, click the extension button to open directly. |
 | Chrome page or new tab | Lets you type an HTTP or HTTPS address |
 
 If you type an address without a protocol, CompatTab uses HTTP. Type `https://` for HTTPS sites.
