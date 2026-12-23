@@ -2,7 +2,7 @@
 
 **한국어** · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.0과 확장 1.1.1** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.0)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
+> **Windows 1.1.0과 확장 1.1.2** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
 
 CompatTab은 Internet Explorer 엔진이나 ActiveX가 필요한 웹사이트를 Chrome 탭 위치에 맞춘 Windows 뷰어로 엽니다. 무료이며 계정이 필요 없습니다. Microsoft 및 Google과 관련이 없는 비공식 프로그램입니다.
 

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CompatTab – IE 模式与 ActiveX 查看器"
+    "message": "CompatTab – 旧版网站查看器"
   },
   "extDescription": {
-    "message": "在 Chrome 中打开旧版 IE 和 ActiveX 网站的非官方查看器。需要安装免费的 Windows 配套应用。"
+    "message": "打开需要 Internet Explorer 引擎或 32 位 ActiveX 控件的网站。需另行安装免费的 Windows 配套应用。"
   },
   "actionTitle": {
     "message": "使用 CompatTab 打开此页面"
@@ -84,7 +84,7 @@
     "message": "请仅打开您信任的网站。ActiveX 会在这台电脑上运行。部分网站可能需要专用的 32 位控件。"
   },
   "privacy": {
-    "message": "包含参数的完整地址会传送给这台电脑上的 Windows 应用。Chrome 的 Cookie 和密码不会被复制。"
+    "message": "包含参数的完整网址会传给此电脑上的配套应用。不会复制浏览器的 Cookie 或密码。"
   },
   "agreement": {
     "message": "首次确认后，点击扩展程序即可直接打开私有 IPv4 地址。"
@@ -187,5 +187,11 @@
   },
   "readyLabel": {
     "message": "准备就绪"
+  },
+  "localViewer": {
+    "message": "本地查看"
+  },
+  "controlWarning": {
+    "message": "请仅打开可信网站。网站可在此电脑上运行 32 位控件，部分控件需另行安装。"
   }
 }

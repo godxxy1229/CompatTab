@@ -1,16 +1,16 @@
-# CompatTab – IE Mode & ActiveX Viewer
+# CompatTab – Legacy Web Viewer
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-> **Windows 1.1.0 · Chrome extension 1.1.1**
+> **Windows 1.1.0 · Chrome extension 1.1.2**
 >
 > [Signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.0) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
 >
-> Chrome Web Store publication is pending. For now, download the source archive, extract it, and load its **extension** folder in Chrome developer mode. Install the signed Windows companion once. See [the local setup instructions](BUILD.md#local-build).
+> Chrome Web Store publication is pending. For now, download [the source archive](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip), extract it, and load its **extension** folder in Chrome developer mode. Install the signed Windows companion once. See [the local setup instructions](BUILD.md#local-build).
 
 **현재 설치 방법**
 
-1. [소스 ZIP](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Source-1.1.1.zip)을 풀고 폴더를 그대로 보관하세요.
+1. [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 폴더를 그대로 보관하세요.
 2. Chrome 확장 프로그램 관리 화면에서 개발자 모드를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 눌러 소스 안의 `extension` 폴더를 선택하세요.
 3. [Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)의 디지털 서명에 **I-Movement Co., Ltd.**가 표시되는지 확인한 뒤 실행하세요. Chrome에서 필요한 사이트를 열고 CompatTab 버튼을 누르세요.
 
@@ -18,7 +18,7 @@
 
 ## 한국어
 
-**CompatTab – IE 모드 및 ActiveX 뷰어**는 Internet Explorer 엔진이나 ActiveX가 필요한 사이트를 Chrome 탭 위치에 맞춘 Windows 뷰어로 여는 무료 비공식 프로그램입니다. **Windows 전용이며 무료 연결 프로그램을 별도로 설치해야 합니다.**
+**CompatTab – 구형 웹사이트 뷰어**는 Internet Explorer 엔진이나 ActiveX가 필요한 사이트를 Chrome 탭 위치에 맞춘 Windows 뷰어로 여는 무료 비공식 프로그램입니다. **Windows 전용이며 무료 연결 프로그램을 별도로 설치해야 합니다.**
 
 - 사이트를 미리 등록하지 않고 현재 페이지에서 버튼을 눌러 엽니다.
 - 탭 전환에 맞춰 뷰어를 표시하고 문서 모드를 표시합니다. 뒤로, 앞으로, 팝업 허용, 별도 창 전환을 지원합니다.
@@ -30,7 +30,7 @@
 
 ## English
 
-**CompatTab – IE Mode & ActiveX Viewer** is a free, unofficial tool that opens sites needing the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. **It works only on Windows and needs a free companion app, installed separately.**
+**CompatTab – Legacy Web Viewer** is a free, unofficial tool that opens sites needing the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. **It works only on Windows and needs a free companion app, installed separately.**
 
 - Open the current page with one button, without registering sites first.
 - The viewer follows tab changes and shows the document mode. You can go back or forward, allow pop-ups and switch to a separate window.
@@ -42,7 +42,7 @@ After store publication, add the extension from the Chrome Web Store, click its 
 
 ## 日本語
 
-**CompatTab – IE モード・ActiveX ビューア**は、Internet Explorer エンジンや ActiveX を必要とするサイトを、Chrome のタブに重ねて表示する Windows ビューアで開く無料の非公式ツールです。**Windows 専用で、無料の連携アプリを別途インストールする必要があります。**
+**CompatTab – 旧式ウェブサイトビューア**は、Internet Explorer エンジンや ActiveX を必要とするサイトを、Chrome のタブに重ねて表示する Windows ビューアで開く無料の非公式ツールです。**Windows 専用で、無料の連携アプリを別途インストールする必要があります。**
 
 - サイトを事前に登録しなくても、現在のページからボタンで開けます。
 - タブの切り替えに合わせてビューアを表示し、戻る、進む、ドキュメントモード、ポップアップ、別ウィンドウを操作できます。
@@ -54,7 +54,7 @@ After store publication, add the extension from the Chrome Web Store, click its 
 
 ## 简体中文
 
-**CompatTab – IE 模式与 ActiveX 查看器**是一款免费的非官方工具，可使用贴合 Chrome 标签页位置的 Windows 查看器，打开需要 Internet Explorer 引擎或 ActiveX 的网站。**仅支持 Windows，并且需要另行安装免费的配套应用。**
+**CompatTab – 旧版网站查看器**是一款免费的非官方工具，可使用贴合 Chrome 标签页位置的 Windows 查看器，打开需要 Internet Explorer 引擎或 ActiveX 的网站。**仅支持 Windows，并且需要另行安装免费的配套应用。**
 
 - 无需事先登记网站，在当前页面点击按钮即可打开。
 - 查看器随标签页切换显示，并提供后退、前进、文档模式、弹出窗口和独立窗口控制。
@@ -66,7 +66,7 @@ After store publication, add the extension from the Chrome Web Store, click its 
 
 ## 繁體中文
 
-**CompatTab – IE 模式與 ActiveX 檢視器**是一款免費的非官方工具，可使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 Internet Explorer 引擎或 ActiveX 的網站。**僅支援 Windows，而且需要另外安裝免費的配套應用程式。**
+**CompatTab – 舊版網站檢視器**是一款免費的非官方工具，可使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 Internet Explorer 引擎或 ActiveX 的網站。**僅支援 Windows，而且需要另外安裝免費的配套應用程式。**
 
 - 不需要事先登錄網站，在目前頁面按一下按鈕即可開啟。
 - 檢視器會隨分頁切換顯示，並提供上一頁、下一頁、文件模式、彈出式視窗和獨立視窗控制。

@@ -7,7 +7,7 @@ Chrome 웹 스토어에 미게시 초안을 등록했습니다. GitHub에 Window
 | 항목 | 현재 상태 |
 | --- | --- |
 | 스토어 확장 ID | bhekndcladimmpioiinnpjlcofeoeiio |
-| 배포 버전 | 확장 1.1.1, Windows 1.1.0 |
+| 배포 버전 | 확장 1.1.2, Windows 1.1.0 |
 | 서명된 설치 파일 주소 | [GitHub Releases](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe) |
 | 게시자 이름 | I-Movement Co., Ltd. 코드 서명과 타임스탬프 확인 완료 |
 | 개인정보처리방침 주소 | [PRIVACY.md](https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md) |
@@ -16,8 +16,8 @@ Chrome 웹 스토어에 미게시 초안을 등록했습니다. GitHub에 Window
 
 ## 2. 이름과 상표
 
-- [ ] [Microsoft 상표 지침](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)을 기준으로 제목에 ActiveX와 IE를 쓸 수 있는지 검토했다.
-- [ ] 사용 가능 여부가 불분명하면 제목을 CompatTab으로 줄이고 호환 기술은 설명에만 적는 방안을 결정했다.
+- [x] [Microsoft 앱 상표 지침](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)과 [스토어 사칭 및 지식재산 정책](https://developer.chrome.com/docs/webstore/program-policies/impersonation-and-intellectual-property)을 확인했다.
+- [x] 제목을 CompatTab – 구형 웹사이트 뷰어로 변경했다. 호환 기술은 설명에서만 안내하고 상표 귀속을 표기했다. 스토어 스크린샷은 독자적인 아이콘과 사이트 확인 화면을 사용한다.
 - [x] 다섯 언어의 설명에 비공식 프로그램이라는 문구가 있다.
 - [x] 아이콘과 이미지에 Microsoft, Internet Explorer, Google 로고를 사용하지 않았다.
 
@@ -38,10 +38,10 @@ Chrome 웹 스토어에 미게시 초안을 등록했습니다. GitHub에 Window
 - [x] 최종 ID를 넣고 빌드한 뒤 `CompatTab.exe`, `CompatTab-Setup.exe` 순서로 서명했다.
 - [x] 두 파일의 게시자, 서명 유효성, SHA-256, 타임스탬프를 확인했다.
 - [x] 설치 후 `%LOCALAPPDATA%\Programs\CompatTab`에 있는 실행 파일의 서명도 확인했다.
-- [ ] 공개 파일에 실제 장비 주소, 계정, 로컬 경로, 개인 키가 없다.
-- [ ] MIT 라이선스와 원저작자 고지가 소스와 배포본에 들어 있다.
-- [ ] 로그인하지 않은 브라우저에서 설치 파일을 받아 체크섬과 서명을 다시 확인했다.
-- [ ] 확장의 다운로드 주소, 게시자 이름, 최소 호환 버전이 실제 파일과 일치한다.
+- [x] 공개 파일에 실제 장비 주소, 계정, 로컬 경로, 개인 키가 없다.
+- [x] MIT 라이선스와 원저작자 고지가 소스와 배포본에 들어 있다.
+- [x] 로그인하지 않은 브라우저에서 설치 파일을 받아 체크섬과 서명을 다시 확인했다.
+- [x] 확장의 다운로드 주소, 게시자 이름, 최소 호환 버전이 실제 파일과 일치한다.
 
 ## 5. 스토어 등록정보
 

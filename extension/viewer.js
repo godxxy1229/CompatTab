@@ -31,6 +31,9 @@ function screen(next,version) {
   document.body.dataset.overlay="false";
   $("actions").hidden=$("buttons").hidden=$("session").hidden=true;
   $("launcher").hidden=false;
+  $("platformLabel").textContent=t(form?"localViewer":"windows");
+  $("controlNotice").textContent=t(form?"controlWarning":"notice");
+  $("controlInfo").hidden=!form;
   $("origin").textContent=$("origin").title="";
   $("heading").textContent=t(form ? pending?"confirmTitle":"heading" :
     next==="checking"?"checking":next==="stopped"?"failureTitle":next+"Title");

@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · **English** · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.0 and extension 1.1.1.** The Chrome Web Store listing is pending. For now, load the extension folder from the [source archive](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.0) in developer mode and use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe). See [BUILD.md](../../BUILD.md) for details. The store instructions below apply after publication.
+> **Windows 1.1.0 and extension 1.1.2.** The Chrome Web Store listing is pending. For now, load the extension folder from the [source archive](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip) in developer mode and use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe). See [BUILD.md](../../BUILD.md) for details. The store instructions below apply after publication.
 
 CompatTab opens websites that need the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. It is free, needs no account and is not affiliated with Microsoft or Google.
 

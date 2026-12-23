@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CompatTab – IE 모드 및 ActiveX 뷰어"
+    "message": "CompatTab – 구형 웹사이트 뷰어"
   },
   "extDescription": {
-    "message": "Chrome에서 구형 IE 및 ActiveX 사이트를 여는 비공식 뷰어입니다. 무료 Windows 연결 프로그램이 필요합니다."
+    "message": "Internet Explorer 엔진이나 32비트 ActiveX 컨트롤이 필요한 사이트를 엽니다. 무료 Windows 연결 프로그램을 별도로 설치해야 합니다."
   },
   "actionTitle": {
     "message": "이 페이지를 CompatTab으로 열기"
@@ -84,7 +84,7 @@
     "message": "신뢰할 수 있는 사이트만 여세요. ActiveX는 이 PC에서 실행됩니다. 사이트에 따라 전용 32비트 컨트롤이 필요할 수 있습니다."
   },
   "privacy": {
-    "message": "매개변수를 포함한 전체 주소가 이 PC의 Windows 앱으로 전달됩니다. Chrome 쿠키와 비밀번호는 복사되지 않습니다."
+    "message": "매개변수를 포함한 전체 주소를 이 PC의 연결 프로그램에 전달합니다. 브라우저의 쿠키와 비밀번호는 복사하지 않습니다."
   },
   "agreement": {
     "message": "처음 한 번 확인한 후에는 확장 프로그램을 클릭하면 사설 IPv4 주소가 바로 열립니다."
@@ -187,5 +187,11 @@
   },
   "readyLabel": {
     "message": "준비됨"
+  },
+  "localViewer": {
+    "message": "로컬 뷰어"
+  },
+  "controlWarning": {
+    "message": "신뢰하는 사이트만 여세요. 사이트가 이 PC에서 32비트 컨트롤을 실행할 수 있습니다. 별도 설치가 필요할 수 있습니다."
   }
 }

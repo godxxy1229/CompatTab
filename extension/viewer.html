@@ -27,7 +27,7 @@
 </header>
 <main>
   <section id="launcher" hidden>
-    <div class="platform"><span class="windows"></span> <span data-text="windows"></span><span>·</span><span data-text="unofficial"></span></div>
+    <div class="platform"><span class="monitor" aria-hidden="true"></span> <span id="platformLabel"></span><span>·</span><span data-text="unofficial"></span></div>
     <h1 id="heading" tabindex="-1"></h1>
     <p id="description"></p>
     <div id="requested" class="row" hidden><span data-text="requested"></span><bdi id="site"></bdi></div>
@@ -51,8 +51,9 @@
       <button id="retry" data-text="retry" hidden></button>
       <button id="cancel" data-text="cancel" hidden></button>
     </div>
-    <aside><span aria-hidden="true">!</span><span data-text="notice"></span></aside>
+    <aside><span aria-hidden="true">!</span><span id="controlNotice"></span></aside>
     <details><summary data-text="more"></summary>
+      <p id="controlInfo" data-text="notice"></p>
       <p data-text="limits"></p>
       <div id="upgrade"><strong data-text="oldTitle"></strong><p data-text="oldInfo"></p></div>
     </details>

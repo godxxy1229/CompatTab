@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · **日本語** · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.0 と拡張機能 1.1.1** · Chrome ウェブストアでは未公開です。現時点では[ソース ZIP](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.0)を展開し、デベロッパー モードで `extension` フォルダーを読み込んでから[署名済みのインストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)を実行してください。以下のストアからのインストール手順は公開後に適用されます。
+> **Windows 1.1.0 と拡張機能 1.1.2** · Chrome ウェブストアでは未公開です。現時点では[ソース ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)を展開し、デベロッパー モードで `extension` フォルダーを読み込んでから[署名済みのインストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)を実行してください。以下のストアからのインストール手順は公開後に適用されます。
 
 CompatTab は、Internet Explorer エンジンや ActiveX を必要とするウェブサイトを、Chrome のタブに重ねて表示する Windows ビューアで開きます。無料で、アカウントは不要です。Microsoft および Google とは関係のない非公式ソフトウェアです。
 

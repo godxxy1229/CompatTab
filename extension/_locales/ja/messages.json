@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CompatTab – IE モード・ActiveX ビューア"
+    "message": "CompatTab – 旧式ウェブサイトビューア"
   },
   "extDescription": {
-    "message": "従来の IE・ActiveX サイトを Chrome で開く非公式ビューアです。無料の Windows 連携アプリが必要です。"
+    "message": "Internet Explorer エンジンや 32 ビットの ActiveX コントロールを必要とするサイトを開きます。無料の Windows 連携アプリが別途必要です。"
   },
   "actionTitle": {
     "message": "このページを CompatTab で開く"
@@ -84,7 +84,7 @@
     "message": "信頼できるサイトだけを開いてください。ActiveX はこの PC で実行されます。サイトによっては専用の 32 ビット コントロールが必要です。"
   },
   "privacy": {
-    "message": "パラメーターを含むアドレス全体が、この PC の Windows アプリに渡されます。Chrome の Cookie とパスワードはコピーされません。"
+    "message": "パラメーターを含むアドレス全体をこの PC の連携アプリに渡します。ブラウザーの Cookie やパスワードはコピーしません。"
   },
   "agreement": {
     "message": "初回の確認後は、拡張機能をクリックするとプライベート IPv4 アドレスが直接開きます。"
@@ -187,5 +187,11 @@
   },
   "readyLabel": {
     "message": "準備完了"
+  },
+  "localViewer": {
+    "message": "ローカル表示"
+  },
+  "controlWarning": {
+    "message": "信頼できるサイトだけを開いてください。この PC で 32 ビットのコントロールが動作します。別途インストールが必要な場合があります。"
   }
 }

@@ -4,45 +4,30 @@
 
 ## Title
 
-CompatTab – IE Mode & ActiveX Viewer
+CompatTab – Legacy Web Viewer
 
 ## Summary
 
-Unofficial viewer for legacy IE and ActiveX sites in Chrome. Requires a free Windows companion app.
+Open legacy sites that need Internet Explorer or 32-bit ActiveX controls. Requires a free Windows companion app.
 
 ## Detailed description
 
 ```text
-Windows only. The free CompatTab Windows app must be installed separately.
+Windows only. Install the free CompatTab companion app once to use the viewer.
 
-CompatTab opens sites that need the Internet Explorer engine or 32-bit ActiveX in a Windows viewer placed over a Chrome tab. When you need an older business system or management page, start from the page itself with one button.
+Use CompatTab on a trusted business site or device console that needs the Internet Explorer engine or a 32-bit ActiveX control. Click the toolbar button to open the current address in a new tab. The original tab stays open.
 
-Features
-• Open the current page without registering the site first
-• The viewer appears and hides as you switch Chrome tabs
-• Go back, go forward or reopen the original address
-• See the IE document mode the page is using
-• Allow same-origin pop-ups for each session when you need them
-• Move the viewer to a separate window
-• Available in English, Korean, Japanese, Simplified Chinese and Traditional Chinese
+The Windows viewer sits over the tab and hides when you switch tabs. Use the toolbar to go back, go forward, reopen the original address, check the document mode or switch to a separate window. Pop-ups start blocked. You can allow them for the same origin during the session.
 
-Getting started
-1. Add the extension and click the CompatTab button on the site you need.
-2. When the setup screen appears, download and run the free Windows installer from I-Movement Co., Ltd.
-3. Return to the CompatTab tab, review the site address and the note about its use, then click “Open with CompatTab”.
+On first use, download the installer from the setup screen and check the I-Movement Co., Ltd. signature. Run it, return to the tab and confirm the site. No site registration is needed. After the first confirmation, clicking the button opens private IPv4 addresses directly. Other addresses require confirmation each time.
 
-After your first confirmation, private IPv4 addresses open with one click. Domain names and other addresses ask for confirmation each time.
+The complete address, including parameters, goes to the app on this PC. The extension stores only the fact that you confirmed once. It does not copy Chrome cookies or passwords or send addresses to the developer.
 
-Privacy
-When you open a site, the full address, including parameters, is passed to the Windows app on the same PC. Nothing is sent to a developer server. Chrome cookies and passwords are not transferred, so you may need to sign in again. The extension stores a single value showing that you completed the first confirmation. It contains no site information.
+Open only sites you trust. A site may require a separate 32-bit control. Cross-domain sign-in and 64-bit-only controls are unsupported. Results may differ from IE mode in Microsoft Edge.
 
-Before you install
-• A site may need its own 32-bit ActiveX control from the organization that runs it.
-• Controls available only in 64-bit form and sign-in across several domains are not supported.
-• Results can differ from IE mode in Microsoft Edge.
-• IE and ActiveX are old technologies. Open only sites you trust.
+Free and open source under the MIT License. CompatTab is independent of Microsoft and Google.
 
-CompatTab is free software under the MIT License. No account or subscription is needed. It is an unofficial tool and is not affiliated with Microsoft or Google.
+Microsoft, ActiveX, Internet Explorer, Microsoft Edge and Windows are trademarks of the Microsoft group of companies.
 ```
 
 ## Screenshot captions

@@ -1,6 +1,6 @@
 # Building CompatTab
 
-The browser package is 1.1.1. The Windows companion and minimum compatible companion are 1.1.0. Both use protocol 1. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+The browser package is 1.1.2. The Windows companion and minimum compatible companion are 1.1.0. Both use protocol 1. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
 
 ## Local build
 

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "CompatTab – IE Mode & ActiveX Viewer"
+    "message": "CompatTab – Legacy Web Viewer"
   },
   "extDescription": {
-    "message": "Unofficial viewer for legacy IE and ActiveX sites in Chrome. Requires a free Windows companion app."
+    "message": "Open legacy sites that need Internet Explorer or 32-bit ActiveX controls. Requires a free Windows companion app."
   },
   "actionTitle": {
     "message": "Open this page with CompatTab"
@@ -84,7 +84,7 @@
     "message": "Only open sites you trust. ActiveX runs on this PC. A site may require its own 32-bit control."
   },
   "privacy": {
-    "message": "The full address, including parameters, goes to the Windows app on this PC. Chrome cookies and passwords are not copied."
+    "message": "The full address, including parameters, goes to the companion app on this PC. Browser cookies and passwords are not copied."
   },
   "agreement": {
     "message": "After your first confirmation, private IPv4 addresses open directly when you click the extension."
@@ -187,5 +187,11 @@
   },
   "readyLabel": {
     "message": "Ready"
+  },
+  "localViewer": {
+    "message": "Local viewer"
+  },
+  "controlWarning": {
+    "message": "Open only sites you trust. This site can run 32-bit controls on your PC. You may need to install them separately."
   }
 }
