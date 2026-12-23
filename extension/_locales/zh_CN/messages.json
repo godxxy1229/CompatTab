@@ -24,7 +24,7 @@
     "message": "已允许弹出窗口"
   },
   "popupHint": {
-    "message": "在本次会话中允许此来源的弹出窗口"
+    "message": "仅在本次会话中允许此网站的弹出窗口"
   },
   "detach": {
     "message": "独立窗口"
@@ -36,13 +36,13 @@
     "message": "显示窗口"
   },
   "windowTitle": {
-    "message": "在独立窗口中打开"
+    "message": "已在独立窗口中打开"
   },
   "windowInfo": {
     "message": "关闭此标签页也会关闭查看器。"
   },
   "hiddenInfo": {
-    "message": "如果看不到查看器，请加宽此窗口或关闭侧边栏。"
+    "message": "请加宽窗口、关闭侧边栏，或在单独的窗口中打开。"
   },
   "loading": {
     "message": "正在连接"
@@ -54,7 +54,7 @@
     "message": "响应延迟"
   },
   "blocked": {
-    "message": "已阻止前往其他来源"
+    "message": "已阻止前往其他网站"
   },
   "popup": {
     "message": "已阻止弹出窗口"
@@ -75,43 +75,43 @@
     "message": "请输入网址，或在要打开的页面上点击 CompatTab 按钮。"
   },
   "urlLabel": {
-    "message": "网站地址"
+    "message": "网址"
   },
   "open": {
     "message": "使用 CompatTab 打开"
   },
   "notice": {
-    "message": "请仅打开您信任的网站。ActiveX 会在这台电脑上运行。部分网站可能需要专用的 32 位控件。"
+    "message": "请仅打开您信任的网站。ActiveX 会在此电脑上运行。部分网站需要另行安装 32 位 ActiveX 控件。"
   },
   "privacy": {
-    "message": "包含参数的完整网址会传给此电脑上的配套应用。不会复制浏览器的 Cookie 或密码。"
+    "message": "完整网址会传给这台电脑上的配套应用。不会传送 Chrome 的 Cookie 或密码。"
   },
   "agreement": {
-    "message": "首次确认后，点击扩展程序即可直接打开私有 IPv4 地址。"
+    "message": "首次确认后，点击 CompatTab 按钮即可直接打开内网 IP 地址（如 192.168.x.x）。"
   },
   "more": {
-    "message": "兼容性与隐私"
+    "message": "使用须知"
   },
   "limits": {
-    "message": "前往其他来源的重定向和弹出窗口会受到限制。跨多个域名的登录可能会失败。"
+    "message": "前往其他网站的跳转和弹出窗口会受到限制。需要经过多个网站的登录可能会失败。"
   },
   "invalid": {
-    "message": "请输入不含用户名或密码的 HTTP 或 HTTPS 地址。"
+    "message": "请检查网址。仅支持 HTTP 和 HTTPS，且不能包含用户名或密码。"
   },
   "confirmTitle": {
-    "message": "要使用 CompatTab 打开此网站吗？"
+    "message": "要打开此网站吗？"
   },
   "checking": {
-    "message": "正在检查 Windows 应用"
+    "message": "正在检查配套应用"
   },
   "checkingInfo": {
-    "message": "网站地址尚未发送。"
+    "message": "网址尚未发送。"
   },
   "setupTitle": {
     "message": "安装 Windows 配套应用"
   },
   "setupInfo": {
-    "message": "CompatTab 使用免费的 Windows 应用显示 IE 和 ActiveX 页面。请运行安装程序，然后返回此标签页。"
+    "message": "打开旧版网站需要这款免费应用。安装后，请返回此标签页。"
   },
   "publisher": {
     "message": "发布者"
@@ -129,10 +129,10 @@
     "message": "请求的网站"
   },
   "updateTitle": {
-    "message": "有必需的更新"
+    "message": "需要更新"
   },
   "updateInfo": {
-    "message": "请安装所需版本的 Windows 应用以继续。保存您的工作后，请关闭查看器窗口。"
+    "message": "请先保存工作并关闭查看器窗口，然后安装新版配套应用。"
   },
   "current": {
     "message": "已安装版本"
@@ -144,13 +144,13 @@
     "message": "访问被拒绝"
   },
   "deniedInfo": {
-    "message": "请检查扩展程序的注册情况，并就 Chrome 政策咨询管理员。反复安装可能无法解决问题。"
+    "message": "请联系管理员检查扩展程序注册和 Chrome 政策。重新安装可能无效。"
   },
   "failureTitle": {
     "message": "无法连接"
   },
   "failureInfo": {
-    "message": "请检查安装情况和权限，然后重试。您的地址尚未发送。"
+    "message": "请检查安装情况和权限，然后重试。网址尚未发送。"
   },
   "failureOpen": {
     "message": "查看器已停止运行。请检查 Windows 的 IE 组件，然后重试。"
@@ -159,7 +159,7 @@
     "message": "正在使用旧的 ZIP 版本？"
   },
   "oldInfo": {
-    "message": "请单独安装 CompatTab。原有的 Local IE 注册信息和文件会保留不变。"
+    "message": "CompatTab 需要单独安装。原有的 Local IE 会保留不变。"
   },
   "unsupportedTitle": {
     "message": "需要 Windows"
@@ -171,7 +171,7 @@
     "message": "连接不兼容"
   },
   "mismatchInfo": {
-    "message": "请确认扩展程序和 Windows 应用来自同一发布渠道。"
+    "message": "请确认扩展程序和配套应用来自同一发布版本。"
   },
   "cancel": {
     "message": "取消"
@@ -183,15 +183,24 @@
     "message": "重试"
   },
   "originHint": {
-    "message": "会话期间只能打开此来源的页面。"
+    "message": "只能浏览此网站内的页面。"
   },
   "readyLabel": {
-    "message": "准备就绪"
+    "message": "已连接配套应用"
   },
   "localViewer": {
-    "message": "本地查看"
+    "message": "在此电脑上运行"
   },
   "controlWarning": {
-    "message": "请仅打开可信网站。网站可在此电脑上运行 32 位控件，部分控件需另行安装。"
+    "message": "请仅打开您信任的网站。网站可能会在此电脑上运行程序。"
+  },
+  "hiddenTitle": {
+    "message": "查看器未显示"
+  },
+  "popupBlockHint": {
+    "message": "阻止此网站的弹出窗口"
+  },
+  "addressInfo": {
+    "message": "完整网址中，网站名称后面可能包含搜索词或登录码。"
   }
 }

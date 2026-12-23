@@ -24,7 +24,7 @@
     "message": "ポップアップを許可中"
   },
   "popupHint": {
-    "message": "このセッションで現在のオリジンのポップアップを許可"
+    "message": "このセッション中のみ、このサイトのポップアップを許可"
   },
   "detach": {
     "message": "別ウィンドウ"
@@ -36,13 +36,13 @@
     "message": "ウィンドウを表示"
   },
   "windowTitle": {
-    "message": "別ウィンドウで開く"
+    "message": "別ウィンドウで表示中"
   },
   "windowInfo": {
     "message": "このタブを閉じると、ビューアも閉じます。"
   },
   "hiddenInfo": {
-    "message": "ビューアが表示されない場合は、ウィンドウの幅を広げるか、サイドパネルを閉じてください。"
+    "message": "ウィンドウの幅を広げるか、サイドパネルを閉じてください。別ウィンドウでも開けます。"
   },
   "loading": {
     "message": "接続中"
@@ -54,7 +54,7 @@
     "message": "応答遅延"
   },
   "blocked": {
-    "message": "別のオリジンへの移動をブロックしました"
+    "message": "別のサイトへの移動をブロックしました"
   },
   "popup": {
     "message": "ポップアップをブロックしました"
@@ -72,7 +72,7 @@
     "message": "従来のサイトを開く"
   },
   "intro": {
-    "message": "ウェブアドレスを入力するか、開きたいページで CompatTab ボタンを押してください。"
+    "message": "アドレスを入力するか、開きたいページで CompatTab ボタンを押してください。"
   },
   "urlLabel": {
     "message": "サイトのアドレス"
@@ -81,28 +81,28 @@
     "message": "CompatTab で開く"
   },
   "notice": {
-    "message": "信頼できるサイトだけを開いてください。ActiveX はこの PC で実行されます。サイトによっては専用の 32 ビット コントロールが必要です。"
+    "message": "信頼できるサイトだけを開いてください。ActiveX はこの PC で実行されます。サイトによっては 32 ビットの ActiveX を別途インストールする必要があります。"
   },
   "privacy": {
-    "message": "パラメーターを含むアドレス全体をこの PC の連携アプリに渡します。ブラウザーの Cookie やパスワードはコピーしません。"
+    "message": "アドレス全体をこの PC の連携アプリに渡します。Chrome の Cookie やパスワードは渡しません。"
   },
   "agreement": {
-    "message": "初回の確認後は、拡張機能をクリックするとプライベート IPv4 アドレスが直接開きます。"
+    "message": "初回の確認後、プライベート IP（192.168.x.x など）は CompatTab ボタンですぐに開きます。"
   },
   "more": {
-    "message": "互換性とプライバシー"
+    "message": "ご利用上の注意"
   },
   "limits": {
-    "message": "別のオリジンへのリダイレクトとポップアップは制限されます。複数のドメインにまたがるログインは失敗することがあります。"
+    "message": "ほかのサイトへの移動とポップアップは制限されます。複数のサイトを経由するログインは失敗することがあります。"
   },
   "invalid": {
-    "message": "ユーザー名やパスワードを含まない HTTP または HTTPS アドレスを入力してください。"
+    "message": "アドレスを確認してください。HTTP と HTTPS のみに対応し、ユーザー名やパスワードは含められません。"
   },
   "confirmTitle": {
-    "message": "このサイトを CompatTab で開きますか？"
+    "message": "このサイトを開きますか？"
   },
   "checking": {
-    "message": "Windows アプリを確認中"
+    "message": "連携アプリを確認中"
   },
   "checkingInfo": {
     "message": "サイトのアドレスはまだ送信されていません。"
@@ -111,7 +111,7 @@
     "message": "Windows 連携アプリをインストール"
   },
   "setupInfo": {
-    "message": "CompatTab は無料の Windows アプリを使って IE・ActiveX ページを表示します。インストーラーを実行してから、このタブに戻ってください。"
+    "message": "サイトを開くには無料アプリが必要です。インストール後、このタブに戻ってください。"
   },
   "publisher": {
     "message": "発行元"
@@ -126,13 +126,13 @@
     "message": "接続を確認"
   },
   "requested": {
-    "message": "リクエストされたサイト"
+    "message": "開くサイト"
   },
   "updateTitle": {
-    "message": "必須の更新があります"
+    "message": "更新が必要です"
   },
   "updateInfo": {
-    "message": "続行するには、必要なバージョンの Windows アプリをインストールしてください。作業を保存してからビューアのウィンドウを閉じてください。"
+    "message": "作業を保存してビューアを閉じてから、新しい連携アプリをインストールしてください。"
   },
   "current": {
     "message": "インストール済み"
@@ -144,22 +144,22 @@
     "message": "アクセスが拒否されました"
   },
   "deniedInfo": {
-    "message": "拡張機能の登録を確認し、Chrome のポリシーについては管理者にお問い合わせください。再インストールを繰り返しても解決しない場合があります。"
+    "message": "拡張機能の登録と Chrome のポリシーを管理者に確認してください。再インストールでは解決しない場合があります。"
   },
   "failureTitle": {
     "message": "接続できませんでした"
   },
   "failureInfo": {
-    "message": "インストール状態と権限を確認して、もう一度お試しください。アドレスは送信されていません。"
+    "message": "インストール状態と権限を確認し、再試行してください。アドレスは送信されていません。"
   },
   "failureOpen": {
-    "message": "ビューアが停止しました。Windows の IE コンポーネントを確認して、もう一度お試しください。"
+    "message": "ビューアが停止しました。Windows の IE コンポーネントを確認し、再試行してください。"
   },
   "oldTitle": {
     "message": "以前の ZIP 版をお使いですか？"
   },
   "oldInfo": {
-    "message": "CompatTab を別途インストールしてください。以前の Local IE の登録とファイルはそのまま残ります。"
+    "message": "CompatTab は別途インストールが必要です。以前の Local IE はそのまま残ります。"
   },
   "unsupportedTitle": {
     "message": "Windows が必要です"
@@ -171,7 +171,7 @@
     "message": "互換性のない接続"
   },
   "mismatchInfo": {
-    "message": "拡張機能と Windows アプリが同じリリースチャネルのものか確認してください。"
+    "message": "拡張機能と連携アプリが同じ配布版か確認してください。"
   },
   "cancel": {
     "message": "キャンセル"
@@ -183,15 +183,24 @@
     "message": "再試行"
   },
   "originHint": {
-    "message": "セッション中に開けるのは、このオリジンのページだけです。"
+    "message": "移動できるのは、このサイト内のページだけです。"
   },
   "readyLabel": {
-    "message": "準備完了"
+    "message": "アプリに接続済み"
   },
   "localViewer": {
-    "message": "ローカル表示"
+    "message": "この PC で動作"
   },
   "controlWarning": {
-    "message": "信頼できるサイトだけを開いてください。この PC で 32 ビットのコントロールが動作します。別途インストールが必要な場合があります。"
+    "message": "信頼できるサイトだけを開いてください。この PC でプログラムが動作することがあります。"
+  },
+  "hiddenTitle": {
+    "message": "ビューアが表示されていません"
+  },
+  "popupBlockHint": {
+    "message": "このサイトのポップアップをブロック"
+  },
+  "addressInfo": {
+    "message": "アドレスには、サイト名の後に検索語句やログインコードが含まれる場合があります。"
   }
 }

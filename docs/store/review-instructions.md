@@ -1,15 +1,15 @@
 # Review and test instructions
 
-Draft for Chrome Web Store reviewers and release testers. It covers extension 1.1.2 and Windows app 1.1.0. The Windows installer and source archive are on GitHub. Use the local demo below until a public demonstration site is available.
+Draft for Chrome Web Store reviewers and release testers. It covers extension 1.1.3 and Windows app 1.1.3. The Windows installer and source archive are on GitHub. Use the local demo below until a public demonstration site is available.
 
 ## Text for reviewers
 
 ```text
 CompatTab requires a Windows PC and its free companion app. No account, payment or special hardware is needed.
 
-Installer: https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe
+Installer: https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe
 Expected signer: I-Movement Co., Ltd.
-SHA-256: 959e7ed91f6b72cfb891e73de79d5b80b49bb634e2eb81e18717120a42f8db63
+SHA-256: be1660eb77af50a85af748f7c83539014cd9ef30694713fe08e30fa92a5dbdd5
 Test page: extract the source archive from https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip and run node tests/demo.cjs with Node.js 20 or newer. Open the local address shown by the script. It listens only on this PC. Stop with Ctrl+C.
 
 1. Install the extension and open the test page in Chrome.

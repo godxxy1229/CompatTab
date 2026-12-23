@@ -136,11 +136,11 @@ namespace CompatTab
             Put(t, Installer.AppsKey, "DisplayVersion", "1.10.0");
             string newer = Snapshot(t);
             Check(Code(() => i.Install(true)) == SetupCode.NewerInstalled && Code(() => i.Uninstall()) == SetupCode.NewerInstalled && Snapshot(t) == newer, "downgrade refused");
-            Put(t, Installer.AppsKey, "DisplayVersion", "1.1.0");
+            Put(t, Installer.AppsKey, "DisplayVersion", ReleaseInfo.Version);
             File.Delete(i.ManifestPath);
             Check(i.GetStatus().State == SetupState.NeedsRepair && Code(() => i.Install(true)) == 0 && i.GetStatus().State == SetupState.Installed, "repair");
             t.Root.DeleteSubKeyTree(Installer.AppsKey);
-            Check(i.GetStatus().State == SetupState.NeedsRepair && i.GetStatus().InstalledVersion == new Version(1, 1, 0, 0), "file version fallback");
+            Check(i.GetStatus().State == SetupState.NeedsRepair && i.GetStatus().InstalledVersion == Installer.CurrentVersion, "file version fallback");
             i.Install(true);
 
             string running = Snapshot(t);
@@ -240,7 +240,7 @@ namespace CompatTab
                 Shot(i, l, "done" + l, form => ((Button)Field(form, "primary")).PerformClick());
                 Put(t, Installer.AppsKey, "DisplayVersion", "1.0.5"); Shot(i, l, "older" + l, null);
                 Put(t, Installer.AppsKey, "DisplayVersion", "2.0.0"); Shot(i, l, "newer" + l, null);
-                Put(t, Installer.AppsKey, "DisplayVersion", "1.1.0"); File.WriteAllText(Path.Combine(t.Folder, "mine.txt"), "keep");
+                Put(t, Installer.AppsKey, "DisplayVersion", ReleaseInfo.Version); File.WriteAllText(Path.Combine(t.Folder, "mine.txt"), "keep");
                 Shot(i, l, "removed" + l, form => typeof(SetupForm).GetMethod("Run", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, new object[] { false }));
             }
             return 0;

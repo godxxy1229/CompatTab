@@ -29,7 +29,7 @@ const DOWNLOAD="https://downloads.example/CompatTab-Setup.exe";
 const HELLO={message:{type:"hello",version:CONFIG.minimum,protocol:CONFIG.protocol}};
 const hello=(version,protocol=CONFIG.protocol)=>({message:{type:"hello",version,protocol}});
 const MISSING={error:"Specified native messaging host not found."};
-const SIZES=[[1280,800],[800,700],[671,700],[480,800],[360,740]];
+const SIZES=[[1280,800],[901,640],[800,700],[671,700],[480,800],[360,740],[320,600]];
 const PARTS=["requested","versions","installation","verified","preview","addressForm","manual","error",
   "open","download","retry","cancel","upgrade","session","actions","buttons"];
 const SCREENS={
@@ -64,7 +64,7 @@ async function until(run,label,limit=4000) {
 // ---- Fixture ----------------------------------------------------------------------------------
 const server=http.createServer((request,response)=>{
   const name=new URL(request.url,"http://127.0.0.1").pathname.slice(1);
-  const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png"}[path.extname(name)];
+  const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml"}[path.extname(name)];
   if (!/^[a-z0-9]+\.[a-z]+$/.test(name) || !type || !fs.existsSync(path.join(folder,name))) {
     response.statusCode=404;
     return response.end();
@@ -156,7 +156,8 @@ async function visit(options,run) {
 // ---- Helpers ----------------------------------------------------------------------------------
 const view=page=>page.evaluate(parts=>{
   const find=id=>document.getElementById(id);
-  return {launcher:!find("launcher").hidden,heading:find("heading").textContent,body:find("description").textContent,
+  const body=find("description").hidden?find("scope"):find("description");
+  return {launcher:!find("launcher").hidden,heading:find("heading").textContent,body:body.textContent,
     status:find("status").textContent,warn:find("status").classList.contains("warn"),retry:find("retry").textContent,
     site:find("site").textContent,shown:parts.filter(id=>!find(id).closest("[hidden]")).sort()};
 },PARTS);
@@ -195,6 +196,8 @@ function audit() {
   if (document.documentElement.scrollWidth>frameWidth) issues.push("page scrolls sideways");
   const items=[...document.querySelectorAll("header,header *,main *")].filter(el=>el.checkVisibility() && box(el).width);
   for (const el of items) {
+    // The isolated text can extend beyond the clipped address in the session toolbar.
+    if (el.id==="originText") continue;
     const own=box(el), frame=box(el.closest("section,header"));
     if (own.left<-1 || own.right>frameWidth+1) issues.push(name(el)+" is outside the window");
     if (own.left<frame.left-1 || own.right>frame.right+1 || own.top<frame.top-1 || own.bottom>frame.bottom+1) issues.push(name(el)+" leaves its container");
@@ -238,7 +241,7 @@ async function capture(page,locale,name) {
   assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[1280,800],"screenshot size");
   assert.equal(data[25],2,"screenshot must be RGB without transparency");
   const bottom=await page.evaluate(()=>document.getElementById("launcher").getBoundingClientRect().bottom);
-  assert.ok(bottom<=800,"the card ends at "+Math.round(bottom)+"px and is cut off in the 800px screenshot");
+  assert.ok(bottom<=800,"the launcher ends at "+Math.round(bottom)+"px and is cut off in the 800px screenshot");
 }
 
 // ---- Checks -----------------------------------------------------------------------------------
@@ -265,6 +268,13 @@ async function perLocale(locale) {
   await check(locale+" consent screen",()=>visit({locale,address:SITE,reply:HELLO},async(page,strings)=>{
     await at(page,strings,"confirm",SITE);
     await check(locale+" consent screenshot",()=>capture(page,locale,"confirm"));
+    assert.ok(await page.evaluate(()=>document.querySelector(".desktop").naturalWidth>0),"missing illustration");
+    for(const id of ["site","privacy","agreement","controlNotice"]) {
+      const field=page.locator("#"+id);
+      assert.ok(await field.isVisible(),id+" must be visible before first consent");
+      const rect=await field.boundingBox();
+      assert.ok(rect.y+rect.height<=(await page.locator("#open").boundingBox()).y,id+" must precede Open");
+    }
     assert.equal(await page.getAttribute("html","lang"),locale.replace("_","-"));
     assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host]);
     assert.deepEqual(await sent(page),[{type:"hello",locale}]);
@@ -275,6 +285,8 @@ async function perLocale(locale) {
     const tips=await page.evaluate(()=>[...document.querySelectorAll("[data-tip]")].map(el=>[el.dataset.tip,el.title,el.dataset.text?el.title:el.getAttribute("aria-label")]));
     for (const [key,title,label] of tips) assert.deepEqual([title,label],[strings[key],strings[key]],key);
     await page.click("summary");
+    assert.equal(await page.innerText("#scope"),strings.originHint);
+    assert.equal(await page.innerText("#addressInfo"),strings.addressInfo);
     assert.deepEqual(await layouts(page,"consent"),[]);
   }));
   await check(locale+" setup screen",()=>visit({locale,address:SITE,reply:MISSING},async(page,strings)=>{
@@ -305,9 +317,14 @@ async function perLocale(locale) {
       assert.equal(now.warn,["timeout","blocked","popup"].includes(name),name+" warning colour");
     }
     await emit(page,{...STATE,page:"blocked"});
+    assert.equal(await page.innerText("#sessionTitle"),strings.hiddenTitle);
+    assert.equal(await page.getAttribute("#popups","title"),strings.popupHint);
+    assert.ok((await page.locator("header").boundingBox()).height<=48,"desktop toolbar exceeds 48 CSS pixels");
     assert.deepEqual([await page.textContent("#popups"),await page.textContent("#detail")],[strings.popupOff,strings.hiddenInfo]);
     assert.deepEqual(await layouts(page,"session"),[]);
     await emit(page,{...STATE,page:"blocked",window:true,popups:true});
+    assert.equal(await page.getAttribute("#popups","title"),strings.popupBlockHint);
+    assert.equal(await page.innerText("#sessionTitle"),strings.windowTitle);
     assert.deepEqual([await page.textContent("#popups"),await page.textContent("#detail")],[strings.popupOn,strings.windowInfo]);
     assert.deepEqual(await layouts(page,"separate window"),[]);
   }));
@@ -378,6 +395,9 @@ async function consent() {
   }));
   await check("a confirmed user still approves other sites",()=>visit({address:SITE,reply:HELLO,accepted:true},async(page,strings)=>{
     await at(page,strings,"confirm",SITE);
+    assert.equal(await page.isVisible("#agreement"),false);
+    assert.equal(await page.isVisible("#privacy"),true);
+    assert.equal(await page.isVisible("#controlNotice"),true);
     await noAddress(page,SITE);
   }));
   for (const [name,answer] of [["setup",MISSING],["update",hello("1.0.9")],["mismatch",hello(CONFIG.minimum,2)]]) {

@@ -8,7 +8,7 @@ document.documentElement.lang=locale.replace("_","-");
 for (const el of document.querySelectorAll("[data-text]")) el.textContent=t(el.dataset.text);
 for (const el of document.querySelectorAll("[data-tip]")) {
   el.title=t(el.dataset.tip);
-  if (!el.dataset.text) el.setAttribute("aria-label",el.title);
+  el.setAttribute("aria-label",el.title);
 }
 if (CONFIG.download) $("download").href=CONFIG.download;
 let identity, selected=false, pending=null, port=null, state="", timer, lastLayout, allowPopups=false;
@@ -26,18 +26,24 @@ function disconnect() {
 function screen(next,version) {
   state=next;
   const form=next==="ready", install=next==="setup" || next==="update";
+  const confirming=form && !!pending;
+  document.body.dataset.screen=confirming ? "confirm" : next;
   if (!form && next!=="checking") disconnect();
   document.title="CompatTab";
   document.body.dataset.overlay="false";
   $("actions").hidden=$("buttons").hidden=$("session").hidden=true;
   $("launcher").hidden=false;
   $("platformLabel").textContent=t(form?"localViewer":"windows");
-  $("controlNotice").textContent=t(form?"controlWarning":"notice");
-  $("controlInfo").hidden=!form;
-  $("origin").textContent=$("origin").title="";
+  $("controlNotice").textContent=t("controlWarning");
+  document.querySelector("aside").hidden=!form;
+  $("originText").textContent=$("origin").title="";
   $("heading").textContent=t(form ? pending?"confirmTitle":"heading" :
     next==="checking"?"checking":next==="stopped"?"failureTitle":next+"Title");
-  $("description").textContent=t(form ? pending?"originHint":"intro" : next==="stopped"?"failureOpen":next+"Info");
+  $("description").textContent=form ? t("intro") : t(next==="stopped"?"failureOpen":next+"Info");
+  $("description").hidden=confirming;
+  $("scope").hidden=!confirming;
+  $("addressInfo").hidden=!form;
+  $("agreement").hidden=!form || accepted();
   $("site").textContent=pending?.origin||"";
   $("requested").hidden=!pending;
   $("versions").hidden=next!=="update";
@@ -75,36 +81,40 @@ function layout() {
   const cmd=geometry(), key=JSON.stringify(cmd);
   if (lastLayout!==key) {lastLayout=key;send(cmd);}
 }
+function popupState(allowed) {
+  allowPopups=allowed;
+  $("popups").setAttribute("aria-pressed",String(allowed));
+  $("popups").title=t(allowed?"popupBlockHint":"popupHint");
+  $("popupLabel").textContent=t(allowed?"popupOn":"popupOff");
+}
 function showState(msg) {
   $("back").disabled=!msg.back;
   $("forward").disabled=!msg.forward;
   $("detach").hidden=!!msg.window;
   $("focus").hidden=!msg.window;
   $("popups").disabled=!msg.supportsPopups;
-  allowPopups=!!msg.popups;
-  $("popups").setAttribute("aria-pressed",String(allowPopups));
-  $("popups").textContent=t(allowPopups?"popupOn":"popupOff");
+  popupState(!!msg.popups);
   status((msg.mode?"IE "+msg.mode+" · ":"")+t(stages.has(msg.page)?msg.page:"loading"),
     ["timeout","blocked","popup"].includes(msg.page));
   document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
-  $("sessionTitle").textContent=msg.window?t("windowTitle"):"CompatTab";
+  $("sessionTitle").textContent=t(msg.window?"windowTitle":msg.page==="loading"?"loading":"hiddenTitle");
   $("detail").textContent=t(msg.window?"windowInfo":"hiddenInfo");
   layout();
 }
 function start(target) {
   if (state!=="ready" || !port) return;
   state="viewing";
+  document.body.dataset.screen="viewing";
   pending=null;
   $("site").textContent=$("url").value="";
   $("launcher").hidden=true;
   $("actions").hidden=$("buttons").hidden=$("session").hidden=false;
   $("back").disabled=$("forward").disabled=$("popups").disabled=$("focus").hidden=true;
   $("detach").hidden=false;
-  $("popups").setAttribute("aria-pressed","false");
-  $("popups").textContent=t("popupOff");
+  popupState(false);
   $("sessionTitle").textContent=t("loading");
   $("detail").textContent="";
-  $("origin").textContent=$("origin").title=target.origin;
+  $("originText").textContent=$("origin").title=target.origin;
   document.title="CompatTab · "+new URL(target.href).host;
   status(t("loading"));
   const first=geometry();

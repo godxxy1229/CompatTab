@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 164" fill="none">
+  <defs>
+    <pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path stroke="#6684bb" d="M0 .5h1M2 2.5h1"/>
+    </pattern>
+    <pattern id="keys" width="8" height="5" patternUnits="userSpaceOnUse">
+      <path fill="#fff" stroke="#405e90" stroke-width=".9" d="M0 0h6v3H0z"/>
+    </pattern>
+  </defs>
+  <g stroke="#183566" stroke-width="2" stroke-linejoin="round">
+    <!-- Cable and chassis -->
+    <path d="M145 99c36-13 43 4 27 14l-10 6c-10 6-5 11 6 11"/>
+    <path fill="#eff5ff" d="M24 112l32-16h106v18l-32 16H24z"/>
+    <path fill="#a8c5fa" d="M130 112l32-16v18l-32 16z"/>
+    <path fill="url(#mesh)" stroke="none" d="M131 113l30-15v16l-30 15z"/>
+    <path fill="#fff" d="M24 112l32-16h106l-32 16z"/>
+    <path fill="#183566" d="M92 119h28v2H92z"/>
+    <path stroke="#255ace" stroke-width="4" d="M32 121h6"/>
+    <path d="M47 118v6m4-6v6m4-6v6m4-6v6"/>
+    <path fill="#c6dcff" d="M44 101v6h71l12-6v-5"/>
+    <!-- CRT case, vents and bezel -->
+    <path fill="#fff" d="M30 24l32-16h87l6 5v66l-32 22H30z"/>
+    <path fill="#b4cfff" d="M123 24l31-13 2 4v64l-33 22z"/>
+    <path fill="url(#mesh)" stroke="none" d="M125 76l30-15v18l-30 20z"/>
+    <path d="M132 32v17m4-19v17m4-19v17m4-19v17m4-19v17"/>
+    <path fill="#edf4ff" d="M30 24h93v77H30z"/>
+    <path fill="#aac5fb" d="M37 31h79v56H37z"/>
+    <path fill="#fff" stroke="none" d="M38 86l5-5h67l5-5v10z"/>
+    <path fill="#2454ce" d="M43 37q34-3 67 0 3 22 0 44-34 3-67 0-3-22 0-44z"/>
+    <path stroke="#82abff" d="M47 52v-9l12-1"/>
+    <path d="M39 94h11m57 0h7"/>
+    <!-- Pixel cursor -->
+    <path fill="#fff" stroke="#152d60" stroke-width="1.6" stroke-linejoin="miter" d="M68 44v29l7-7 5 11 6-3-5-11h10z"/>
+    <!-- Keyboard and mouse -->
+    <path fill="#adc9fb" d="M7 149l22-13h99v5l-22 13H7z"/>
+    <path fill="#f3f7ff" d="M7 149l22-15h99l-22 15z"/>
+    <g transform="matrix(1 0 -1.45 1 31 136)" stroke="none">
+      <path fill="url(#keys)" d="M0 0h94v9H0z"/>
+      <path fill="#45618f" d="M-1 10h16v1H-1zm20 0h44v1H19zm49 0h25v1H68z"/>
+    </g>
+    <path fill="#d4e4ff" d="M141 142l16-11q8-4 16-1l7 4v6l-18 12h-13l-8-4z"/>
+    <path fill="#fff" d="M141 142l16-11q8-4 16-1l7 4-18 12h-13z"/>
+    <path stroke-width="1.4" d="M155 133l15 7m-7-4 9-6"/>
+  </g>
+</svg>

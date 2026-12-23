@@ -24,7 +24,7 @@
     "message": "Pop-ups allowed"
   },
   "popupHint": {
-    "message": "Allow pop-ups from this origin for this session"
+    "message": "Allow pop-ups from this site for this session"
   },
   "detach": {
     "message": "Separate window"
@@ -42,7 +42,7 @@
     "message": "Closing this tab also closes the viewer."
   },
   "hiddenInfo": {
-    "message": "If the viewer is hidden, widen this window or close the side panel."
+    "message": "Widen the window, close the side panel or choose Separate window."
   },
   "loading": {
     "message": "Connecting"
@@ -54,7 +54,7 @@
     "message": "Response delayed"
   },
   "blocked": {
-    "message": "Navigation to another origin blocked"
+    "message": "Other site blocked"
   },
   "popup": {
     "message": "Pop-up blocked"
@@ -72,7 +72,7 @@
     "message": "Open a legacy site"
   },
   "intro": {
-    "message": "Enter a web address or use the CompatTab button on the page you want to open."
+    "message": "Enter a web address, or click the CompatTab button on the page you want to open."
   },
   "urlLabel": {
     "message": "Website address"
@@ -81,25 +81,25 @@
     "message": "Open with CompatTab"
   },
   "notice": {
-    "message": "Only open sites you trust. ActiveX runs on this PC. A site may require its own 32-bit control."
+    "message": "Only open sites you trust. ActiveX runs on this PC. Some sites need their own 32-bit ActiveX control, installed separately."
   },
   "privacy": {
-    "message": "The full address, including parameters, goes to the companion app on this PC. Browser cookies and passwords are not copied."
+    "message": "The app on this PC receives the full address. Chrome cookies and passwords stay in Chrome."
   },
   "agreement": {
-    "message": "After your first confirmation, private IPv4 addresses open directly when you click the extension."
+    "message": "After this first check, one click opens private IPv4 addresses such as 192.168.0.1."
   },
   "more": {
-    "message": "Compatibility and privacy"
+    "message": "How it works"
   },
   "limits": {
-    "message": "Redirects and pop-ups to other origins are restricted. Sign-in across multiple domains may fail."
+    "message": "Navigation and pop-ups to other sites are restricted. Sign-in that goes through several sites may fail."
   },
   "invalid": {
-    "message": "Enter an HTTP or HTTPS address without a username or password."
+    "message": "Check the address. Use HTTP or HTTPS, without a username or password."
   },
   "confirmTitle": {
-    "message": "Open this site with CompatTab?"
+    "message": "Open this site?"
   },
   "checking": {
     "message": "Checking the Windows app"
@@ -111,7 +111,7 @@
     "message": "Install the Windows companion app"
   },
   "setupInfo": {
-    "message": "CompatTab uses a free Windows app to display IE and ActiveX pages. Run the installer, then return to this tab."
+    "message": "CompatTab needs this free app to open sites. Install it, then return to this tab."
   },
   "publisher": {
     "message": "Publisher"
@@ -129,10 +129,10 @@
     "message": "Requested site"
   },
   "updateTitle": {
-    "message": "A required update is available"
+    "message": "Update required"
   },
   "updateInfo": {
-    "message": "Update the Windows companion app to continue. Close viewer windows after saving your work."
+    "message": "Save your work and close viewer windows. Then install the new Windows app."
   },
   "current": {
     "message": "Installed"
@@ -144,13 +144,13 @@
     "message": "Access was denied"
   },
   "deniedInfo": {
-    "message": "Check the extension registration and contact your administrator about Chrome policies. Repeated installation may not help."
+    "message": "Ask your administrator to check the extension registration and Chrome policies. Reinstalling may not help."
   },
   "failureTitle": {
     "message": "Could not connect"
   },
   "failureInfo": {
-    "message": "Check the installation and permissions, then try again. Your address has not been sent."
+    "message": "Check installation and permissions, then try again. No site address was sent."
   },
   "failureOpen": {
     "message": "The viewer stopped. Check the Windows IE components and try again."
@@ -159,7 +159,7 @@
     "message": "Using an older ZIP version?"
   },
   "oldInfo": {
-    "message": "Install CompatTab separately. Your old Local IE registration and files will stay in place."
+    "message": "Install CompatTab separately. Your old Local IE will stay in place."
   },
   "unsupportedTitle": {
     "message": "Windows is required"
@@ -171,7 +171,7 @@
     "message": "Incompatible connection"
   },
   "mismatchInfo": {
-    "message": "Check that the extension and the Windows app are from the same release channel."
+    "message": "Check that the extension and the Windows app come from the same release."
   },
   "cancel": {
     "message": "Cancel"
@@ -183,15 +183,24 @@
     "message": "Try again"
   },
   "originHint": {
-    "message": "Only this origin may open pages during the session."
+    "message": "You can only visit pages on this site."
   },
   "readyLabel": {
-    "message": "Ready"
+    "message": "App connected"
   },
   "localViewer": {
-    "message": "Local viewer"
+    "message": "Runs on this PC"
   },
   "controlWarning": {
-    "message": "Open only sites you trust. This site can run 32-bit controls on your PC. You may need to install them separately."
+    "message": "Only open sites you trust. They may run software on this PC."
+  },
+  "hiddenTitle": {
+    "message": "Viewer hidden"
+  },
+  "popupBlockHint": {
+    "message": "Block pop-ups from this site"
+  },
+  "addressInfo": {
+    "message": "The full address may include search terms or sign-in codes after the site name."
   }
 }

@@ -2,13 +2,13 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const manifest=require("../extension/manifest.json");
 const {CONFIG}=require("../extension/config.js");
-const version="1.1.0"; // Companion version. Browser-only changes can ship independently.
+const version="1.1.3"; // Companion version. Browser-only changes can ship independently.
 const key=Buffer.from(manifest.key,"base64");
 const id=crypto.createHash("sha256").update(key).digest("hex").slice(0,32).replace(/./g,x=>String.fromCharCode(97+parseInt(x,16)));
 const storeId="bhekndcladimmpioiinnpjlcofeoeiio";
 const url="https://github.com/godxxy1229/CompatTab/releases/download/v"+version+"/CompatTab-Setup.exe";
 const locales=["en","ko","ja","zh_CN","zh_TW"];
-const files=["manifest.json","worker.js","config.js","target.js","viewer.js","viewer.html","viewer.css",
+const files=["manifest.json","worker.js","config.js","target.js","viewer.js","viewer.html","viewer.css","desktop.svg",
   ...[16,32,48,128].map(n=>"icon"+n+".png"),...locales.map(l=>"_locales/"+l+"/messages.json")];
 function main() {
   process.chdir(path.join(__dirname,".."));

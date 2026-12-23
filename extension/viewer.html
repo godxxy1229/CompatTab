@@ -10,53 +10,70 @@
 <script defer src="viewer.js"></script>
 </head><body>
 <header>
-  <div class="brand"><img src="icon48.png" width="32" height="32" alt="">CompatTab</div>
+  <div class="brand"><img src="icon32.png" width="24" height="24" alt=""><span>CompatTab</span></div>
   <div id="actions" hidden>
-    <button id="back" data-tip="back" disabled>←</button>
-    <button id="forward" data-tip="forward" disabled>→</button>
-    <button id="reload" data-tip="reload">↻</button>
-    <bdi id="origin"></bdi>
+    <button id="back" data-tip="back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button id="forward" data-tip="forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    <button id="reload" data-tip="reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
+    <div id="origin"><bdi id="originText" dir="ltr"></bdi></div>
   </div>
   <span id="status" role="status"></span>
   <div id="buttons" hidden>
-    <button id="popups" data-tip="popupHint" data-text="popupOff" aria-pressed="false" disabled></button>
-    <button id="detach" data-text="detach"></button>
-    <button id="focus" data-text="focus" hidden></button>
-    <button id="stop" data-text="stop"></button>
+    <button id="popups" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6M4 7v13h13v-5M13 4h8v8h-8z"/><path class="slash" d="m3 3 18 18"/></svg><span id="popupLabel"></span></button>
+    <button id="detach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H4v15h15v-6M13 4h7v7m0-7-10 10"/></svg><span data-text="detach"></span></button>
+    <button id="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17V4h14v13zM3 8v13h14M7 8h14"/></svg><span data-text="focus"></span></button>
+    <button id="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span data-text="stop"></span></button>
   </div>
 </header>
 <main>
   <section id="launcher" hidden>
-    <div class="platform"><span class="monitor" aria-hidden="true"></span> <span id="platformLabel"></span><span>·</span><span data-text="unofficial"></span></div>
-    <h1 id="heading" tabindex="-1"></h1>
-    <p id="description"></p>
-    <div id="requested" class="row" hidden><span data-text="requested"></span><bdi id="site"></bdi></div>
-    <div id="versions" class="row" hidden><span data-text="current"></span><b id="current"></b><span data-text="required"></span><b id="required"></b></div>
-    <div id="installation" hidden>
-      <div id="verified"><span data-text="publisher"></span> <strong>I-Movement Co., Ltd.</strong></div>
-      <p id="preview" data-text="preview"></p>
-    </div>
-    <form id="addressForm" autocomplete="off" hidden>
-      <div id="manual">
-        <label for="url" data-text="urlLabel"></label>
-        <input id="url" aria-describedby="error" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
-        <p id="error" role="alert" data-text="invalid" hidden></p>
+    <img class="desktop" src="desktop.svg" width="192" height="164" alt="">
+    <div class="content">
+      <h1 id="heading" tabindex="-1"></h1>
+      <p id="description"></p>
+      <div id="requested" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
+        <span data-text="requested"></span><bdi id="site" dir="ltr"></bdi>
       </div>
-      <p data-text="privacy" id="privacy"></p>
-      <p data-text="agreement" id="agreement"></p>
-    </form>
-    <div class="controls">
-      <button id="open" form="addressForm" class="primary" type="submit" data-text="open" hidden></button>
-      <a id="download" class="primary" target="_blank" rel="noreferrer noopener" data-text="download" hidden></a>
-      <button id="retry" data-text="retry" hidden></button>
-      <button id="cancel" data-text="cancel" hidden></button>
+      <div id="versions" hidden><span data-text="current"></span><b id="current"></b><span data-text="required"></span><b id="required"></b></div>
+      <div id="installation" hidden>
+        <div id="verified"><span data-text="publisher"></span> <strong>I-Movement Co., Ltd.</strong></div>
+        <p id="preview" data-text="preview"></p>
+      </div>
+      <form id="addressForm" autocomplete="off" hidden>
+        <div id="manual">
+          <label for="url" data-text="urlLabel"></label>
+          <input id="url" aria-describedby="error" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
+          <p id="error" role="alert" data-text="invalid" hidden></p>
+        </div>
+        <p data-text="privacy" id="privacy"></p>
+        <p data-text="agreement" id="agreement"></p>
+      </form>
+      <aside>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.8 21h20.4zM12 10v4m0 3v.4"/></svg>
+        <span id="controlNotice"></span>
+      </aside>
+      <div class="controls">
+        <button id="open" form="addressForm" class="primary" type="submit" hidden><span data-text="open"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <a id="download" class="primary" target="_blank" rel="noreferrer noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-text="download"></span></a>
+        <button id="retry" data-text="retry" hidden></button>
+        <button id="cancel" data-text="cancel" hidden></button>
+      </div>
+      <details>
+        <summary><span data-text="more"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div id="info">
+          <p id="scope" data-text="originHint"></p>
+          <p id="addressInfo" data-text="addressInfo"></p>
+          <p id="controlInfo" data-text="notice"></p>
+          <p data-text="limits"></p>
+          <div id="upgrade"><strong data-text="oldTitle"></strong><p data-text="oldInfo"></p></div>
+          <p class="platform"><span id="platformLabel"></span> · <span data-text="unofficial"></span></p>
+        </div>
+      </details>
     </div>
-    <aside><span aria-hidden="true">!</span><span id="controlNotice"></span></aside>
-    <details><summary data-text="more"></summary>
-      <p id="controlInfo" data-text="notice"></p>
-      <p data-text="limits"></p>
-      <div id="upgrade"><strong data-text="oldTitle"></strong><p data-text="oldInfo"></p></div>
-    </details>
   </section>
-  <section id="session" hidden><h1 id="sessionTitle"></h1><p id="detail"></p></section>
+  <section id="session" hidden>
+    <h1 id="sessionTitle"></h1>
+    <p id="detail"></p>
+  </section>
 </main></body></html>

@@ -7,9 +7,9 @@ try {
     $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
     $check=Join-Path $PWD 'bin\setup-tests'
     New-Item -Path $check -ItemType Directory -Force | Out-Null
-    & $csc /nologo /platform:x86 /target:winexe "/out:$check\CompatTab.exe" tests\DummyApp.cs
+    & $csc /nologo /platform:x86 /target:winexe "/out:$check\CompatTab.exe" tests\DummyApp.cs bin\ReleaseInfo.cs
     if ($LASTEXITCODE) {throw 'Test payload build failed'}
-    & $csc /nologo /platform:x86 /target:exe /codepage:65001 /main:CompatTab.InstallerCheck /reference:System.Web.Extensions.dll "/resource:$check\CompatTab.exe,CompatTab.exe" "/out:$check\InstallerCheck.exe" tools\Setup*.cs bin\ReleaseInfo.cs tests\InstallerCheck.cs
+    & $csc /nologo /platform:x86 /target:exe /codepage:65001 /main:CompatTab.InstallerCheck /reference:System.Web.Extensions.dll /win32icon:bin\CompatTab.ico "/resource:$check\CompatTab.exe,CompatTab.exe" "/out:$check\InstallerCheck.exe" tools\Setup*.cs bin\ReleaseInfo.cs tests\InstallerCheck.cs
     if ($LASTEXITCODE) {throw 'Test setup build failed'}
     & "$check\InstallerCheck.exe"
     if ($LASTEXITCODE) {throw 'Installer checks failed'}

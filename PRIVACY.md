@@ -2,7 +2,7 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-Effective 2026-12-23 for extension 1.1.2 and Windows companion 1.1.0. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
+Effective 2026-12-23 for extension versions 1.1.2 and 1.1.3 and Windows companion versions 1.1.0 and 1.1.3. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
 
 ## 한국어
 

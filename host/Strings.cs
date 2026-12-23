@@ -76,7 +76,7 @@ namespace CompatTab
             "Pop-ups allowed","팝업 허용 중","ポップアップを許可中","弹出窗口：允许","快顯視窗：允許"); } }
         internal static string PopupsHint { get { return Pick(
             "Allow pop-ups from this site for this session only",
-            "이 세션에서 같은 출처의 팝업만 허용합니다",
+            "이번에만 이 사이트의 팝업을 허용합니다",
             "このセッションに限り、同じオリジンのポップアップを許可します",
             "仅在此会话中允许同源弹出窗口",
             "僅在此工作階段允許相同來源的快顯視窗"); } }
@@ -87,8 +87,8 @@ namespace CompatTab
             switch (page)
             {
                 case "loading": return Pick("Connecting","연결 중","接続中","正在连接","連線中");
-                case "blocked": return Pick("Blocked: different origin","다른 출처로 이동 차단",
-                    "別のオリジンへの移動をブロックしました","已阻止跳转到其他来源","已封鎖前往其他來源");
+                case "blocked": return Pick("Other site blocked","다른 사이트로 이동 차단됨",
+                    "別のサイトへの移動をブロックしました","已阻止前往其他网站","已封鎖前往其他網站");
                 case "popup": return Pick("Pop-up blocked","팝업 차단됨","ポップアップをブロックしました",
                     "已阻止弹出窗口","已封鎖快顯視窗");
                 case "timeout": return Pick("The site is slow to respond","응답이 지연됩니다",

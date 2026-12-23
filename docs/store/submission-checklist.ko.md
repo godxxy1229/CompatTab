@@ -1,14 +1,14 @@
 # CompatTab 스토어 제출 체크리스트
 
-Chrome 웹 스토어에 미게시 초안을 등록했습니다. GitHub에 Windows 프로그램과 전체 소스를 배포합니다. 스토어 심사와 게시는 별도 단계입니다.
+1.1.2는 미등록으로 심사에 제출했습니다. 1.1.3은 새 디자인을 적용한 다음 버전입니다. 스토어 심사와 게시는 별도 단계입니다.
 
 ## 1. 제출 전에 결정할 값
 
 | 항목 | 현재 상태 |
 | --- | --- |
 | 스토어 확장 ID | bhekndcladimmpioiinnpjlcofeoeiio |
-| 배포 버전 | 확장 1.1.2, Windows 1.1.0 |
-| 서명된 설치 파일 주소 | [GitHub Releases](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe) |
+| 다음 제출 버전 | 확장 1.1.3, Windows 1.1.3 |
+| 서명된 설치 파일 주소 | [GitHub Releases](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe) |
 | 게시자 이름 | I-Movement Co., Ltd. 코드 서명과 타임스탬프 확인 완료 |
 | 개인정보처리방침 주소 | [PRIVACY.md](https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md) |
 | 지원 문의처와 홈페이지 | [Issues](https://github.com/godxxy1229/CompatTab/issues) · [GitHub](https://github.com/godxxy1229/CompatTab) |

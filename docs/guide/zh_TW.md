@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · **繁體中文**
 
-> **Windows 1.1.0 與擴充功能 1.1.2** · 尚未在 Chrome 線上應用程式商店發布。目前可以解壓縮[原始碼](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，以開發人員模式載入 `extension` 資料夾，再執行[已簽署的安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)。下方商店安裝流程適用於正式上架後。
+> **Windows 1.1.3 與擴充功能 1.1.3** · 尚未在 Chrome 線上應用程式商店發布。目前可以解壓縮[原始碼](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，以開發人員模式載入 `extension` 資料夾，再執行[已簽署的安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)。下方商店安裝流程適用於正式上架後。
 
 CompatTab 使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 Internet Explorer 引擎或 ActiveX 的網站。軟體免費，不需要註冊帳號。本軟體為非官方工具，與 Microsoft 和 Google 沒有關聯。
 

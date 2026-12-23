@@ -24,7 +24,7 @@
     "message": "已允許彈出式視窗"
   },
   "popupHint": {
-    "message": "在這個工作階段允許此來源的彈出式視窗"
+    "message": "僅在這個工作階段允許此網站的彈出式視窗"
   },
   "detach": {
     "message": "獨立視窗"
@@ -36,13 +36,13 @@
     "message": "顯示視窗"
   },
   "windowTitle": {
-    "message": "在獨立視窗中開啟"
+    "message": "已在獨立視窗中開啟"
   },
   "windowInfo": {
     "message": "關閉這個分頁也會關閉檢視器。"
   },
   "hiddenInfo": {
-    "message": "如果看不到檢視器，請加寬這個視窗或關閉側邊面板。"
+    "message": "請加寬視窗、關閉側邊面板，或使用獨立視窗開啟。"
   },
   "loading": {
     "message": "連線中"
@@ -54,7 +54,7 @@
     "message": "回應延遲"
   },
   "blocked": {
-    "message": "已封鎖前往其他來源"
+    "message": "已封鎖前往其他網站"
   },
   "popup": {
     "message": "已封鎖彈出式視窗"
@@ -75,43 +75,43 @@
     "message": "請輸入網址，或在要開啟的網頁上按一下 CompatTab 按鈕。"
   },
   "urlLabel": {
-    "message": "網站網址"
+    "message": "網址"
   },
   "open": {
     "message": "使用 CompatTab 開啟"
   },
   "notice": {
-    "message": "請只開啟您信任的網站。ActiveX 會在這部電腦上執行。部分網站可能需要專用的 32 位元控制項。"
+    "message": "請只開啟您信任的網站。ActiveX 會在這台電腦上執行。部分網站須另外安裝 32 位元 ActiveX 控制項。"
   },
   "privacy": {
-    "message": "包含參數的完整網址會傳給這台電腦上的配套應用程式。不會複製瀏覽器的 Cookie 或密碼。"
+    "message": "完整網址會傳給這台電腦上的配套應用程式。不會傳送 Chrome 的 Cookie 或密碼。"
   },
   "agreement": {
-    "message": "首次確認後，按一下擴充功能即可直接開啟私人 IPv4 位址。"
+    "message": "首次確認後，按一下 CompatTab 按鈕即可直接開啟內部 IP 位址（例如 192.168.x.x）。"
   },
   "more": {
-    "message": "相容性與隱私權"
+    "message": "使用須知"
   },
   "limits": {
-    "message": "前往其他來源的重新導向和彈出式視窗會受到限制。跨多個網域的登入可能會失敗。"
+    "message": "前往其他網站的重新導向和彈出式視窗會受到限制。需要經過多個網站的登入可能會失敗。"
   },
   "invalid": {
-    "message": "請輸入不含使用者名稱或密碼的 HTTP 或 HTTPS 網址。"
+    "message": "請檢查網址。僅支援 HTTP 和 HTTPS，且不能包含使用者名稱或密碼。"
   },
   "confirmTitle": {
-    "message": "要使用 CompatTab 開啟這個網站嗎？"
+    "message": "要開啟這個網站嗎？"
   },
   "checking": {
-    "message": "正在檢查 Windows 應用程式"
+    "message": "正在檢查配套應用程式"
   },
   "checkingInfo": {
-    "message": "網站網址尚未傳送。"
+    "message": "網址尚未傳送。"
   },
   "setupTitle": {
     "message": "安裝 Windows 配套應用程式"
   },
   "setupInfo": {
-    "message": "CompatTab 使用免費的 Windows 應用程式顯示 IE 和 ActiveX 網頁。請執行安裝程式，然後返回這個分頁。"
+    "message": "開啟舊版網站需要這個免費應用程式。安裝後，請返回這個分頁。"
   },
   "publisher": {
     "message": "發行者"
@@ -126,13 +126,13 @@
     "message": "檢查連線"
   },
   "requested": {
-    "message": "要求的網站"
+    "message": "要求開啟的網站"
   },
   "updateTitle": {
-    "message": "有必要的更新"
+    "message": "需要更新"
   },
   "updateInfo": {
-    "message": "請安裝所需版本的 Windows 應用程式以繼續。儲存您的工作後，請關閉檢視器視窗。"
+    "message": "請先儲存工作並關閉檢視器視窗，然後安裝新版配套應用程式。"
   },
   "current": {
     "message": "已安裝版本"
@@ -144,13 +144,13 @@
     "message": "存取遭拒"
   },
   "deniedInfo": {
-    "message": "請檢查擴充功能的註冊狀態，並向管理員洽詢 Chrome 政策。重複安裝可能無法解決問題。"
+    "message": "請洽詢管理員，檢查擴充功能註冊和 Chrome 政策。重新安裝可能無效。"
   },
   "failureTitle": {
     "message": "無法連線"
   },
   "failureInfo": {
-    "message": "請檢查安裝狀態和權限，然後再試一次。您的網址尚未傳送。"
+    "message": "請檢查安裝狀態和權限，然後再試一次。網址尚未傳送。"
   },
   "failureOpen": {
     "message": "檢視器已停止運作。請檢查 Windows 的 IE 元件，然後再試一次。"
@@ -159,7 +159,7 @@
     "message": "正在使用舊的 ZIP 版本嗎？"
   },
   "oldInfo": {
-    "message": "請另外安裝 CompatTab。原有的 Local IE 註冊資訊和檔案會保留不變。"
+    "message": "CompatTab 需要另外安裝。原有的 Local IE 會保留不變。"
   },
   "unsupportedTitle": {
     "message": "需要 Windows"
@@ -171,7 +171,7 @@
     "message": "連線不相容"
   },
   "mismatchInfo": {
-    "message": "請確認擴充功能和 Windows 應用程式來自相同的發布管道。"
+    "message": "請確認擴充功能和配套應用程式來自相同的發布版本。"
   },
   "cancel": {
     "message": "取消"
@@ -183,15 +183,24 @@
     "message": "再試一次"
   },
   "originHint": {
-    "message": "工作階段期間只能開啟此來源的網頁。"
+    "message": "只能瀏覽此網站內的網頁。"
   },
   "readyLabel": {
-    "message": "準備就緒"
+    "message": "已連線至配套應用程式"
   },
   "localViewer": {
-    "message": "本機檢視"
+    "message": "在這台電腦上執行"
   },
   "controlWarning": {
-    "message": "請只開啟可信任的網站。網站可在這台電腦上執行 32 位元控制項，部分控制項須另外安裝。"
+    "message": "請只開啟您信任的網站。網站可能會在這台電腦上執行程式。"
+  },
+  "hiddenTitle": {
+    "message": "檢視器未顯示"
+  },
+  "popupBlockHint": {
+    "message": "封鎖這個網站的彈出式視窗"
+  },
+  "addressInfo": {
+    "message": "完整網址中，網站名稱後面可能包含搜尋字詞或登入碼。"
   }
 }

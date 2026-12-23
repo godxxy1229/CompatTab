@@ -2,7 +2,7 @@
 
 **한국어** · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.0과 확장 1.1.2** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.0/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
+> **Windows 1.1.3과 확장 1.1.3** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
 
 CompatTab은 Internet Explorer 엔진이나 ActiveX가 필요한 웹사이트를 Chrome 탭 위치에 맞춘 Windows 뷰어로 엽니다. 무료이며 계정이 필요 없습니다. Microsoft 및 Google과 관련이 없는 비공식 프로그램입니다.
 
@@ -17,10 +17,10 @@ CompatTab은 Internet Explorer 엔진이나 ActiveX가 필요한 웹사이트를
 
 1. Chrome 웹 스토어에서 **CompatTab**을 추가합니다. 버튼을 항상 표시하려면 Chrome의 확장 프로그램 메뉴에서 고정하세요.
 2. 필요한 사이트를 열고 CompatTab 버튼을 누릅니다. 원래 탭은 그대로 유지됩니다.
-3. CompatTab이 Windows 연결 프로그램을 확인합니다. 이때 웹사이트 주소는 전달하지 않습니다. 설치 화면이 나오면 **Windows 설치 프로그램 다운로드**를 눌러 `CompatTab-Setup.exe`를 저장합니다.
+3. CompatTab이 Windows 연결 프로그램을 확인합니다. 이때 웹사이트 주소는 전달하지 않습니다. 설치 화면이 나오면 **설치 프로그램 다운로드**를 눌러 `CompatTab-Setup.exe`를 저장합니다.
 4. 파일을 마우스 오른쪽 버튼으로 누르고 **속성 > 디지털 서명**을 열어 서명자 이름이 **I-Movement Co., Ltd.** 와 같은지 확인합니다. 서명이 없거나 유효하지 않거나 서명자가 다르면 실행하지 마세요.
 5. 설치 파일을 실행합니다. 사이트에 더 오래된 문서 모드가 필요한 경우가 아니라면 IE11 옵션을 선택된 상태로 두세요.
-6. CompatTab 탭으로 돌아오면 연결을 자동으로 다시 확인합니다. 화면이 바뀌지 않으면 **연결 확인**을 누르세요.
+6. CompatTab 탭으로 돌아오면 연결을 자동으로 다시 확인합니다. 화면이 바뀌지 않으면 **설치 후 다시 확인**을 누르세요.
 7. 요청한 사이트와 주소 사용 안내를 확인하고 **CompatTab으로 열기**를 누릅니다. 동의 절차는 처음 이 버튼을 누를 때 한 번뿐입니다.
 
 프로그램은 현재 Windows 사용자에게만 설치되며 위치는 `%LOCALAPPDATA%\Programs\CompatTab`입니다. 설치 후에는 내려받은 설치 파일을 지워도 됩니다. 서명이 유효해도 새로 배포된 파일에는 Windows 경고가 표시될 수 있습니다.
@@ -55,7 +55,7 @@ Chrome의 쿠키, 비밀번호, 작성 중인 폼, POST 요청은 옮기지 않�
 
 | 증상 | 해결 방법 |
 | --- | --- |
-| Windows 연결 프로그램을 찾지 못함 | Chrome을 사용하는 Windows 계정에서 설치한 뒤 탭으로 돌아와 **연결 확인**을 누르세요. |
+| Windows 연결 프로그램을 찾지 못함 | Chrome을 사용하는 Windows 계정에서 설치한 뒤 탭으로 돌아와 **설치 후 다시 확인**을 누르세요. |
 | 접근이 거부됨 | 회사 PC라면 Chrome 정책에서 CompatTab 확장과 Native Messaging 호스트 `org.compattab.viewer`를 허용하는지 관리자에게 문의하세요. 다시 설치해도 해결되지 않을 수 있습니다. |
 | 연결 프로그램이 응답하지 않음 | 다른 CompatTab 탭과 창을 닫고 **다시 시도**를 누르세요. 그래도 안 되면 Chrome을 다시 시작하고, 문제가 계속되면 다시 설치하세요. |
 | **호환되지 않는 연결**이 표시됨 | 확장 프로그램과 Windows 연결 프로그램이 같은 배포판인지 확인하세요. 미리보기용 프로그램은 스토어용 확장과 연결되지 않습니다. |
