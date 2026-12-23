@@ -4,7 +4,8 @@ function parseTarget(value, manual = false) {
   if (typeof value !== "string") return null;
   let input = value.trim();
   if (!input || input.length > 4096 || /[\u0000-\u0020\u007f\\]/.test(input)) return null;
-  if (manual && !input.includes("://")) input = "http://" + input;
+  // A legacy login page can include a full return URL in its query.
+  if (manual && !/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) input = "http://" + input;
   const authority = /^https?:\/\/([^/?#]+)/i.exec(input)?.[1];
   if (!authority || /[@%]/.test(authority) || authority.endsWith(":")) return null;
   try {

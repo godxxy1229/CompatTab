@@ -2,7 +2,7 @@
 
 **한국어** · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.3과 확장 1.1.3** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
+> **Windows 1.1.4와 확장 1.1.4** · 웹 스토어에는 아직 게시되지 않았습니다. 지금은 [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 Chrome 개발자 모드에서 `extension` 폴더를 불러온 뒤 [서명된 Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe)을 실행하세요. [설치 안내](../../README.md)를 참고하세요. 아래 스토어 설치 순서는 게시 후 적용됩니다.
 
 CompatTab은 Internet Explorer 엔진이나 ActiveX가 필요한 웹사이트를 Chrome 탭 위치에 맞춘 Windows 뷰어로 엽니다. 무료이며 계정이 필요 없습니다. Microsoft 및 Google과 관련이 없는 비공식 프로그램입니다.
 
@@ -18,10 +18,12 @@ CompatTab은 Internet Explorer 엔진이나 ActiveX가 필요한 웹사이트를
 1. Chrome 웹 스토어에서 **CompatTab**을 추가합니다. 버튼을 항상 표시하려면 Chrome의 확장 프로그램 메뉴에서 고정하세요.
 2. 필요한 사이트를 열고 CompatTab 버튼을 누릅니다. 원래 탭은 그대로 유지됩니다.
 3. CompatTab이 Windows 연결 프로그램을 확인합니다. 이때 웹사이트 주소는 전달하지 않습니다. 설치 화면이 나오면 **설치 프로그램 다운로드**를 눌러 `CompatTab-Setup.exe`를 저장합니다.
-4. 파일을 마우스 오른쪽 버튼으로 누르고 **속성 > 디지털 서명**을 열어 서명자 이름이 **I-Movement Co., Ltd.** 와 같은지 확인합니다. 서명이 없거나 유효하지 않거나 서명자가 다르면 실행하지 마세요.
+4. 파일을 마우스 오른쪽 버튼으로 누르고 **속성 > 디지털 서명**을 엽니다. 목록에서 서명을 선택하고 **자세히**를 누르세요. "이 디지털 서명은 유효합니다."라고 표시될 때만 실행하세요.
 5. 설치 파일을 실행합니다. 사이트에 더 오래된 문서 모드가 필요한 경우가 아니라면 IE11 옵션을 선택된 상태로 두세요.
 6. CompatTab 탭으로 돌아오면 연결을 자동으로 다시 확인합니다. 화면이 바뀌지 않으면 **설치 후 다시 확인**을 누르세요.
 7. 요청한 사이트와 주소 사용 안내를 확인하고 **CompatTab으로 열기**를 누릅니다. 동의 절차는 처음 이 버튼을 누를 때 한 번뿐입니다.
+
+공식 파일인지 확인하려면 내려받은 폴더에서 PowerShell을 열고 `Get-FileHash .\CompatTab-Setup.exe`를 실행하세요. 결과가 [배포 페이지](https://github.com/godxxy1229/CompatTab/releases)에 있는 같은 버전의 `SHA256SUMS.txt` 값과 일치해야 합니다.
 
 프로그램은 현재 Windows 사용자에게만 설치되며 위치는 `%LOCALAPPDATA%\Programs\CompatTab`입니다. 설치 후에는 내려받은 설치 파일을 지워도 됩니다. 서명이 유효해도 새로 배포된 파일에는 Windows 경고가 표시될 수 있습니다.
 

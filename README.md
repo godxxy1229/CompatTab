@@ -2,9 +2,9 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-> **Windows 1.1.3 · Chrome extension 1.1.3**
+> **Windows 1.1.4 · Chrome extension 1.1.4**
 >
-> [Signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.3) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
+> [Signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.4) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
 >
 > Chrome Web Store publication is pending. For now, download [the source archive](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip), extract it, and load its **extension** folder in Chrome developer mode. Install the signed Windows companion once. See [the local setup instructions](BUILD.md#local-build).
 
@@ -12,7 +12,7 @@
 
 1. [소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)을 풀고 폴더를 그대로 보관하세요.
 2. Chrome 확장 프로그램 관리 화면에서 개발자 모드를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 눌러 소스 안의 `extension` 폴더를 선택하세요.
-3. [Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)의 디지털 서명에 **I-Movement Co., Ltd.**가 표시되는지 확인한 뒤 실행하세요. Chrome에서 필요한 사이트를 열고 CompatTab 버튼을 누르세요.
+3. [Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe)의 디지털 서명이 유효한지 확인한 뒤 실행하세요. Chrome에서 필요한 사이트를 열고 CompatTab 버튼을 누르세요.
 
 웹 스토어에는 아직 게시되지 않았습니다. 설치 전 [사용 설명서](docs/guide/ko.md)와 [개인정보 안내](PRIVACY.md#한국어)를 읽어 주세요.
 

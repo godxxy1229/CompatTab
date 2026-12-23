@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · [日本語](ja.md) · **简体中文** · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.3 和扩展程序 1.1.3** · 尚未在 Chrome 应用商店发布。目前可以解压[源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，在开发者模式下加载 `extension` 文件夹，然后运行[已签名的安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)。下方商店安装流程适用于正式上架后。
+> **Windows 1.1.4 和扩展程序 1.1.4** · 尚未在 Chrome 应用商店发布。目前可以解压[源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，在开发者模式下加载 `extension` 文件夹，然后运行[已签名的安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe)。下方商店安装流程适用于正式上架后。
 
 CompatTab 使用贴合 Chrome 标签页位置的 Windows 查看器，打开需要 Internet Explorer 引擎或 ActiveX 的网站。软件免费，无需注册账号。本软件为非官方工具，与 Microsoft 和 Google 没有关联。
 
@@ -18,10 +18,12 @@ CompatTab 使用贴合 Chrome 标签页位置的 Windows 查看器，打开需�
 1. 从 Chrome 应用商店添加 **CompatTab**。如需始终显示按钮，请在 Chrome 的扩展程序菜单中将其固定。
 2. 打开需要访问的网站，点击 CompatTab 按钮。原标签页会保留。
 3. CompatTab 会检查 Windows 配套应用，此时不会发送网址。出现安装页面后，点击**下载 Windows 安装程序**，保存 `CompatTab-Setup.exe`。
-4. 右键点击该文件，打开**属性 > 数字签名**，确认签名者为 **I-Movement Co., Ltd.**。如果没有签名、签名无效或签名者不同，请勿运行。
+4. 右键点击该文件，打开**属性 > 数字签名**。在列表中选择签名并查看详细信息，确认签名有效。如果没有签名或签名无效，请勿运行。
 5. 运行安装程序。除非网站需要更旧的文档模式，否则请保持选中 IE11 选项。
 6. 返回 CompatTab 标签页后，会自动重新检查连接。如果页面没有变化，请点击**检查连接**。
 7. 确认所请求的网站和网址使用说明，然后点击**使用 CompatTab 打开**。只有首次点击此按钮时需要同意，仅此一次。
+
+如需确认文件来自官方，请在下载文件夹中打开 PowerShell，运行 `Get-FileHash .\CompatTab-Setup.exe`。结果应与[发布页面](https://github.com/godxxy1229/CompatTab/releases)上相同版本的 `SHA256SUMS.txt` 中的值一致。
 
 程序仅为当前 Windows 用户安装，位置为 `%LOCALAPPDATA%\Programs\CompatTab`。安装完成后可以删除下载的安装程序。即使签名有效，Windows 也可能对新发布的文件显示警告。
 

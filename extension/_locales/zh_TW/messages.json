@@ -114,7 +114,7 @@
     "message": "開啟舊版網站需要這個免費應用程式。安裝後，請返回這個分頁。"
   },
   "publisher": {
-    "message": "發行者"
+    "message": "執行前，請確認安裝程式的數位簽章有效。"
   },
   "download": {
     "message": "下載 Windows 安裝程式"

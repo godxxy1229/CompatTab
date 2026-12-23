@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · **繁體中文**
 
-> **Windows 1.1.3 與擴充功能 1.1.3** · 尚未在 Chrome 線上應用程式商店發布。目前可以解壓縮[原始碼](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，以開發人員模式載入 `extension` 資料夾，再執行[已簽署的安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)。下方商店安裝流程適用於正式上架後。
+> **Windows 1.1.4 與擴充功能 1.1.4** · 尚未在 Chrome 線上應用程式商店發布。目前可以解壓縮[原始碼](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)，以開發人員模式載入 `extension` 資料夾，再執行[已簽署的安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe)。下方商店安裝流程適用於正式上架後。
 
 CompatTab 使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 Internet Explorer 引擎或 ActiveX 的網站。軟體免費，不需要註冊帳號。本軟體為非官方工具，與 Microsoft 和 Google 沒有關聯。
 
@@ -18,10 +18,12 @@ CompatTab 使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 I
 1. 從 Chrome 線上應用程式商店新增 **CompatTab**。如要一直顯示按鈕，請在 Chrome 的擴充功能選單中將其固定。
 2. 開啟需要使用的網站，按一下 CompatTab 按鈕。原本的分頁會保留。
 3. CompatTab 會檢查 Windows 配套應用程式，此時不會傳送網址。出現安裝畫面後，按一下**下載 Windows 安裝程式**，儲存 `CompatTab-Setup.exe`。
-4. 在檔案上按一下滑鼠右鍵，開啟**內容 > 數位簽章**，確認簽署人為 **I-Movement Co., Ltd.**。如果沒有簽章、簽章無效或簽署人不同，請勿執行。
+4. 在檔案上按一下滑鼠右鍵，開啟**內容 > 數位簽章**。在清單中選取簽章並檢視詳細資料，確認簽章有效。如果沒有簽章或簽章無效，請勿執行。
 5. 執行安裝程式。除非網站需要較舊的文件模式，否則請保持勾選 IE11 選項。
 6. 返回 CompatTab 分頁後，會自動重新檢查連線。如果畫面沒有變化，請按一下**檢查連線**。
 7. 確認要求開啟的網站和網址使用說明，然後按一下**使用 CompatTab 開啟**。只有第一次按下此按鈕時需要同意，僅此一次。
+
+如需確認檔案來自官方，請在下載資料夾中開啟 PowerShell，執行 `Get-FileHash .\CompatTab-Setup.exe`。結果應與[發布頁面](https://github.com/godxxy1229/CompatTab/releases)上相同版本的 `SHA256SUMS.txt` 中的值一致。
 
 程式只會為目前的 Windows 使用者安裝，位置為 `%LOCALAPPDATA%\Programs\CompatTab`。安裝完成後可以刪除下載的安裝程式。即使簽章有效，Windows 仍可能對新發布的檔案顯示警告。
 

@@ -2,7 +2,7 @@
 [hidden],body[data-overlay="true"] main {display:none!important}
 :root {
   --ink:#162337; --copy:#374559; --muted:#536278; --line:#d7dfea;
-  --accent:#2355cc; --hover:#1941a2;
+  --edge:#7c899c; --accent:#2355cc; --hover:#1941a2;
   font:15px/1.6 "Segoe UI",system-ui,sans-serif;
   color:var(--ink); background:white; overflow-wrap:anywhere;
 }
@@ -12,7 +12,7 @@
 :root:lang(zh-TW) {font-family:"Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC",sans-serif}
 body,h1,p {margin:0}
 svg {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button,a,input {font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid #aab6c6;border-radius:3px}
+button,a,input {font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid var(--edge);border-radius:3px}
 button,a {
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   min-height:42px;padding:8px 18px;font-size:14px;font-weight:600;
@@ -23,7 +23,7 @@ button:disabled {color:#929daa;cursor:default}
 .primary {color:white;background:var(--accent);border-color:transparent}
 .primary:hover:enabled,a.primary:hover {background:var(--hover)}
 :focus-visible {outline:2px solid var(--accent);outline-offset:3px}
-#heading:focus {outline:none}
+#heading:focus,header:focus {outline:none}
 header,.brand,#actions,#buttons,.controls,#requested,#versions,summary {display:flex;align-items:center}
 header {
   min-height:64px;padding:0 clamp(20px,3vw,48px);gap:14px;
@@ -53,9 +53,8 @@ p {color:var(--copy);margin-top:10px}
 [data-screen=confirm] #requested svg {width:22px;height:22px;color:var(--accent)}
 #versions,#installation,#addressForm {margin-top:20px}
 #versions,#verified {font-size:14px;color:var(--muted)}
-#versions {gap:10px;flex-wrap:wrap}
-#versions b,#verified strong {font-weight:600;color:var(--ink);margin-right:12px}
-#verified strong {margin-left:6px}
+#versions {gap:4px 24px;flex-wrap:wrap}
+#versions b {font-weight:600;color:var(--ink);margin-left:6px}
 #manual {margin:24px 0 18px}
 label {display:block;font-weight:600;margin-bottom:6px}
 input {display:block;width:100%;padding:9px 12px;font-size:16px}
@@ -82,6 +81,7 @@ details[open] summary svg {transform:rotate(180deg)}
 .platform {color:var(--muted)}
 #session {max-width:580px;text-align:center}
 #session h1 {font-size:24px}
+#session h1,#session p {text-wrap:balance}
 
 /* All session controls must stay inside the measured header above the native viewer. */
 [data-screen=viewing] header {
@@ -109,6 +109,10 @@ header button[aria-pressed=true] .slash {display:none}
 #stop {margin-left:6px;border-left-color:#c5cfde;border-radius:0}
 #stop:hover {color:#9e2517;background:#fce9e8}
 [data-overlay=false] #detach:enabled {color:var(--accent);font-weight:600}
+@media(max-width:1240px){
+  /* Long notices take two lines so that the site address stays readable. */
+  [data-screen=viewing] #status {max-width:170px;line-height:1.3}
+}
 @media(max-width:1080px){
   [data-screen=viewing] .brand span {display:none}
   [data-screen=viewing] header {gap:8px;padding-inline:10px}
@@ -129,13 +133,14 @@ header button[aria-pressed=true] .slash {display:none}
   .brand {font-size:18px}
   [data-screen=confirm] #site {font-size:18px}
   #requested {flex-wrap:wrap}
-  #site {flex:1 1 140px}
+  #site {flex:0 1 auto}
+  [data-screen=confirm] #site {flex:1 1 140px}
   .controls {gap:8px}
 }
 @media(max-width:600px){
   [data-screen=viewing] header {grid-template-columns:minmax(0,1fr)}
   #status {margin-left:auto;font-size:12px}
-  [data-screen=viewing] #status {justify-self:start;margin-left:8px}
+  [data-screen=viewing] #status {justify-self:start;margin-left:8px;max-width:none}
   #buttons {justify-content:space-between;flex-wrap:wrap}
   #buttons button {font-size:12px;padding-inline:5px}
   #stop {margin-left:0}
@@ -147,14 +152,17 @@ header button[aria-pressed=true] .slash {display:none}
   .brand {gap:7px}
   .brand img {width:20px;height:20px}
   #download {width:100%}
-  #open {flex:1}
+  #open,#download:not([hidden])~button {flex:1}
   .controls>* {padding-inline:12px}
 }
 @media(max-height:720px){
   main {padding-block:clamp(22px,6vh,44px)}
+  #manual {margin-block:16px 12px}
+  .controls {margin-top:20px}
 }
 @media(forced-colors:active){
   button,a {border-color:ButtonText}
   #popups[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
-  #status::before {background:CanvasText}
+  [data-screen] #status::before {background:CanvasText}
+  [data-screen] #requested svg,aside svg {color:CanvasText}
 }

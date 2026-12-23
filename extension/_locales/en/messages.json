@@ -114,7 +114,7 @@
     "message": "CompatTab needs this free app to open sites. Install it, then return to this tab."
   },
   "publisher": {
-    "message": "Publisher"
+    "message": "Before you run the installer, check that its digital signature is valid."
   },
   "download": {
     "message": "Download Windows installer"

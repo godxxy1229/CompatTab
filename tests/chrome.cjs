@@ -104,6 +104,17 @@ async function main(){
     assert.equal(await page.innerText("#site"),base);
     assert.ok(!page.url().includes("demo"));
     assert.deepEqual(requests,[]);
+    if (process.argv.includes("--move")) {
+      // The confirmation tab has a live native port bound to the previous Chrome window.
+      await page.evaluate(async()=>{
+        const tab=await chrome.tabs.getCurrent();
+        await chrome.windows.create({tabId:tab.id,focused:true,width:1150,height:740});
+      });
+      await page.bringToFront();
+      await page.waitForSelector("#open");
+      assert.equal(await page.innerText("#site"),base);
+      assert.deepEqual(requests,[]);
+    }
     await page.click("#open");
     const status=()=>page.innerText("#status");
     const overlay=()=>page.getAttribute("body","data-overlay");

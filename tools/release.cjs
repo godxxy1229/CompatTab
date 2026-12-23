@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const manifest=require("../extension/manifest.json");
 const {CONFIG}=require("../extension/config.js");
-const version="1.1.3"; // Companion version. Browser-only changes can ship independently.
+const version="1.1.4"; // Companion version. Browser-only changes can ship independently.
 const key=Buffer.from(manifest.key,"base64");
 const id=crypto.createHash("sha256").update(key).digest("hex").slice(0,32).replace(/./g,x=>String.fromCharCode(97+parseInt(x,16)));
 const storeId="bhekndcladimmpioiinnpjlcofeoeiio";
@@ -30,7 +30,6 @@ function main() {
   fs.mkdirSync("bin",{recursive:true});
   const info='using System.Reflection;\n[assembly: AssemblyVersion("'+version+'.0")]\n'+
     '[assembly: AssemblyFileVersion("'+version+'.0")]\n[assembly: AssemblyProduct("CompatTab")]\n'+
-    (process.argv.includes("--production") ? '[assembly: AssemblyCompany("I-Movement Co., Ltd.")]\n' : '')+
     'namespace CompatTab { internal static class ReleaseInfo {\n'+
     ' public const string Version = "'+version+'";\n public const string Host = "'+CONFIG.host+'";\n'+
     ' public const int Protocol = '+CONFIG.protocol+';\n public const string Origin = "chrome-extension://'+id+'/";\n} }\n';

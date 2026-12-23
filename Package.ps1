@@ -1,5 +1,6 @@
 param([switch]$StoreOnly,[switch]$SourceOnly,[switch]$Sign,[switch]$UseSigned,[string]$SignTool)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'tools\Signing.ps1')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Push-Location $PSScriptRoot
 function New-CompatArchive([string]$File,[string]$Base,[string[]]$Items) {
@@ -46,8 +47,7 @@ try {
         if ($LASTEXITCODE) {throw "Store ID check failed"}
         $nativeVersion=& node -p "require('./tools/release.cjs').version"
         foreach ($file in 'bin\CompatTab.exe','bin\CompatTab-Setup.exe') {
-            $sig=Get-AuthenticodeSignature -LiteralPath $file
-            if ($sig.Status -ne "Valid" -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo("SimpleName",$false) -ne "I-Movement Co., Ltd.") {throw "Check $file signature"}
+            Assert-CompatSignature $file
             if ((Get-Item -LiteralPath $file).VersionInfo.FileVersion -ne "$nativeVersion.0") {throw "Check $file version"}
         }
         $Sign=$true

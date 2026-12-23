@@ -222,7 +222,7 @@ async function layouts(page,label) {
 }
 // Every visible string must come from the locale file or this short list.
 async function localized(page,strings,extra=[]) {
-  const allowed=new Set([...Object.values(strings),"CompatTab","·","!","I-Movement Co., Ltd.",...extra]);
+  const allowed=new Set([...Object.values(strings),"CompatTab","·","!",...extra]);
   const found=await page.evaluate(()=>{
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), result=[];
     while (walker.nextNode()) {
@@ -269,6 +269,7 @@ async function perLocale(locale) {
     await at(page,strings,"confirm",SITE);
     await check(locale+" consent screenshot",()=>capture(page,locale,"confirm"));
     assert.ok(await page.evaluate(()=>document.querySelector(".desktop").naturalWidth>0),"missing illustration");
+    assert.equal(await page.getAttribute("#open","aria-describedby"),"site controlNotice");
     for(const id of ["site","privacy","agreement","controlNotice"]) {
       const field=page.locator("#"+id);
       assert.ok(await field.isVisible(),id+" must be visible before first consent");
@@ -292,6 +293,8 @@ async function perLocale(locale) {
   await check(locale+" setup screen",()=>visit({locale,address:SITE,reply:MISSING},async(page,strings)=>{
     await at(page,strings,"setup",SITE);
     await check(locale+" setup screenshot",()=>capture(page,locale,"setup"));
+    assert.equal(await page.getAttribute("#download","aria-describedby"),"verified");
+    assert.equal(await page.innerText("#verified"),strings.publisher);
     await noAddress(page,SITE);
     assert.deepEqual(await page.evaluate(()=>{ const link=document.getElementById("download"); return [link.href,link.target,link.rel]; }),
       [DOWNLOAD,"_blank","noreferrer noopener"]);
@@ -317,6 +320,9 @@ async function perLocale(locale) {
       assert.equal(now.warn,["timeout","blocked","popup"].includes(name),name+" warning colour");
     }
     await emit(page,{...STATE,page:"blocked"});
+    await page.setViewportSize({width:901,height:640});
+    assert.ok((await page.locator("#origin").boundingBox()).width>=150,"address lost behind controls");
+    await page.setViewportSize({width:1280,height:800});
     assert.equal(await page.innerText("#sessionTitle"),strings.hiddenTitle);
     assert.equal(await page.getAttribute("#popups","title"),strings.popupHint);
     assert.ok((await page.locator("header").boundingBox()).height<=48,"desktop toolbar exceeds 48 CSS pixels");
@@ -426,10 +432,13 @@ async function consent() {
   }));
   await check("the address error is linked to its field",()=>visit({reply:HELLO},async(page,strings)=>{
     await at(page,strings,"manual");
+    assert.equal(await page.getAttribute("#url","aria-describedby"),null);
     await page.fill("#url","ftp://intranet.example");
     await page.press("#url","Enter");
     const field=await page.evaluate(()=>{ const el=document.getElementById("url"); return {describedby:el.getAttribute("aria-describedby"),invalid:el.getAttribute("aria-invalid")}; });
     assert.deepEqual(field,{describedby:"error",invalid:"true"});
+    await page.fill("#url","https://intranet.example");
+    assert.equal(await page.getAttribute("#url","aria-describedby"),null);
   }));
 }
 
@@ -530,6 +539,64 @@ async function connection() {
 }
 
 async function session() {
+  await check("moving a confirmation tab rebinds the host before sending the address",()=>visit({address:SECRET,reply:HELLO},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE);
+    await page.evaluate(()=>{
+      const {tabs,port}=window.fake;
+      tabs.onAttached.emit(9,{newWindowId:5});
+      if (window.fake.port!==port) throw new Error("another tab reconnected this viewer");
+      tabs.onAttached.emit(7,{newWindowId:5});
+      if (port.open) throw new Error("old window is still connected");
+      port.onDisconnect.emit(port);
+    });
+    await at(page,strings,"confirm",SITE);
+    await noAddress(page,SECRET);
+    assert.equal((await sent(page)).length,2);
+    await page.click("#open");
+    await emit(page,STATE);
+    await page.evaluate(()=>window.fake.tabs.onActivated.emit({tabId:10,windowId:3}));
+    assert.equal((await sent(page)).at(-1).visible,true);
+    await page.evaluate(()=>window.fake.tabs.onActivated.emit({tabId:8,windowId:5}));
+    assert.equal((await sent(page)).at(-1).visible,false);
+    await page.evaluate(()=>window.fake.tabs.onAttached.emit(7,{newWindowId:6}));
+    assert.deepEqual((await sent(page)).at(-1),{type:"detach"});
+    assert.equal((await sent(page)).filter(m=>m.type==="open").length,1);
+  }));
+  await check("restoring a cached tab never replays the site or reuses the old port",()=>visit({address:SECRET,reply:HELLO},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE);
+    await page.click("#open");
+    await emit(page,{...STATE,shown:true});
+    await page.evaluate(()=>{
+      window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+      if (window.fake.port.open) throw new Error("old connection is still open");
+      window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+    });
+    await at(page,strings,"manual");
+    assert.equal(await page.title(),"CompatTab");
+    assert.deepEqual((await sent(page)).map(m=>m.type),["hello","open","hello"]);
+  }));
+  await check("a delayed reply cannot open a moved private tab without fresh consent",()=>visit({address:PRIVATE,accepted:true,reply:null},async(page,strings)=>{
+    await at(page,strings,"checking","http://10.20.30.40");
+    await reply(page,HELLO);
+    await page.evaluate(()=>{
+      const {tabs,port,reply}=window.fake;
+      tabs.onAttached.emit(7,{newWindowId:4});
+      port.onMessage.emit(reply.message);
+    });
+    await at(page,strings,"confirm","http://10.20.30.40");
+    await noAddress(page,PRIVATE);
+  }));
+  await check("opening and detaching preserve useful messages and keyboard focus",()=>visit({address:SITE,reply:HELLO},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE);
+    await page.click("#open");
+    await emit(page,{...STATE,page:"loading"});
+    assert.equal(await page.evaluate(()=>document.activeElement.tagName),"HEADER");
+    assert.equal(await page.innerText("#detail"),"");
+    await page.focus("#detach");
+    await page.keyboard.press("Enter");
+    await emit(page,{...STATE,window:true});
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"focus");
+  }));
   await check("session controls send one command each",()=>visit({address:SITE,reply:HELLO,scale:1.5},async(page,strings)=>{
     await at(page,strings,"confirm",SITE);
     await page.click("#open");

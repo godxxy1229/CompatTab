@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · **日本語** · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.3 と拡張機能 1.1.3** · Chrome ウェブストアでは未公開です。現時点では[ソース ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)を展開し、デベロッパー モードで `extension` フォルダーを読み込んでから[署名済みのインストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe)を実行してください。以下のストアからのインストール手順は公開後に適用されます。
+> **Windows 1.1.4 と拡張機能 1.1.4** · Chrome ウェブストアでは未公開です。現時点では[ソース ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip)を展開し、デベロッパー モードで `extension` フォルダーを読み込んでから[署名済みのインストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe)を実行してください。以下のストアからのインストール手順は公開後に適用されます。
 
 CompatTab は、Internet Explorer エンジンや ActiveX を必要とするウェブサイトを、Chrome のタブに重ねて表示する Windows ビューアで開きます。無料で、アカウントは不要です。Microsoft および Google とは関係のない非公式ソフトウェアです。
 
@@ -18,10 +18,12 @@ CompatTab は、Internet Explorer エンジンや ActiveX を必要とするウ�
 1. Chrome ウェブストアから **CompatTab** を追加します。ボタンを常に表示するには、Chrome の拡張機能メニューで固定します。
 2. 目的のサイトを開き、CompatTab ボタンをクリックします。元のタブはそのまま残ります。
 3. CompatTab が Windows 連携アプリを確認します。この確認ではウェブサイトのアドレスを送信しません。セットアップ画面が表示されたら、**Windows 用インストーラーをダウンロード**をクリックし、`CompatTab-Setup.exe` を保存します。
-4. ファイルを右クリックして**プロパティ > デジタル署名**を開き、署名者が **I-Movement Co., Ltd.** であることを確認します。署名がない、無効である、または署名者が異なる場合は実行しないでください。
+4. ファイルを右クリックして**プロパティ > デジタル署名**を開きます。一覧の署名を選択して詳細を表示し、署名が有効であることを確認します。署名がない、または無効な場合は実行しないでください。
 5. インストーラーを実行します。サイトに古いドキュメントモードが必要な場合を除き、IE11 のオプションは選択したままにします。
 6. CompatTab のタブに戻ると、接続が自動的に再確認されます。画面が変わらない場合は**接続を確認**をクリックします。
 7. 表示されたサイトとアドレスの取り扱いに関する説明を確認し、**CompatTab で開く**をクリックします。同意の操作は、最初にこのボタンをクリックするときの一度だけです。
+
+公式のファイルかどうかを確認するには、ダウンロード先のフォルダーで PowerShell を開き、`Get-FileHash .\CompatTab-Setup.exe` を実行します。結果が[リリースページ](https://github.com/godxxy1229/CompatTab/releases)にある同じバージョンの `SHA256SUMS.txt` の値と一致することを確認してください。
 
 アプリは現在の Windows ユーザーのみを対象に `%LOCALAPPDATA%\Programs\CompatTab` へインストールされます。インストール後は、ダウンロードしたファイルを削除してもかまいません。署名が有効でも、公開直後のファイルには Windows の警告が表示されることがあります。
 

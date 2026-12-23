@@ -114,7 +114,7 @@
     "message": "打开旧版网站需要这款免费应用。安装后，请返回此标签页。"
   },
   "publisher": {
-    "message": "发布者"
+    "message": "运行前，请确认安装程序的数字签名有效。"
   },
   "download": {
     "message": "下载 Windows 安装程序"

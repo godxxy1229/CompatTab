@@ -10,7 +10,7 @@ namespace CompatTab
 {
     internal sealed class LegacyBrowser : WebBrowser
     {
-        public Action PopupClosed;
+        public Action PageClosed;
 
         protected override void WndProc(ref Message message)
         {
@@ -19,10 +19,10 @@ namespace CompatTab
             const int WM_PARENTNOTIFY=0x0210, WM_DESTROY=0x0002;
             bool closed = message.Msg==WM_PARENTNOTIFY &&
                 (message.WParam.ToInt64() & 0xffff)==WM_DESTROY &&
-                PopupClosed!=null && !Disposing && !IsDisposed && !RecreatingHandle &&
+                PageClosed!=null && !Disposing && !IsDisposed && !RecreatingHandle &&
                 WindowFinder.ClassOf(message.LParam)=="Shell Embedding";
             base.WndProc(ref message);
-            if (closed && PopupClosed!=null) PopupClosed();
+            if (closed && PageClosed!=null) PageClosed();
         }
 
         protected override bool ProcessCmdKey(ref Message message, Keys keys)
@@ -43,7 +43,7 @@ namespace CompatTab
     {
         // Follow a moving Chrome window closely, then return to an inexpensive poll.
         const int IdleInterval=120, MovingInterval=15, SettleTicks=30, ParentGraceMs=1000;
-        readonly WebBrowser browser = new LegacyBrowser();
+        readonly LegacyBrowser browser = new LegacyBrowser();
         readonly Timer follow = new Timer { Interval = IdleInterval };
         readonly Timer timeout = new Timer { Interval = 20000 };
         readonly IntPtr parent;
@@ -56,7 +56,7 @@ namespace CompatTab
         readonly ToolStripButton popupButton = new ToolStripButton(Strings.PopupsOff);
         PopupHandler hook;
         Command layout;
-        bool detached, allowPopups, closing;
+        bool detached, allowPopups, closing, ended;
         int mode, settle;
         int? parentGone;
         string lastState;
@@ -86,6 +86,13 @@ namespace CompatTab
             strip.Items.AddRange(new ToolStripItem[]{back,forward,reload,popupButton,new ToolStripSeparator(),status});
             timeout.Tick += (s,e) => { timeout.Stop(); if (page=="loading") Report("timeout"); };
             Configure(browser);
+            // A page that closes itself destroys the engine, so even Reload cannot bring it back.
+            browser.PageClosed = () =>
+            {
+                if (closing || Disposing || !IsHandleCreated) return;
+                ended=true;
+                BeginInvoke(new Action(EndSession));
+            };
             browser.DocumentCompleted += (s,e) =>
             {
                 if (!Target.SameOrigin(start,e.Url) || e.Url!=browser.Url) return;
@@ -121,6 +128,23 @@ namespace CompatTab
         {
             if (standalone) return;
             try { Protocol.Send(message); } catch (IOException) { }
+        }
+
+        // Login pages often open the real application in a pop-up and close themselves.
+        // Keep the session until the last pop-up is closed.
+        void EndSession()
+        {
+            if (ended && !closing && OwnedForms.Length==0) Close();
+        }
+
+        protected override void WndProc(ref Message message)
+        {
+            // Windows hides this window with a minimized Chrome and would show it again on restore,
+            // even if another tab is in front by then. Sync checks the tab before showing it.
+            const int WM_SHOWWINDOW=0x0018, SW_PARENTOPENING=3;
+            if (message.Msg==WM_SHOWWINDOW && message.WParam!=IntPtr.Zero &&
+                message.LParam.ToInt64()==SW_PARENTOPENING && !detached) return;
+            base.WndProc(ref message);
         }
 
         void Configure(WebBrowser wb)
@@ -184,13 +208,17 @@ namespace CompatTab
                 child.Controls.Add(popup);
                 child.Show(this);
                 bool scheduled=false;
-                popup.PopupClosed=()=>{
+                popup.PageClosed=()=>{
                     if (scheduled || !child.IsHandleCreated || child.Disposing || child.IsDisposed) return;
                     scheduled=true;
                     child.BeginInvoke(new Action(child.Close));
                 };
-                var events = new PopupHandler(popup,link=>Popup(popup,link),popup.PopupClosed);
-                child.FormClosed += (s,e)=>{popup.PopupClosed=null; events.Dispose();};
+                var events = new PopupHandler(popup,link=>Popup(popup,link),popup.PageClosed);
+                child.FormClosed += (s,e)=>{
+                    popup.PageClosed=null;
+                    events.Dispose();
+                    if (ended && !closing) BeginInvoke(new Action(EndSession));
+                };
             }
             catch { child.Close(); child.Dispose(); return null; }
             return popup.ActiveXInstance;
@@ -280,7 +308,8 @@ namespace CompatTab
                 case "detach": Detach(); break;
                 case "focus":
                     if (!detached) break;
-                    if (WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
+                    // SW_RESTORE also returns a maximized window to its maximized size.
+                    if (WindowState==FormWindowState.Minimized) Native.ShowWindow(Handle,9);
                     Activate();
                     break;
             }
@@ -302,11 +331,10 @@ namespace CompatTab
                 !WindowFinder.IsViewerTab(parent) || !WindowFinder.GetContentRect(parent,layout,out area))
             {
                 SetPace(IdleInterval);
-                if (Visible) {
-                    foreach (Form child in OwnedForms) child.Hide();
-                    Hide();
-                    Report(page);
-                }
+                // Minimizing Chrome has already hidden this window, but not its pop-ups.
+                foreach (Form child in OwnedForms) child.Hide();
+                Hide();
+                Report(page);
                 return;
             }
             if (Bounds!=area) { Bounds=area; settle=SettleTicks; SetPace(MovingInterval); }

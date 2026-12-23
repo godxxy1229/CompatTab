@@ -1,6 +1,6 @@
 # Chrome Web Store privacy answers
 
-Draft answers for the **Privacy practices** tab, based on extension 1.1.3 and companion 1.1.3. The person submitting the item must compare them with the final build before certifying them. Keep this file, the extension notice and [PRIVACY.md](../../PRIVACY.md) consistent.
+Draft answers for the **Privacy practices** tab, based on extension 1.1.4 and companion 1.1.4. The person submitting the item must compare them with the final build before certifying them. Keep this file, the extension notice and [PRIVACY.md](../../PRIVACY.md) consistent.
 
 ## Single purpose
 

@@ -1,6 +1,6 @@
 # Building CompatTab
 
-The browser package and Windows companion are both 1.1.3. The minimum compatible Windows companion is 1.1.0. Both use protocol 1. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+The browser package and Windows companion are both 1.1.4. The minimum compatible Windows companion is 1.1.0. Both use protocol 1. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
 
 Run `tools\Icons.ps1` to regenerate the extension icon sizes. The Windows build embeds the same artwork. Changes to the installer UI require a new signed Windows release before users see them.
 
@@ -53,7 +53,7 @@ The store ZIP has a root manifest, omits the development key, and includes a ver
 
 `tools/release.cjs` checks the ID from the public key against `bhekndcladimmpioiinnpjlcofeoeiio`. Both Windows executables use the generated `bin/ReleaseInfo.cs`. The installer permits only that origin in its native messaging manifest. For a fork, register your own item, replace the public key, expected ID, host name, Windows paths, publisher checks and download link before distributing anything. Never store a signing private key or token PIN here.
 
-Release maintainers with the authorized I-Movement certificate and the Windows SDK can run the following after the unsigned tests pass.
+Release maintainers need the Windows SDK and the approved certificate in the Personal store of the current user. The SHA-256 fingerprint in `tools/Signing.ps1` identifies the certificate. Verify any replacement independently before changing that fingerprint at renewal. The signed build reads the Windows publisher name from the certificate. After the unsigned tests pass, run the following steps.
 
 ```powershell
 .\Build.ps1 -Sign

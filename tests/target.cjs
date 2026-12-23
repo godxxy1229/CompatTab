@@ -13,6 +13,9 @@ for (const s of ["http://10.1.2.3","https://192.168.1.1:8123/x","http://172.16.0
   assert.equal(parse(s)?.local,true,s);
 }
 assert.equal(parse("office:8080/index",true).href,"http://office:8080/index");
+assert.equal(parse("office:8080/login?next=https://office/home",true).href,"http://office:8080/login?next=https://office/home");
+assert.equal(parse("office/login?next=https://office/home"),null);
+assert.equal(parse("ftp://office/login?next=https://office/home",true),null);
 assert.equal(parse("https://intranet:443/",true).origin,"https://intranet");
 for(const s of [null,"","chrome://flags","file:///example","about:blank","javascript:alert(1)","https://@abc","http://a:b@intranet","http://10.1","http://010.1.2.3","http://0x0A000001","http://foo\\bar","http://intranet:0","http://%61.com/","http://foo/a b","http://foo/"+"a".repeat(4096)]){
   assert.equal(parse(s),null,s);

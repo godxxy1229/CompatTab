@@ -92,7 +92,8 @@ namespace CompatTab
             int cw = client.Right - client.Left;
             int ch = client.Bottom - client.Top;
             int topOffset = ch - layout.height;
-            if (Math.Abs(cw - layout.width) > 8 || topOffset < -2 || topOffset > 350 ||
+            // Chrome's tab and bookmarks bars grow in physical pixels with Windows scaling.
+            if (Math.Abs(cw - layout.width) > 8 || topOffset < -2 || topOffset > 350 * Native.Scale(browser) ||
                 layout.width < 480 || layout.height - layout.bar < 240) return false;
 
             Native.POINT origin;

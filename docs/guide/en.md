@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · **English** · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.3 and extension 1.1.3.** The Chrome Web Store listing is pending. For now, load the extension folder from the [source archive](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip) in developer mode and use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe). See [BUILD.md](../../BUILD.md) for details. The store instructions below apply after publication.
+> **Windows 1.1.4 and extension 1.1.4.** The Chrome Web Store listing is pending. For now, load the extension folder from the [source archive](https://github.com/godxxy1229/CompatTab/archive/refs/heads/main.zip) in developer mode and use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe). See [BUILD.md](../../BUILD.md) for details. The store instructions below apply after publication.
 
 CompatTab opens websites that need the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. It is free, needs no account and is not affiliated with Microsoft or Google.
 
@@ -18,10 +18,12 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 1. Add **CompatTab** from the Chrome Web Store. Pin it from Chrome's Extensions menu if you want the button to stay visible.
 2. Open the website you need and click the CompatTab button. Your original tab stays open.
 3. CompatTab checks for its Windows app. No website address is sent during this check. When the setup screen appears, click **Download Windows installer** and save `CompatTab-Setup.exe`.
-4. Right-click the file, open **Properties > Digital Signatures** and check that the signer is **I-Movement Co., Ltd.** Do not run the file if the signature is missing, invalid or from someone else.
+4. Right-click the file and open **Properties > Digital Signatures**. Select the signature and click **Details**. Run the file only if Windows says "This digital signature is OK."
 5. Run the installer. Keep the IE11 option selected unless your site needs an older document mode.
 6. Return to the CompatTab tab. It checks the connection again automatically. If the screen does not change, click **Check connection**.
 7. Check the requested site and the note about how its address is used, then click **Open with CompatTab**. This first click is the only agreement CompatTab asks for.
+
+To confirm that you have the official file, run `Get-FileHash .\CompatTab-Setup.exe` in PowerShell from the download folder. The result should match the value in `SHA256SUMS.txt` for the same version on the [release page](https://github.com/godxxy1229/CompatTab/releases).
 
 The app is installed for your Windows account only, in `%LOCALAPPDATA%\Programs\CompatTab`. You can delete the downloaded installer afterwards. Windows may show a warning for a newly released file even when its signature is valid.
 

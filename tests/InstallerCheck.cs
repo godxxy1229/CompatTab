@@ -47,6 +47,18 @@ namespace CompatTab
             catch (SetupException e) { return e.Code; }
         }
 
+        // Reads a file the way a virus scan does. Nothing can rename or delete it until the scan ends.
+        static Thread Scan(string path)
+        {
+            var started = new ManualResetEvent(false);
+            var thread = new Thread(() =>
+            {
+                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)) { started.Set(); Thread.Sleep(400); }
+            });
+            thread.Start(); started.WaitOne();
+            return thread;
+        }
+
         static string Dump(RegistryKey key, string indent)
         {
             var lines = key.GetValueNames().OrderBy(n => n).Select(n => indent + n + "=" + key.GetValue(n) + ":" + key.GetValueKind(n)).ToList();
@@ -122,7 +134,9 @@ namespace CompatTab
             Check((string)Get(t, Installer.AppsKey, "Publisher") == "Mock Company", "publisher");
             Check(File.ReadAllBytes(i.SetupPath).SequenceEqual(t.SetupImage), "setup copy");
             Check(Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "no work files");
+            t.Publisher = "";
             i.Install(false);
+            Check(Get(t, Installer.AppsKey, "Publisher") == null, "old publisher cleared");
             Check(Get(t, Installer.IeModeKey, "CompatTab.exe") == null && Get(t, Installer.HostKey, Installer.IeModeMark) == null, "ie11 cleared");
 
             Put(t, Installer.IeModeKey, "CompatTab.exe", 10001);
@@ -180,7 +194,58 @@ namespace CompatTab
             Check(Code(() => i.Install(true)) == SetupCode.Failed, "late failure on update");
             Check(Snapshot(t) == before, "update rollback");
 
+            t = NewTarget("scanned"); i = new Installer(t);
+            i.Install(true);
+            File.WriteAllText(i.SetupPath, "old setup");
+            Thread scan = Scan(i.SetupPath);
+            Check(Code(() => i.Install(true)) == 0 && File.ReadAllBytes(i.SetupPath).SequenceEqual(t.SetupImage), "update waits for a scan");
+            scan.Join();
+            scan = Scan(i.ManifestPath);
+            Check(Code(() => i.Uninstall()) == 0 && !Directory.Exists(t.Folder), "uninstall waits for a scan");
+            scan.Join();
+
+            t = NewTarget("undo"); i = new Installer(t);
+            byte[] newApp;
+            using (Stream payload = t.OpenPayload()) using (var copy = new MemoryStream()) { payload.CopyTo(copy); newApp = copy.ToArray(); }
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllText(i.AppPath, "old app");
+            before = Snapshot(t);
+            var change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.WriteFile(i.AppPath, newApp);
+            scan = Scan(i.AppPath);
+            Check(change.Rollback() && Snapshot(t) == before, "rollback waits for a scan");
+            scan.Join();
+            // An open viewer tab can start the new program before a later step fails.
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.WriteFile(i.AppPath, newApp);
+            using (var app = Process.Start(new ProcessStartInfo(i.AppPath, "--sleep") {UseShellExecute=false,CreateNoWindow=true}))
+            {
+                Thread.Sleep(300);
+                Check(change.Rollback() && File.ReadAllText(i.AppPath) == "old app", "rollback while the new app runs");
+                app.Kill(); app.WaitForExit();
+            }
+            Check(Code(() => i.Install(false)) == 0 && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "later setup clears the moved app");
+
+            // Rollback must not replace a file that something else put in place, and must keep the backup.
+            t = NewTarget("unrelated"); i = new Installer(t);
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllText(i.AppPath, "old app");
+            File.WriteAllText(i.SetupPath, "old setup");
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.RemoveFile(i.AppPath);
+            change.WriteFile(i.SetupPath, newApp);
+            File.WriteAllText(i.AppPath, "unrelated 1");
+            File.WriteAllText(i.SetupPath, "unrelated 2");
+            Check(!change.Rollback(), "conflicting files reported");
+            Check(File.ReadAllText(i.AppPath) == "unrelated 1" && File.ReadAllText(i.SetupPath) == "unrelated 2", "unrelated files not replaced");
+            var kept = Directory.GetFiles(t.WorkRoot, "*", SearchOption.AllDirectories).Select(File.ReadAllText).OrderBy(s => s, StringComparer.Ordinal);
+            Check(string.Join(",", kept) == "old app,old setup", "backups kept after a conflict");
+
             t = NewTarget("other"); i = new Installer(t);
+            string longPath = Path.Combine(Base, new string('x', 260), "elsewhere.json");
+            Put(t, Installer.HostKey, "", longPath);
+            Check(i.GetStatus().State == SetupState.OtherLocation && Code(() => i.Install(true)) == SetupCode.OtherLocation &&
+                (string)Get(t, Installer.HostKey, "") == longPath, "unreadable long registration preserved");
             string otherJson = Path.Combine(Base, "elsewhere.json");
             File.WriteAllText(otherJson, "{}");
             Put(t, Installer.HostKey, "", otherJson);

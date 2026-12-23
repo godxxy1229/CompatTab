@@ -9,7 +9,7 @@
 <script defer src="target.js"></script>
 <script defer src="viewer.js"></script>
 </head><body>
-<header>
+<header tabindex="-1">
   <div class="brand"><img src="icon32.png" width="24" height="24" alt=""><span>CompatTab</span></div>
   <div id="actions" hidden>
     <button id="back" data-tip="back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
@@ -35,15 +35,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
         <span data-text="requested"></span><bdi id="site" dir="ltr"></bdi>
       </div>
-      <div id="versions" hidden><span data-text="current"></span><b id="current"></b><span data-text="required"></span><b id="required"></b></div>
+      <div id="versions" hidden><span><span data-text="current"></span> <b id="current"></b></span><span><span data-text="required"></span> <b id="required"></b></span></div>
       <div id="installation" hidden>
-        <div id="verified"><span data-text="publisher"></span> <strong>I-Movement Co., Ltd.</strong></div>
+        <div id="verified"><span data-text="publisher"></span></div>
         <p id="preview" data-text="preview"></p>
       </div>
       <form id="addressForm" autocomplete="off" hidden>
         <div id="manual">
           <label for="url" data-text="urlLabel"></label>
-          <input id="url" aria-describedby="error" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
+          <input id="url" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
           <p id="error" role="alert" data-text="invalid" hidden></p>
         </div>
         <p data-text="privacy" id="privacy"></p>
@@ -54,8 +54,8 @@
         <span id="controlNotice"></span>
       </aside>
       <div class="controls">
-        <button id="open" form="addressForm" class="primary" type="submit" hidden><span data-text="open"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-        <a id="download" class="primary" target="_blank" rel="noreferrer noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-text="download"></span></a>
+        <button id="open" form="addressForm" class="primary" type="submit" aria-describedby="site controlNotice" hidden><span data-text="open"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <a id="download" class="primary" target="_blank" rel="noreferrer noopener" aria-describedby="verified" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-text="download"></span></a>
         <button id="retry" data-text="retry" hidden></button>
         <button id="cancel" data-text="cancel" hidden></button>
       </div>

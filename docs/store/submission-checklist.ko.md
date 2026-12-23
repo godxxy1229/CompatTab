@@ -1,15 +1,15 @@
 # CompatTab 스토어 제출 체크리스트
 
-1.1.2는 미등록으로 심사에 제출했습니다. 1.1.3은 새 디자인을 적용한 다음 버전입니다. 스토어 심사와 게시는 별도 단계입니다.
+1.1.4는 탭 이동과 설치 오류 처리를 개선한 버전입니다. 미등록 심사에 제출하고 승인 후 수동으로 게시합니다. 스토어 심사와 게시는 별도 단계입니다.
 
 ## 1. 제출 전에 결정할 값
 
 | 항목 | 현재 상태 |
 | --- | --- |
 | 스토어 확장 ID | bhekndcladimmpioiinnpjlcofeoeiio |
-| 다음 제출 버전 | 확장 1.1.3, Windows 1.1.3 |
-| 서명된 설치 파일 주소 | [GitHub Releases](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.3/CompatTab-Setup.exe) |
-| 게시자 이름 | I-Movement Co., Ltd. 코드 서명과 타임스탬프 확인 완료 |
+| 다음 제출 버전 | 확장 1.1.4, Windows 1.1.4 |
+| 서명된 설치 파일 주소 | [GitHub Releases](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.4/CompatTab-Setup.exe) |
+| 코드 서명 | 디지털 서명과 타임스탬프 확인 완료 |
 | 개인정보처리방침 주소 | [PRIVACY.md](https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md) |
 | 지원 문의처와 홈페이지 | [Issues](https://github.com/godxxy1229/CompatTab/issues) · [GitHub](https://github.com/godxxy1229/CompatTab) |
 | 심사용 테스트 페이지 | docs/demo/index.html 준비 완료. 공개 주소는 배포 후 [테스트 안내](review-instructions.md)에 기입 |
@@ -41,7 +41,7 @@
 - [x] 공개 파일에 실제 장비 주소, 계정, 로컬 경로, 개인 키가 없다.
 - [x] MIT 라이선스와 원저작자 고지가 소스와 배포본에 들어 있다.
 - [x] 로그인하지 않은 브라우저에서 설치 파일을 받아 체크섬과 서명을 다시 확인했다.
-- [x] 확장의 다운로드 주소, 게시자 이름, 최소 호환 버전이 실제 파일과 일치한다.
+- [x] 확장의 다운로드 주소와 최소 호환 버전이 실제 파일과 일치한다.
 
 ## 5. 스토어 등록정보
 

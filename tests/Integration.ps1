@@ -1,6 +1,7 @@
 param([string]$Root = (Join-Path $PSScriptRoot '..'),[switch]$Signed)
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath $Root).Path
+. (Join-Path $Root 'tools\Signing.ps1')
 $setup = Join-Path $Root 'bin\CompatTab-Setup.exe'
 $folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\CompatTab'
 $viewer = Join-Path $folder 'CompatTab.exe'
@@ -38,8 +39,7 @@ try {
     if ((Get-FileHash -LiteralPath $viewer).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Root 'bin\CompatTab.exe')).Hash) {throw 'Payload hash mismatch'}
     if ($Signed) {
         foreach ($file in $viewer,$setup,(Join-Path $folder 'CompatTab-Setup.exe')) {
-            $sig=Get-AuthenticodeSignature -LiteralPath $file
-            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'I-Movement Co., Ltd.') { throw 'Invalid signature' }
+            Assert-CompatSignature $file
         }
         Write-Output 'PASS installed app and setup signatures and timestamps'
     }
@@ -48,6 +48,8 @@ try {
     Write-Output 'PASS install, re-install, manifest, origin check and extracted payload'
     & node $test $Root
     if ($LASTEXITCODE) { throw 'Browser integration failed' }
+    & node $test $Root --move
+    if ($LASTEXITCODE) { throw 'Moving the confirmation tab failed' }
 } finally {
     if ($installed) { Invoke-CompatSetup --uninstall }
     Test-CompatClean

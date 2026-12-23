@@ -19,7 +19,7 @@ Use CompatTab on a trusted business site or device console that needs the Intern
 
 The Windows viewer sits over the tab and hides when you switch tabs. Use the toolbar to go back, go forward, reopen the original address, check the document mode or switch to a separate window. Pop-ups start blocked. You can allow them for the same origin during the session.
 
-On first use, download the installer from the setup screen and check the I-Movement Co., Ltd. signature. Run it, return to the tab and confirm the site. No site registration is needed. After the first confirmation, clicking the button opens private IPv4 addresses directly. Other addresses require confirmation each time.
+On first use, download the installer from the setup screen and check that its digital signature is valid. Run it, return to the tab and confirm the site. No site registration is needed. After the first confirmation, clicking the button opens private IPv4 addresses directly. Other addresses require confirmation each time.
 
 The complete address, including parameters, goes to the app on this PC. The extension stores only the fact that you confirmed once. It does not copy Chrome cookies or passwords or send addresses to the developer.
 

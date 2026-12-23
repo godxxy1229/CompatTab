@@ -288,9 +288,7 @@ namespace CompatTab
             catch (UnauthorizedAccessException) { return false; }       // Read-only file. It can still be replaced.
             catch (IOException error)
             {
-                const int SharingViolation = 32, LockViolation = 33;
-                int code = error.HResult & 0xFFFF;
-                if (code == SharingViolation || code == LockViolation) return true;
+                if (SetupTransaction.IsInUse(error)) return true;
                 throw;
             }
         }
@@ -315,8 +313,11 @@ namespace CompatTab
         static bool IsMissing(string path)
         {
             // An unplugged drive also hides the file, so the drive itself must be available.
+            // File.Exists can return false for an existing path beyond the legacy Win32 limit.
+            if (String.IsNullOrWhiteSpace(path) || path.Length >= 260) return false;
             try { return path != null && !File.Exists(path) && Directory.Exists(Path.GetPathRoot(path)); }
             catch (ArgumentException) { return false; }
+            catch (PathTooLongException) { return false; }
         }
 
         // Returns false when files that do not belong to CompatTab remain.

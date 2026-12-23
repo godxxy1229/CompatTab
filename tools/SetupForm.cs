@@ -351,9 +351,11 @@ namespace CompatTab
                 }
                 status = installer.GetStatus();
                 SetBusy(false);
+                // Disabling the pressed button moved the keyboard focus to the language list.
+                Button next = failure == null ? close : installing ? primary : remove;
+                (next.Enabled ? next : close).Focus();
             }
             while (failure != null && ShowFailure(failure) == DialogResult.Retry);
-            if (failure == null) close.Focus();
         }
 
         DialogResult ShowFailure(SetupException failure)

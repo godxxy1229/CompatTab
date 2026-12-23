@@ -19,6 +19,7 @@ function status(text,warn=false) {
 }
 function disconnect() {
   clearTimeout(timer);
+  clearTimeout(resumeTimer);
   const previous=port;
   port=null;
   previous?.disconnect();
@@ -60,8 +61,7 @@ function screen(next,version) {
   $("open").hidden=$("addressForm").hidden=!form;
   $("manual").hidden=!!pending;
   $("url").required=!pending;
-  $("error").hidden=true;
-  $("url").removeAttribute("aria-invalid");
+  clearAddressError();
   status(t(form?"readyLabel":install?"waiting":next==="checking"?"checking":next==="unsupported"?"windows":"failureTitle"),!form&&next!=="checking");
   if (form && !pending) $("url").focus();
   else $("heading").focus({preventScroll:true});
@@ -88,17 +88,19 @@ function popupState(allowed) {
   $("popupLabel").textContent=t(allowed?"popupOn":"popupOff");
 }
 function showState(msg) {
+  const switchingWindow=document.activeElement===$("detach") && msg.window;
   $("back").disabled=!msg.back;
   $("forward").disabled=!msg.forward;
   $("detach").hidden=!!msg.window;
   $("focus").hidden=!msg.window;
+  if (switchingWindow) $("focus").focus({preventScroll:true});
   $("popups").disabled=!msg.supportsPopups;
   popupState(!!msg.popups);
   status((msg.mode?"IE "+msg.mode+" · ":"")+t(stages.has(msg.page)?msg.page:"loading"),
     ["timeout","blocked","popup"].includes(msg.page));
   document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
   $("sessionTitle").textContent=t(msg.window?"windowTitle":msg.page==="loading"?"loading":"hiddenTitle");
-  $("detail").textContent=t(msg.window?"windowInfo":"hiddenInfo");
+  $("detail").textContent=msg.window?t("windowInfo"):msg.page==="loading"?"":t("hiddenInfo");
   layout();
 }
 function start(target) {
@@ -117,6 +119,8 @@ function start(target) {
   $("originText").textContent=$("origin").title=target.origin;
   document.title="CompatTab · "+new URL(target.href).host;
   status(t("loading"));
+  // Leave Enter unbound while the user is still releasing the Open key.
+  document.querySelector("header").focus({preventScroll:true});
   const first=geometry();
   lastLayout=JSON.stringify(first);
   timer=setTimeout(()=>screen("stopped"),15000);
@@ -161,13 +165,19 @@ $("addressForm").onsubmit=e=>{
   if (!target) {
     $("error").hidden=false;
     $("url").setAttribute("aria-invalid","true");
+    $("url").setAttribute("aria-describedby","error");
     $("url").focus();
     return;
   }
   try { localStorage.setItem("confirmed.v1","1"); } catch {}
   start(target);
 };
-$("url").oninput=()=>{$("error").hidden=true;$("url").removeAttribute("aria-invalid");};
+function clearAddressError() {
+  $("error").hidden=true;
+  $("url").removeAttribute("aria-invalid");
+  $("url").removeAttribute("aria-describedby");
+}
+$("url").oninput=clearAddressError;
 $("cancel").onclick=()=>{
   pending=null;
   if (state==="ready") screen("ready");
@@ -183,8 +193,21 @@ chrome.tabs.onActivated.addListener(event=>{
     layout();
   }
 });
-chrome.tabs.onAttached.addListener(tabId=>{
-  if (identity && tabId===identity.id && state==="viewing") send({type:"detach"});
+chrome.tabs.onAttached.addListener((tabId,{newWindowId})=>{
+  if (!identity || tabId!==identity.id) return;
+  identity.windowId=newWindowId;
+  selected=!document.hidden;
+  // Activation can precede attachment, including when the destination is minimized.
+  chrome.tabs.getCurrent().then(tab=>{
+    if (tab && identity.windowId===newWindowId && tab.windowId===newWindowId) {
+      selected=tab.active;
+      layout();
+    }
+  }).catch(()=>{}); // Closing the tab invalidates the extension context.
+  // Chrome supplies the parent HWND when the native port is created. A live
+  // session can detach, but a still-unopened port must bind to the new window.
+  if (state==="viewing") send({type:"detach"});
+  else if (state==="checking" || state==="ready") check();
 });
 let resumeTimer;
 function resume() {
@@ -199,7 +222,15 @@ function resume() {
 for (const control of ["download","cancel","retry"]) {
   $(control).addEventListener("pointerdown",()=>clearTimeout(resumeTimer));
 }
-window.addEventListener("pagehide",()=>{pending=null;disconnect();});
+window.addEventListener("pagehide",()=>{
+  pending=null;
+  $("url").value="";
+  state="";
+  disconnect();
+});
+window.addEventListener("pageshow",event=>{
+  if (event.persisted) launch().catch(()=>screen("failure"));
+});
 window.addEventListener("resize",layout);
 window.addEventListener("focus",resume);
 document.addEventListener("visibilitychange",resume);
