@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace CompatTab
+{
+    internal enum SetupMessage
+    {
+        WindowTitle, Subtitle, Language,
+        ReadyTitle, ReadyDetail, InstalledTitle, InstalledDetail, OlderTitle, OlderDetail, NewerTitle, NewerDetail,
+        RepairTitle, RepairDetail, OtherTitle, OtherDetail, DoneDetail, RemovedTitle, RemovedDetail,
+        IeOption, IeHint, Footer,
+        Install, Update, Reinstall, Repair, Remove, Close, Working, ConfirmRemove,
+        KeptIeMode, KeptFolder,
+        Failed, RollbackIncomplete, PackageDamaged, AppRunning, SetupBusy
+    }
+
+    internal sealed class SetupText
+    {
+        internal static readonly string[] LanguageNames = { "English", "한국어", "日本語", "简体中文", "繁體中文" };
+        static readonly string[] Fonts = { "Segoe UI", "Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI", "Microsoft JhengHei UI" };
+        static readonly Dictionary<SetupMessage, string[]> Table = CreateTable();
+
+        readonly int language;
+
+        internal SetupText(int language) { this.language = language; }
+
+        internal string FontName { get { return Fonts[language]; } }
+        internal string this[SetupMessage message] { get { return Table[message][language]; } }
+
+        internal string Format(SetupMessage message, params object[] values)
+        {
+            return string.Format(CultureInfo.InvariantCulture, this[message], values);
+        }
+
+        // Follows the Windows display language. Anything unsupported uses English.
+        internal static int DetectLanguage() { return DetectLanguage(CultureInfo.CurrentUICulture.Name); }
+
+        internal static int DetectLanguage(string culture)
+        {
+            string[] parts = culture.ToLowerInvariant().Split('-');
+            switch (parts[0])
+            {
+                case "ko": return 1;
+                case "ja": return 2;
+                case "zh":
+                    foreach (string part in parts)
+                    {
+                        if (part == "hans") return 3;
+                        if (part == "hant" || part == "cht" || part == "tw" || part == "hk" || part == "mo") return 4;
+                    }
+                    return 3;
+                default: return 0;
+            }
+        }
+
+        internal string Describe(SetupException error)
+        {
+            switch (error.Code)
+            {
+                case SetupCode.OtherLocation: return this[SetupMessage.OtherTitle] + "\n" + Format(SetupMessage.OtherDetail, error.Detail);
+                case SetupCode.NewerInstalled:
+                    return Format(SetupMessage.NewerTitle, error.Detail) + "\n" + Format(SetupMessage.NewerDetail, ReleaseInfo.Version);
+                case SetupCode.PackageDamaged: return this[SetupMessage.PackageDamaged];
+                case SetupCode.AppRunning: return this[SetupMessage.AppRunning];
+                case SetupCode.SetupBusy: return this[SetupMessage.SetupBusy];
+                case SetupCode.RollbackIncomplete: return this[SetupMessage.RollbackIncomplete] + "\n\n" + error.Detail;
+                default: return this[SetupMessage.Failed] + "\n\n" + error.Detail;
+            }
+        }
+
+        internal string Notes(SetupResult result)
+        {
+            var notes = new List<string>();
+            if (result.KeptIeMode != null) notes.Add(Format(SetupMessage.KeptIeMode, result.KeptIeMode));
+            if (result.KeptFolder) notes.Add(this[SetupMessage.KeptFolder]);
+            return string.Join("\n", notes);
+        }
+
+        static Dictionary<SetupMessage, string[]> CreateTable()
+        {
+            var table = new Dictionary<SetupMessage, string[]>();
+            Action<SetupMessage, string, string, string, string, string> add =
+                (message, en, ko, ja, zhCn, zhTw) => table.Add(message, new[] { en, ko, ja, zhCn, zhTw });
+
+            add(SetupMessage.WindowTitle, "CompatTab Setup", "CompatTab 설치", "CompatTab セットアップ", "CompatTab 安装程序", "CompatTab 安裝程式");
+            add(SetupMessage.Subtitle,
+                "Connects Chrome to the Windows IE engine for older websites.",
+                "오래된 웹사이트를 열 수 있도록 Chrome과 Windows IE 엔진을 연결합니다.",
+                "Chrome と Windows の IE エンジンを接続し、古いサイトを開きます。",
+                "将 Chrome 与 Windows 的 IE 引擎连接，用于打开旧版网站。",
+                "將 Chrome 與 Windows 的 IE 引擎連接，用於開啟舊版網站。");
+            add(SetupMessage.Language, "Language", "언어", "言語", "语言", "語言");
+
+            add(SetupMessage.ReadyTitle,
+                "CompatTab {0} is ready to install", "CompatTab {0} 버전을 설치할 수 있습니다", "CompatTab {0} をインストールできます",
+                "可以安装 CompatTab {0}", "可以安裝 CompatTab {0}");
+            add(SetupMessage.ReadyDetail,
+                "Select Install to connect CompatTab to Chrome.",
+                "설치를 누르면 CompatTab이 Chrome에 연결됩니다.",
+                "［インストール］を選択すると、CompatTab が Chrome に接続されます。",
+                "选择“安装”，即可将 CompatTab 连接到 Chrome。",
+                "選取「安裝」，即可將 CompatTab 連接到 Chrome。");
+            add(SetupMessage.InstalledTitle,
+                "CompatTab {0} is installed", "CompatTab {0} 버전이 설치되어 있습니다", "CompatTab {0} はインストール済みです",
+                "已安装 CompatTab {0}", "已安裝 CompatTab {0}");
+            add(SetupMessage.InstalledDetail,
+                "Click the CompatTab icon in Chrome to open the current page.",
+                "Chrome에서 CompatTab 아이콘을 누르면 현재 페이지를 열 수 있습니다.",
+                "Chrome の CompatTab アイコンをクリックすると、現在のページを開けます。",
+                "在 Chrome 中点击 CompatTab 图标，即可打开当前页面。",
+                "在 Chrome 中按一下 CompatTab 圖示，即可開啟目前的頁面。");
+            add(SetupMessage.OlderTitle,
+                "CompatTab {0} can be updated to {1}", "CompatTab {0} 버전을 {1} 버전으로 업데이트할 수 있습니다", "CompatTab {0} を {1} に更新できます",
+                "可以将 CompatTab {0} 更新到 {1}", "可以將 CompatTab {0} 更新至 {1}");
+            add(SetupMessage.OlderDetail,
+                "Close all CompatTab tabs and windows before updating.",
+                "업데이트하기 전에 CompatTab 탭과 창을 모두 닫으세요.",
+                "更新する前に、CompatTab のタブとウィンドウをすべて閉じてください。",
+                "更新前，请关闭所有 CompatTab 标签页和窗口。",
+                "更新前，請關閉所有 CompatTab 分頁和視窗。");
+            add(SetupMessage.NewerTitle,
+                "A newer version, CompatTab {0}, is installed", "더 새로운 CompatTab {0} 버전이 설치되어 있습니다", "新しいバージョンの CompatTab {0} がインストールされています",
+                "已安装更新的版本 CompatTab {0}", "已安裝較新的版本 CompatTab {0}");
+            add(SetupMessage.NewerDetail,
+                "This setup file contains version {0}, so nothing was changed. To remove CompatTab, open Installed apps in Windows Settings.",
+                "이 설치 파일은 {0} 버전이므로 아무것도 변경하지 않았습니다. CompatTab을 제거하려면 Windows 설정의 설치된 앱을 여세요.",
+                "このセットアップ ファイルはバージョン {0} のため、何も変更していません。CompatTab を削除するには、Windows の設定で［インストールされているアプリ］を開いてください。",
+                "此安装文件的版本为 {0}，因此未做任何更改。如需卸载 CompatTab，请在 Windows 设置中打开“已安装的应用”。",
+                "此安裝檔的版本為 {0}，因此未做任何變更。若要移除 CompatTab，請在 Windows 設定中開啟「已安裝的應用程式」。");
+            add(SetupMessage.RepairTitle,
+                "CompatTab needs to be repaired", "CompatTab을 복구해야 합니다", "CompatTab の修復が必要です", "需要修复 CompatTab", "需要修復 CompatTab");
+            add(SetupMessage.RepairDetail,
+                "Some files or settings are missing. Select Repair to restore them.",
+                "일부 파일이나 설정이 없습니다. 복구를 누르면 다시 만듭니다.",
+                "一部のファイルまたは設定が見つかりません。［修復］を選択すると復元されます。",
+                "缺少部分文件或设置。选择“修复”即可恢复。",
+                "缺少部分檔案或設定。選取「修復」即可還原。");
+            add(SetupMessage.OtherTitle,
+                "Chrome uses CompatTab from another folder", "Chrome에 다른 폴더의 CompatTab이 등록되어 있습니다", "Chrome には別のフォルダーの CompatTab が登録されています",
+                "Chrome 已注册其他文件夹中的 CompatTab", "Chrome 已註冊其他資料夾中的 CompatTab");
+            add(SetupMessage.OtherDetail,
+                "Remove that registration first, then run this setup again.\n{0}",
+                "먼저 기존 등록을 제거한 뒤 이 설치 파일을 다시 실행하세요.\n{0}",
+                "先にその登録を削除してから、このセットアップをもう一度実行してください。\n{0}",
+                "请先移除该注册，然后重新运行此安装程序。\n{0}",
+                "請先移除該註冊，然後重新執行此安裝程式。\n{0}");
+            add(SetupMessage.DoneDetail,
+                "Setup is complete. Return to the CompatTab tab in Chrome to continue. If it is not open, click the CompatTab icon on the page you want to view.",
+                "설치를 마쳤습니다. Chrome의 CompatTab 탭으로 돌아가 계속하세요. 열린 탭이 없다면 원하는 페이지에서 CompatTab 아이콘을 누르세요.",
+                "セットアップが完了しました。Chrome の CompatTab タブに戻って続行してください。タブを開いていない場合は、表示したいページで CompatTab アイコンをクリックしてください。",
+                "安装已完成。请返回 Chrome 中的 CompatTab 标签页继续操作。如果没有打开该标签页，请在要查看的页面上点击 CompatTab 图标。",
+                "安裝已完成。請返回 Chrome 中的 CompatTab 分頁繼續操作。如果沒有開啟該分頁，請在要檢視的頁面上按一下 CompatTab 圖示。");
+            add(SetupMessage.RemovedTitle, "CompatTab was removed", "CompatTab을 제거했습니다", "CompatTab を削除しました", "已卸载 CompatTab", "已移除 CompatTab");
+            add(SetupMessage.RemovedDetail,
+                "If you no longer need the extension, remove it from Chrome as well.",
+                "확장 프로그램도 필요 없다면 Chrome에서 삭제하세요.",
+                "拡張機能も不要な場合は、Chrome から削除してください。",
+                "如果不再需要扩展程序，请同时从 Chrome 中移除。",
+                "如果不再需要擴充功能，請一併從 Chrome 中移除。");
+
+            add(SetupMessage.IeOption,
+                "Use IE11 mode (recommended)", "IE11 모드 사용 (권장)", "IE11 モードを使用する (推奨)", "使用 IE11 模式（推荐）", "使用 IE11 模式（建議）");
+            add(SetupMessage.IeHint,
+                "Applies only to CompatTab, and an existing value is kept. If an older page looks wrong, clear this option and install again.",
+                "CompatTab에만 적용되며 이미 있던 값은 유지됩니다. 오래된 페이지가 깨져 보이면 선택을 해제하고 다시 설치하세요.",
+                "CompatTab にのみ適用され、既存の値は維持されます。古いページの表示が崩れる場合は、選択を解除して再インストールしてください。",
+                "仅适用于 CompatTab，并会保留已有的值。如果旧页面显示异常，请取消选择并重新安装。",
+                "僅適用於 CompatTab，並會保留既有的值。如果舊頁面顯示異常，請取消選取並重新安裝。");
+            add(SetupMessage.Footer,
+                "Installs for the current Windows user. Administrator rights are not required.",
+                "현재 Windows 사용자에게 설치하며 관리자 권한이 필요하지 않습니다.",
+                "現在の Windows ユーザーにインストールします。管理者権限は不要です。",
+                "为当前 Windows 用户安装，无需管理员权限。",
+                "為目前的 Windows 使用者安裝，不需要系統管理員權限。");
+
+            add(SetupMessage.Install, "Install", "설치", "インストール", "安装", "安裝");
+            add(SetupMessage.Update, "Update", "업데이트", "更新", "更新", "更新");
+            add(SetupMessage.Reinstall, "Reinstall", "다시 설치", "再インストール", "重新安装", "重新安裝");
+            add(SetupMessage.Repair, "Repair", "복구", "修復", "修复", "修復");
+            add(SetupMessage.Remove, "Remove", "제거", "削除", "卸载", "移除");
+            add(SetupMessage.Close, "Close", "닫기", "閉じる", "关闭", "關閉");
+            add(SetupMessage.Working, "Working…", "처리 중…", "処理中…", "正在处理…", "處理中…");
+            add(SetupMessage.ConfirmRemove,
+                "Remove CompatTab from this PC?\n\nClose all CompatTab tabs and windows first. Website data and ActiveX controls stay on this PC.",
+                "이 PC에서 CompatTab을 제거할까요?\n\n먼저 CompatTab 탭과 창을 모두 닫으세요. 웹사이트 데이터와 ActiveX 컨트롤은 PC에 남습니다.",
+                "この PC から CompatTab を削除しますか？\n\n先に CompatTab のタブとウィンドウをすべて閉じてください。Web サイトのデータと ActiveX コントロールは PC に残ります。",
+                "要从此电脑卸载 CompatTab 吗？\n\n请先关闭所有 CompatTab 标签页和窗口。网站数据和 ActiveX 控件会保留在电脑上。",
+                "要從這部電腦移除 CompatTab 嗎？\n\n請先關閉所有 CompatTab 分頁和視窗。網站資料和 ActiveX 控制項會保留在電腦上。");
+
+            add(SetupMessage.KeptIeMode,
+                "The existing IE mode value ({0}) for CompatTab was kept.",
+                "이미 있던 CompatTab의 IE 모드 값({0})은 그대로 유지했습니다.",
+                "既存の CompatTab の IE モード値 ({0}) を維持しました。",
+                "已保留 CompatTab 原有的 IE 模式值（{0}）。",
+                "已保留 CompatTab 原有的 IE 模式值（{0}）。");
+            add(SetupMessage.KeptFolder,
+                "The installation folder was kept because it contains other files.",
+                "설치 폴더에 다른 파일이 있어 폴더는 남겨 두었습니다.",
+                "インストール フォルダーに他のファイルがあるため、フォルダーを残しました。",
+                "安装文件夹中还有其他文件，因此已保留该文件夹。",
+                "安裝資料夾中還有其他檔案，因此已保留該資料夾。");
+
+            add(SetupMessage.Failed,
+                "Setup could not finish. The previous state was restored.",
+                "작업을 마치지 못해 이전 상태로 되돌렸습니다.",
+                "処理を完了できなかったため、以前の状態に戻しました。",
+                "操作未能完成，已恢复到之前的状态。",
+                "作業未能完成，已還原到先前的狀態。");
+            add(SetupMessage.RollbackIncomplete,
+                "Setup could not finish, and some items could not be restored. Restart Windows and run setup again.",
+                "작업을 마치지 못했고 일부 항목을 되돌리지 못했습니다. Windows를 다시 시작한 뒤 설치 파일을 다시 실행하세요.",
+                "処理を完了できず、一部の項目を元に戻せませんでした。Windows を再起動してから、セットアップをもう一度実行してください。",
+                "操作未能完成，且部分项目无法恢复。请重启 Windows，然后重新运行安装程序。",
+                "作業未能完成，且部分項目無法還原。請重新啟動 Windows，然後重新執行安裝程式。");
+            add(SetupMessage.PackageDamaged,
+                "This setup file is incomplete or damaged. Download it again.",
+                "설치 파일이 손상되었거나 완전하지 않습니다. 다시 내려받으세요.",
+                "セットアップ ファイルが不完全か、破損しています。もう一度ダウンロードしてください。",
+                "安装文件不完整或已损坏。请重新下载。",
+                "安裝檔不完整或已損毀。請重新下載。");
+            add(SetupMessage.AppRunning,
+                "CompatTab is in use. Save your work, close all CompatTab tabs and windows, and try again.",
+                "CompatTab을 사용 중입니다. 작업을 저장하고 CompatTab 탭과 창을 모두 닫은 뒤 다시 시도하세요.",
+                "CompatTab は使用中です。作業を保存し、CompatTab のタブとウィンドウをすべて閉じてから、もう一度お試しください。",
+                "CompatTab 正在使用中。请保存工作并关闭所有 CompatTab 标签页和窗口，然后重试。",
+                "CompatTab 正在使用中。請儲存工作並關閉所有 CompatTab 分頁和視窗，然後再試一次。");
+            add(SetupMessage.SetupBusy,
+                "Another CompatTab setup is working. Wait for it to finish and try again.",
+                "다른 CompatTab 설치 작업이 진행 중입니다. 끝난 뒤 다시 시도하세요.",
+                "別の CompatTab セットアップが処理中です。完了してから、もう一度お試しください。",
+                "另一个 CompatTab 安装程序正在运行。请等待其完成后重试。",
+                "另一個 CompatTab 安裝程式正在執行。請等候完成後再試一次。");
+            return table;
+        }
+    }
+}

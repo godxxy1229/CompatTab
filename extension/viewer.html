@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CompatTab</title>
+<link rel="icon" href="icon32.png">
+<link rel="stylesheet" href="viewer.css">
+<script defer src="config.js"></script>
+<script defer src="target.js"></script>
+<script defer src="viewer.js"></script>
+</head><body>
+<header>
+  <div class="brand"><img src="icon48.png" width="32" height="32" alt="">CompatTab</div>
+  <div id="actions" hidden>
+    <button id="back" data-tip="back" disabled>←</button>
+    <button id="forward" data-tip="forward" disabled>→</button>
+    <button id="reload" data-tip="reload">↻</button>
+    <bdi id="origin"></bdi>
+  </div>
+  <span id="status" role="status"></span>
+  <div id="buttons" hidden>
+    <button id="popups" data-tip="popupHint" data-text="popupOff" aria-pressed="false" disabled></button>
+    <button id="detach" data-text="detach"></button>
+    <button id="focus" data-text="focus" hidden></button>
+    <button id="stop" data-text="stop"></button>
+  </div>
+</header>
+<main>
+  <section id="launcher" hidden>
+    <div class="platform"><span class="windows"></span> <span data-text="windows"></span><span>·</span><span data-text="unofficial"></span></div>
+    <h1 id="heading" tabindex="-1"></h1>
+    <p id="description"></p>
+    <div id="requested" class="row" hidden><span data-text="requested"></span><bdi id="site"></bdi></div>
+    <div id="versions" class="row" hidden><span data-text="current"></span><b id="current"></b><span data-text="required"></span><b id="required"></b></div>
+    <div id="installation" hidden>
+      <div id="verified"><span data-text="publisher"></span> <strong>I-Movement Co., Ltd.</strong></div>
+      <p id="preview" data-text="preview"></p>
+    </div>
+    <form id="addressForm" autocomplete="off" hidden>
+      <div id="manual">
+        <label for="url" data-text="urlLabel"></label>
+        <input id="url" aria-describedby="error" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
+        <p id="error" role="alert" data-text="invalid" hidden></p>
+      </div>
+      <p data-text="privacy" id="privacy"></p>
+      <p data-text="agreement" id="agreement"></p>
+    </form>
+    <div class="controls">
+      <button id="open" form="addressForm" class="primary" type="submit" data-text="open" hidden></button>
+      <a id="download" class="primary" target="_blank" rel="noreferrer noopener" data-text="download" hidden></a>
+      <button id="retry" data-text="retry" hidden></button>
+      <button id="cancel" data-text="cancel" hidden></button>
+    </div>
+    <aside><span aria-hidden="true">!</span><span data-text="notice"></span></aside>
+    <details><summary data-text="more"></summary>
+      <p data-text="limits"></p>
+      <div id="upgrade"><strong data-text="oldTitle"></strong><p data-text="oldInfo"></p></div>
+    </details>
+  </section>
+  <section id="session" hidden><h1 id="sessionTitle"></h1><p id="detail"></p></section>
+</main></body></html>

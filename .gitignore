@@ -1,0 +1,6 @@
+bin/
+dist/
+node_modules/
+*.user
+/*.exe
+/org.compattab.viewer.json

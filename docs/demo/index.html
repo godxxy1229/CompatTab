@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compatibility check</title>
+<style>
+body{background:#eff4f8;color:#133348;font:16px/1.6 "Segoe UI",sans-serif;margin:0;padding:6% 5%}
+main{display:block;max-width:760px;margin:auto}
+h1{margin:8px 0;font-size:34px;line-height:1.2}
+h2{font-size:19px;margin:0 0 12px}
+small{letter-spacing:2px;font-weight:bold;color:#076e5c}
+section{display:block;padding:26px 30px;border:1px solid #d5e1e6;border-radius:14px;background:white;margin:20px 0}
+strong{display:inline-block;min-width:180px}
+a{color:#006e58;display:inline-block;margin:4px 24px 4px 0}
+button{font:inherit;background:#087860;color:white;border:0;padding:8px 14px;border-radius:7px;cursor:pointer}
+p{margin:12px 0}#control{margin-left:10px}
+</style>
+</head>
+<body><main>
+<small>COMPATTAB &nbsp; / &nbsp; DEMO</small>
+<h1>Compatibility check</h1>
+<p>In Chrome, select the CompatTab extension to open this page in the Windows viewer. This example needs no account or camera.</p>
+<section>
+<h2>Windows browser components</h2>
+<p><strong>Document mode</strong> <span id="mode">Checking</span></p>
+<p><strong>ActiveX</strong> <button type="button" id="test">Test MSXML 6.0</button><span id="control" role="status">Untested</span></p>
+<p>The test asks the Windows XML control to read a short string in memory. If your policy blocks it, leave your security settings unchanged.</p>
+</section>
+<section>
+<h2>Navigation and pop-ups</h2>
+<p>Try the second page and use the toolbar to go back. In the viewer, pop-ups start blocked. Allow them to repeat the test. The external link should be blocked by CompatTab.</p>
+<a href="second.html">Second page</a>
+<a href="second.html" target="_blank" id="popup">Open a pop-up</a>
+<a href="https://example.org/" rel="noreferrer">External link</a>
+</section>
+</main>
+<script>
+document.getElementById("mode").innerText=document.documentMode ? "IE "+document.documentMode : "Standard browser";
+document.getElementById("test").onclick=function(){
+  var message="Unavailable or blocked";
+  try {
+    var xml=new ActiveXObject("Msxml2.DOMDocument.6.0");
+    if(xml.loadXML("<demo/>"))message="Passed";
+  } catch (error) {}
+  document.getElementById("control").innerText=message;
+};
+document.getElementById("popup").onclick=function(){window.open("second.html","_blank");return false;};
+</script></body></html>

@@ -1,0 +1,191 @@
+{
+  "extName": {
+    "message": "CompatTab – IE Mode & ActiveX Viewer"
+  },
+  "extDescription": {
+    "message": "Unofficial viewer for legacy IE and ActiveX sites in Chrome. Requires a free Windows companion app."
+  },
+  "actionTitle": {
+    "message": "Open this page with CompatTab"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "forward": {
+    "message": "Forward"
+  },
+  "reload": {
+    "message": "Reopen the original address"
+  },
+  "popupOff": {
+    "message": "Pop-ups blocked"
+  },
+  "popupOn": {
+    "message": "Pop-ups allowed"
+  },
+  "popupHint": {
+    "message": "Allow pop-ups from this origin for this session"
+  },
+  "detach": {
+    "message": "Separate window"
+  },
+  "stop": {
+    "message": "End session"
+  },
+  "focus": {
+    "message": "Show window"
+  },
+  "windowTitle": {
+    "message": "Open in a separate window"
+  },
+  "windowInfo": {
+    "message": "Closing this tab also closes the viewer."
+  },
+  "hiddenInfo": {
+    "message": "If the viewer is hidden, widen this window or close the side panel."
+  },
+  "loading": {
+    "message": "Connecting"
+  },
+  "ready": {
+    "message": "Open"
+  },
+  "timeout": {
+    "message": "Response delayed"
+  },
+  "blocked": {
+    "message": "Navigation to another origin blocked"
+  },
+  "popup": {
+    "message": "Pop-up blocked"
+  },
+  "closed": {
+    "message": "Session ended"
+  },
+  "windows": {
+    "message": "Windows only"
+  },
+  "unofficial": {
+    "message": "Unofficial viewer"
+  },
+  "heading": {
+    "message": "Open a legacy site"
+  },
+  "intro": {
+    "message": "Enter a web address or use the CompatTab button on the page you want to open."
+  },
+  "urlLabel": {
+    "message": "Website address"
+  },
+  "open": {
+    "message": "Open with CompatTab"
+  },
+  "notice": {
+    "message": "Only open sites you trust. ActiveX runs on this PC. A site may require its own 32-bit control."
+  },
+  "privacy": {
+    "message": "The full address, including parameters, goes to the Windows app on this PC. Chrome cookies and passwords are not copied."
+  },
+  "agreement": {
+    "message": "After your first confirmation, private IPv4 addresses open directly when you click the extension."
+  },
+  "more": {
+    "message": "Compatibility and privacy"
+  },
+  "limits": {
+    "message": "Redirects and pop-ups to other origins are restricted. Sign-in across multiple domains may fail."
+  },
+  "invalid": {
+    "message": "Enter an HTTP or HTTPS address without a username or password."
+  },
+  "confirmTitle": {
+    "message": "Open this site with CompatTab?"
+  },
+  "checking": {
+    "message": "Checking the Windows app"
+  },
+  "checkingInfo": {
+    "message": "The site address has not been sent yet."
+  },
+  "setupTitle": {
+    "message": "Install the Windows companion app"
+  },
+  "setupInfo": {
+    "message": "CompatTab uses a free Windows app to display IE and ActiveX pages. Run the installer, then return to this tab."
+  },
+  "publisher": {
+    "message": "Publisher"
+  },
+  "download": {
+    "message": "Download Windows installer"
+  },
+  "preview": {
+    "message": "Local preview. Run CompatTab-Setup.exe from the supplied package."
+  },
+  "retry": {
+    "message": "Check connection"
+  },
+  "requested": {
+    "message": "Requested site"
+  },
+  "updateTitle": {
+    "message": "A required update is available"
+  },
+  "updateInfo": {
+    "message": "Update the Windows companion app to continue. Close viewer windows after saving your work."
+  },
+  "current": {
+    "message": "Installed"
+  },
+  "required": {
+    "message": "Required"
+  },
+  "deniedTitle": {
+    "message": "Access was denied"
+  },
+  "deniedInfo": {
+    "message": "Check the extension registration and contact your administrator about Chrome policies. Repeated installation may not help."
+  },
+  "failureTitle": {
+    "message": "Could not connect"
+  },
+  "failureInfo": {
+    "message": "Check the installation and permissions, then try again. Your address has not been sent."
+  },
+  "failureOpen": {
+    "message": "The viewer stopped. Check the Windows IE components and try again."
+  },
+  "oldTitle": {
+    "message": "Using an older ZIP version?"
+  },
+  "oldInfo": {
+    "message": "Install CompatTab separately. Your old Local IE registration and files will stay in place."
+  },
+  "unsupportedTitle": {
+    "message": "Windows is required"
+  },
+  "unsupportedInfo": {
+    "message": "CompatTab needs the Windows IE engine and the free companion app."
+  },
+  "mismatchTitle": {
+    "message": "Incompatible connection"
+  },
+  "mismatchInfo": {
+    "message": "Check that the extension and the Windows app are from the same release channel."
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "waiting": {
+    "message": "Waiting for setup"
+  },
+  "reconnect": {
+    "message": "Try again"
+  },
+  "originHint": {
+    "message": "Only this origin may open pages during the session."
+  },
+  "readyLabel": {
+    "message": "Ready"
+  }
+}

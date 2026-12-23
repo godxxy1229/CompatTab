@@ -1,0 +1,205 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const t=name=>chrome.i18n.getMessage(name);
+const language=t("@@ui_locale").replace("-","_");
+const locale=/^zh_(TW|HK|MO|Hant)/i.test(language) ? "zh_TW" :
+  /^zh/i.test(language) ? "zh_CN" : /^(ko|ja)/i.test(language) ? language.slice(0,2).toLowerCase() : "en";
+document.documentElement.lang=locale.replace("_","-");
+for (const el of document.querySelectorAll("[data-text]")) el.textContent=t(el.dataset.text);
+for (const el of document.querySelectorAll("[data-tip]")) {
+  el.title=t(el.dataset.tip);
+  if (!el.dataset.text) el.setAttribute("aria-label",el.title);
+}
+if (CONFIG.download) $("download").href=CONFIG.download;
+let identity, selected=false, pending=null, port=null, state="", timer, lastLayout, allowPopups=false;
+const stages=new Set(["loading","ready","timeout","blocked","popup","closed"]);
+function status(text,warn=false) {
+  $("status").textContent=text;
+  $("status").classList.toggle("warn",warn);
+}
+function disconnect() {
+  clearTimeout(timer);
+  const previous=port;
+  port=null;
+  previous?.disconnect();
+}
+function screen(next,version) {
+  state=next;
+  const form=next==="ready", install=next==="setup" || next==="update";
+  if (!form && next!=="checking") disconnect();
+  document.title="CompatTab";
+  document.body.dataset.overlay="false";
+  $("actions").hidden=$("buttons").hidden=$("session").hidden=true;
+  $("launcher").hidden=false;
+  $("origin").textContent=$("origin").title="";
+  $("heading").textContent=t(form ? pending?"confirmTitle":"heading" :
+    next==="checking"?"checking":next==="stopped"?"failureTitle":next+"Title");
+  $("description").textContent=t(form ? pending?"originHint":"intro" : next==="stopped"?"failureOpen":next+"Info");
+  $("site").textContent=pending?.origin||"";
+  $("requested").hidden=!pending;
+  $("versions").hidden=next!=="update";
+  $("current").textContent=version||"";
+  $("required").textContent=CONFIG.minimum;
+  $("installation").hidden=!install;
+  $("download").hidden=$("verified").hidden=!install||!CONFIG.download;
+  $("preview").hidden=!!CONFIG.download;
+  $("upgrade").hidden=!install && next!=="denied";
+  $("retry").hidden=form||next==="checking"||next==="unsupported";
+  $("retry").textContent=t(install?"retry":"reconnect");
+  $("retry").classList.toggle("primary",!install||!CONFIG.download);
+  $("cancel").hidden=!pending;
+  $("open").hidden=$("addressForm").hidden=!form;
+  $("manual").hidden=!!pending;
+  $("url").required=!pending;
+  $("error").hidden=true;
+  $("url").removeAttribute("aria-invalid");
+  status(t(form?"readyLabel":install?"waiting":next==="checking"?"checking":next==="unsupported"?"windows":"failureTitle"),!form&&next!=="checking");
+  if (form && !pending) $("url").focus();
+  else $("heading").focus({preventScroll:true});
+}
+function geometry() {
+  return {type:"layout", visible:selected && !document.hidden,
+    width:Math.round(innerWidth*devicePixelRatio),height:Math.round(innerHeight*devicePixelRatio),
+    bar:Math.ceil(document.querySelector("header").getBoundingClientRect().height*devicePixelRatio)};
+}
+function send(command) {
+  if (!port) return;
+  try { port.postMessage(command); }
+  catch { screen(state==="viewing"?"stopped":"failure"); }
+}
+function layout() {
+  if (state!=="viewing") return;
+  const cmd=geometry(), key=JSON.stringify(cmd);
+  if (lastLayout!==key) {lastLayout=key;send(cmd);}
+}
+function showState(msg) {
+  $("back").disabled=!msg.back;
+  $("forward").disabled=!msg.forward;
+  $("detach").hidden=!!msg.window;
+  $("focus").hidden=!msg.window;
+  $("popups").disabled=!msg.supportsPopups;
+  allowPopups=!!msg.popups;
+  $("popups").setAttribute("aria-pressed",String(allowPopups));
+  $("popups").textContent=t(allowPopups?"popupOn":"popupOff");
+  status((msg.mode?"IE "+msg.mode+" · ":"")+t(stages.has(msg.page)?msg.page:"loading"),
+    ["timeout","blocked","popup"].includes(msg.page));
+  document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
+  $("sessionTitle").textContent=msg.window?t("windowTitle"):"CompatTab";
+  $("detail").textContent=t(msg.window?"windowInfo":"hiddenInfo");
+  layout();
+}
+function start(target) {
+  if (state!=="ready" || !port) return;
+  state="viewing";
+  pending=null;
+  $("site").textContent=$("url").value="";
+  $("launcher").hidden=true;
+  $("actions").hidden=$("buttons").hidden=$("session").hidden=false;
+  $("back").disabled=$("forward").disabled=$("popups").disabled=$("focus").hidden=true;
+  $("detach").hidden=false;
+  $("popups").setAttribute("aria-pressed","false");
+  $("popups").textContent=t("popupOff");
+  $("sessionTitle").textContent=t("loading");
+  $("detail").textContent="";
+  $("origin").textContent=$("origin").title=target.origin;
+  document.title="CompatTab · "+new URL(target.href).host;
+  status(t("loading"));
+  const first=geometry();
+  lastLayout=JSON.stringify(first);
+  timer=setTimeout(()=>screen("stopped"),15000);
+  send({...first,type:"open",url:target.href,confirmed:!target.local});
+}
+function accepted() {
+  try { return localStorage.getItem("confirmed.v1")==="1"; } catch { return false; }
+}
+function check(shortcut=false) {
+  disconnect();
+  screen("checking");
+  try {
+    const connection=chrome.runtime.connectNative(CONFIG.host);
+    port=connection;
+    connection.onDisconnect.addListener(()=>{
+      const error=chrome.runtime.lastError?.message||"";
+      if (port!==connection) return;
+      if (state==="viewing") screen("stopped");
+      else if (/forbidden|denied|not allowed|blocked|disabled by/i.test(error)) screen("denied");
+      else if (/native messaging host not found|host is not registered/i.test(error)) screen("setup");
+      else screen("failure");
+    });
+    connection.onMessage.addListener(msg=>{
+      if (port!==connection) return;
+      clearTimeout(timer);
+      if (state==="checking") {
+        const result=compatibility(msg);
+        screen(result,result==="update"?msg.version:"");
+        if (result==="ready" && shortcut && pending?.local && accepted()) start(pending);
+      } else if (state==="viewing" && msg?.type==="state") showState(msg);
+      else if (state==="viewing" && msg?.type==="close") check();
+      else screen(state==="viewing"?"stopped":"mismatch");
+    });
+    timer=setTimeout(()=>screen("failure"),8000);
+    send({type:"hello",locale});
+  } catch {screen("failure");}
+}
+$("addressForm").onsubmit=e=>{
+  e.preventDefault();
+  if (state!=="ready") return;
+  const target=pending||parseTarget($("url").value,true);
+  if (!target) {
+    $("error").hidden=false;
+    $("url").setAttribute("aria-invalid","true");
+    $("url").focus();
+    return;
+  }
+  try { localStorage.setItem("confirmed.v1","1"); } catch {}
+  start(target);
+};
+$("url").oninput=()=>{$("error").hidden=true;$("url").removeAttribute("aria-invalid");};
+$("cancel").onclick=()=>{
+  pending=null;
+  if (state==="ready") screen("ready");
+  else screen(state,$("current").textContent);
+};
+$("retry").onclick=()=>check();
+for (const type of ["back","forward","reload","detach","focus"]) $(type).onclick=()=>send({type});
+$("popups").onclick=()=>send({type:allowPopups?"denyPopups":"allowPopups"});
+$("stop").onclick=()=>check();
+chrome.tabs.onActivated.addListener(event=>{
+  if (identity && event.windowId===identity.windowId) {
+    selected=event.tabId===identity.id;
+    layout();
+  }
+});
+chrome.tabs.onAttached.addListener(tabId=>{
+  if (identity && tabId===identity.id && state==="viewing") send({type:"detach"});
+});
+let resumeTimer;
+function resume() {
+  clearTimeout(resumeTimer);
+  layout();
+  if (document.hidden || (state!=="setup" && state!=="update")) return;
+  // Window focus precedes the click that activated it. Keep the controls stable for that click.
+  resumeTimer=setTimeout(()=>{
+    if (!document.hidden && (state==="setup"||state==="update")) check();
+  },450);
+}
+for (const control of ["download","cancel","retry"]) {
+  $(control).addEventListener("pointerdown",()=>clearTimeout(resumeTimer));
+}
+window.addEventListener("pagehide",()=>{pending=null;disconnect();});
+window.addEventListener("resize",layout);
+window.addEventListener("focus",resume);
+document.addEventListener("visibilitychange",resume);
+new ResizeObserver(layout).observe(document.querySelector("header"));
+async function launch() {
+  if (location.hash) {
+    try { pending=parseTarget(await chrome.runtime.sendMessage("take")); } catch {}
+    history.replaceState(null,"",location.pathname);
+  }
+  identity=await chrome.tabs.getCurrent();
+  selected=!!identity?.active;
+  const platform=await chrome.runtime.getPlatformInfo();
+  if (platform.os!=="win") {screen("unsupported");return;}
+  check(true);
+}
+launch().catch(()=>screen("failure"));

@@ -1,0 +1,191 @@
+{
+  "extName": {
+    "message": "CompatTab – IE 모드 및 ActiveX 뷰어"
+  },
+  "extDescription": {
+    "message": "Chrome에서 구형 IE 및 ActiveX 사이트를 여는 비공식 뷰어입니다. 무료 Windows 연결 프로그램이 필요합니다."
+  },
+  "actionTitle": {
+    "message": "이 페이지를 CompatTab으로 열기"
+  },
+  "back": {
+    "message": "뒤로"
+  },
+  "forward": {
+    "message": "앞으로"
+  },
+  "reload": {
+    "message": "처음 주소 다시 열기"
+  },
+  "popupOff": {
+    "message": "팝업 차단 중"
+  },
+  "popupOn": {
+    "message": "팝업 허용 중"
+  },
+  "popupHint": {
+    "message": "이 세션에서 현재 출처의 팝업 허용"
+  },
+  "detach": {
+    "message": "별도 창"
+  },
+  "stop": {
+    "message": "세션 종료"
+  },
+  "focus": {
+    "message": "창 표시"
+  },
+  "windowTitle": {
+    "message": "별도 창에서 열기"
+  },
+  "windowInfo": {
+    "message": "이 탭을 닫으면 뷰어도 함께 닫힙니다."
+  },
+  "hiddenInfo": {
+    "message": "뷰어가 보이지 않으면 창을 넓히거나 사이드 패널을 닫으세요."
+  },
+  "loading": {
+    "message": "연결 중"
+  },
+  "ready": {
+    "message": "열림"
+  },
+  "timeout": {
+    "message": "응답 지연"
+  },
+  "blocked": {
+    "message": "다른 출처로 이동 차단됨"
+  },
+  "popup": {
+    "message": "팝업 차단됨"
+  },
+  "closed": {
+    "message": "세션 종료됨"
+  },
+  "windows": {
+    "message": "Windows 전용"
+  },
+  "unofficial": {
+    "message": "비공식 뷰어"
+  },
+  "heading": {
+    "message": "구형 사이트 열기"
+  },
+  "intro": {
+    "message": "웹 주소를 입력하거나, 열려는 페이지에서 CompatTab 버튼을 누르세요."
+  },
+  "urlLabel": {
+    "message": "웹사이트 주소"
+  },
+  "open": {
+    "message": "CompatTab으로 열기"
+  },
+  "notice": {
+    "message": "신뢰할 수 있는 사이트만 여세요. ActiveX는 이 PC에서 실행됩니다. 사이트에 따라 전용 32비트 컨트롤이 필요할 수 있습니다."
+  },
+  "privacy": {
+    "message": "매개변수를 포함한 전체 주소가 이 PC의 Windows 앱으로 전달됩니다. Chrome 쿠키와 비밀번호는 복사되지 않습니다."
+  },
+  "agreement": {
+    "message": "처음 한 번 확인한 후에는 확장 프로그램을 클릭하면 사설 IPv4 주소가 바로 열립니다."
+  },
+  "more": {
+    "message": "호환성 및 개인정보 보호"
+  },
+  "limits": {
+    "message": "다른 출처로의 리디렉션과 팝업은 제한됩니다. 여러 도메인을 거치는 로그인은 실패할 수 있습니다."
+  },
+  "invalid": {
+    "message": "사용자 이름이나 비밀번호가 없는 HTTP 또는 HTTPS 주소를 입력하세요."
+  },
+  "confirmTitle": {
+    "message": "이 사이트를 CompatTab으로 열까요?"
+  },
+  "checking": {
+    "message": "Windows 앱 확인 중"
+  },
+  "checkingInfo": {
+    "message": "사이트 주소는 아직 전송되지 않았습니다."
+  },
+  "setupTitle": {
+    "message": "Windows 연결 프로그램 설치"
+  },
+  "setupInfo": {
+    "message": "CompatTab은 무료 Windows 앱을 사용해 IE 및 ActiveX 페이지를 표시합니다. 설치 프로그램을 실행한 후 이 탭으로 돌아오세요."
+  },
+  "publisher": {
+    "message": "게시자"
+  },
+  "download": {
+    "message": "Windows 설치 프로그램 다운로드"
+  },
+  "preview": {
+    "message": "로컬 미리보기입니다. 제공된 패키지에서 CompatTab-Setup.exe를 실행하세요."
+  },
+  "retry": {
+    "message": "연결 확인"
+  },
+  "requested": {
+    "message": "요청한 사이트"
+  },
+  "updateTitle": {
+    "message": "필수 업데이트가 있습니다"
+  },
+  "updateInfo": {
+    "message": "계속하려면 필요한 버전의 Windows 앱을 설치하세요. 작업을 저장한 후 뷰어 창을 닫으세요."
+  },
+  "current": {
+    "message": "설치된 버전"
+  },
+  "required": {
+    "message": "필요한 버전"
+  },
+  "deniedTitle": {
+    "message": "액세스가 거부되었습니다"
+  },
+  "deniedInfo": {
+    "message": "확장 프로그램 등록 상태를 확인하고 Chrome 정책은 관리자에게 문의하세요. 다시 설치해도 해결되지 않을 수 있습니다."
+  },
+  "failureTitle": {
+    "message": "연결할 수 없습니다"
+  },
+  "failureInfo": {
+    "message": "설치 상태와 권한을 확인한 후 다시 시도하세요. 주소는 전송되지 않았습니다."
+  },
+  "failureOpen": {
+    "message": "뷰어가 중지되었습니다. Windows의 IE 구성 요소를 확인한 후 다시 시도하세요."
+  },
+  "oldTitle": {
+    "message": "이전 ZIP 버전을 사용 중이신가요?"
+  },
+  "oldInfo": {
+    "message": "CompatTab을 별도로 설치하세요. 기존 Local IE 등록 정보와 파일은 그대로 유지됩니다."
+  },
+  "unsupportedTitle": {
+    "message": "Windows가 필요합니다"
+  },
+  "unsupportedInfo": {
+    "message": "CompatTab을 사용하려면 Windows의 IE 엔진과 무료 연결 프로그램이 필요합니다."
+  },
+  "mismatchTitle": {
+    "message": "호환되지 않는 연결"
+  },
+  "mismatchInfo": {
+    "message": "확장 프로그램과 Windows 앱이 같은 릴리스 채널의 버전인지 확인하세요."
+  },
+  "cancel": {
+    "message": "취소"
+  },
+  "waiting": {
+    "message": "설치 대기 중"
+  },
+  "reconnect": {
+    "message": "다시 시도"
+  },
+  "originHint": {
+    "message": "세션 중에는 이 출처의 페이지만 열 수 있습니다."
+  },
+  "readyLabel": {
+    "message": "준비됨"
+  }
+}

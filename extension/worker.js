@@ -1,0 +1,23 @@
+"use strict";
+importScripts("target.js");
+
+// A short-lived, one-use handoff. The extension requests no browsing-history or cookie access.
+const tickets = new Map();
+const viewer = chrome.runtime.getURL("viewer.html");
+chrome.action.onClicked.addListener(openViewer);
+async function openViewer(tab) {
+  const target = parseTarget(tab.url);
+  if (!target) return chrome.tabs.create({url: viewer});
+  const id = crypto.randomUUID();
+  const dest = viewer + "#" + id;
+  tickets.set(dest, {address:target.href, expires:Date.now()+25000});
+  setTimeout(() => tickets.delete(dest), 25000);
+  try { await chrome.tabs.create({url:dest}); }
+  catch { tickets.delete(dest); }
+}
+chrome.runtime.onMessage.addListener((message,sender,reply) => {
+  if (message !== "take" || sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return;
+  const item = tickets.get(sender.url);
+  tickets.delete(sender.url);
+  reply(item && item.expires > Date.now() ? item.address : null);
+});

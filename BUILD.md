@@ -1,0 +1,78 @@
+# Building CompatTab
+
+The browser package is 1.1.1. The Windows companion and minimum compatible companion are 1.1.0. Both use protocol 1. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+
+## Local build
+
+Run from the repository root in PowerShell.
+
+```powershell
+.\Build.ps1
+.\tests\Offline.ps1
+.\tests\Installer.ps1
+```
+
+The output in `bin` includes a standalone viewer and a single per-user installer with that viewer embedded. A local build is unsigned. Only run a build you made from trusted source. The installer offers IE11 document mode for CompatTab.exe. It leaves existing values in place.
+
+For local testing, use a clean Windows test account and a disposable Chrome profile. On the Chrome extensions page enable Developer mode, choose Load unpacked and select the repository's `extension` directory. Open a test page, click the action, run `bin\CompatTab-Setup.exe`, then return to the waiting tab. Click **Open with CompatTab** only for sites you trust. The source viewer has no download link. The public key in this directory produces the same extension ID as the Chrome Web Store item. A profile can use only one copy with that ID.
+
+```powershell
+node tests/demo.cjs
+```
+
+Open the printed loopback address. The example shows the document mode, a button to test the Windows XML control, navigation and a pop-up. Close the server with Ctrl+C. No camera or credentials are needed. Keep security policies unchanged even if a control is blocked.
+
+## Browser tests
+
+The optional UI and integration tests need Playwright and a matching Chromium build with unpacked extension support. Install these in your test environment or point NODE_PATH to an existing installation. Set COMPATTAB_TEST_CHROME if the browser is outside Playwright's default location.
+
+```powershell
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/ui.cjs
+.\tests\Integration.ps1
+```
+
+- Offline tests check addressing, message parsing, permissions and version handling. Installer tests use private registry hive files and a dummy payload under `bin\setup-tests`. The optional `-Shots` switch captures setup previews there.
+- UI tests use a local fixture and simulated Chrome and host messages. Screenshots in `bin\screenshots` show the extension screens in five locales. They do not prove ActiveX support.
+- Integration tests temporarily install the real companion for the current user, set the IE11 value for CompatTab.exe and register the native host. They refuse to replace an existing installation and attempt removal in a finally block. Use a clean test account. The browser launches with a temporary profile. The loopback fixture checks actual document mode, MSXML activation, pop-up consent, navigation, tab visibility, detach and termination. The toolbar event handler is invoked in the extension worker by the test.
+- After a failed run, close any test viewer and run the setup again to remove the test installation if necessary. Windows Settings can also remove CompatTab.
+
+## Packaging and signing
+
+```powershell
+.\Package.ps1 -StoreOnly
+.\Package.ps1
+```
+
+The first command produces just the web store ZIP. The second also rebuilds the Windows binaries without a signature, creates a source ZIP and writes development checksums. Avoid running either unsigned build command over a signed build you still need. The source ZIP contains no binaries or signing material.
+
+The store ZIP has a root manifest, omits the development key, and includes a version-specific GitHub Releases link. The extension never fetches or executes an installer automatically. Release a verified installer at that exact URL before submitting the extension. Keep original ZIPs for each draft version.
+
+`tools/release.cjs` checks the ID from the public key against `bhekndcladimmpioiinnpjlcofeoeiio`. Both Windows executables use the generated `bin/ReleaseInfo.cs`. The installer permits only that origin in its native messaging manifest. For a fork, register your own item, replace the public key, expected ID, host name, Windows paths, publisher checks and download link before distributing anything. Never store a signing private key or token PIN here.
+
+Release maintainers with the authorized I-Movement certificate and the Windows SDK can run the following after the unsigned tests pass.
+
+```powershell
+.\Build.ps1 -Sign
+.\tests\Integration.ps1 -Signed
+.\Package.ps1 -UseSigned
+```
+
+SignTool signs the viewer first using SHA-256 and a GlobalSign RFC 3161 timestamp. The build verifies it, embeds it and signs the installer. Enter any token PIN directly into the Windows prompt. After the signed integration test, package the same binaries without rebuilding. Check the installer hash against `dist/SHA256SUMS.txt` after download. The release scripts never upload, publish or submit for review.
+
+| Silent option | Effect |
+| --- | --- |
+| `--install` | Install or update with IE11 mode |
+| `--install-auto` | Install or update using the Windows default, preserving any user-managed value |
+| `--uninstall` | Remove the current user's copy |
+| `--help` | Show options and exit codes on standard output |
+
+Exit codes are 0 success, 1 failure, 2 invalid arguments, 3 conflicting registration, 4 damaged package, 5 incomplete rollback, 6 newer version present, 7 app in use and 8 setup busy. Save work and close viewer tabs before maintenance. If the installed copy removes itself, a renamed copy can remain in the user's temporary folder until the next successful setup. Interrupted rollback backups are left intact.
+
+## 한국어 빠른 안내
+
+- 소스 시험판은 위의 로컬 빌드 명령으로 만듭니다. 격리된 시험 프로필에서 `extension` 폴더를 불러오고, 직접 빌드한 `bin\CompatTab-Setup.exe`를 실행하세요.
+- `node tests/demo.cjs`가 표시한 주소에서 문서 모드, ActiveX와 팝업을 확인할 수 있습니다. 테스트는 장비나 로그인 정보를 사용하지 않습니다.
+- `Integration.ps1`은 현재 사용자의 Windows 등록을 임시로 변경한 뒤 제거합니다. 설치 이력이 없는 시험 계정에서 실행하세요.
+- 배포 준비 순서는 [제출 체크리스트](docs/store/submission-checklist.ko.md)를 참고하세요.

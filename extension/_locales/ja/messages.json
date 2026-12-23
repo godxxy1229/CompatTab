@@ -1,0 +1,191 @@
+{
+  "extName": {
+    "message": "CompatTab – IE モード・ActiveX ビューア"
+  },
+  "extDescription": {
+    "message": "従来の IE・ActiveX サイトを Chrome で開く非公式ビューアです。無料の Windows 連携アプリが必要です。"
+  },
+  "actionTitle": {
+    "message": "このページを CompatTab で開く"
+  },
+  "back": {
+    "message": "戻る"
+  },
+  "forward": {
+    "message": "進む"
+  },
+  "reload": {
+    "message": "最初のアドレスを開き直す"
+  },
+  "popupOff": {
+    "message": "ポップアップをブロック中"
+  },
+  "popupOn": {
+    "message": "ポップアップを許可中"
+  },
+  "popupHint": {
+    "message": "このセッションで現在のオリジンのポップアップを許可"
+  },
+  "detach": {
+    "message": "別ウィンドウ"
+  },
+  "stop": {
+    "message": "セッションを終了"
+  },
+  "focus": {
+    "message": "ウィンドウを表示"
+  },
+  "windowTitle": {
+    "message": "別ウィンドウで開く"
+  },
+  "windowInfo": {
+    "message": "このタブを閉じると、ビューアも閉じます。"
+  },
+  "hiddenInfo": {
+    "message": "ビューアが表示されない場合は、ウィンドウの幅を広げるか、サイドパネルを閉じてください。"
+  },
+  "loading": {
+    "message": "接続中"
+  },
+  "ready": {
+    "message": "表示中"
+  },
+  "timeout": {
+    "message": "応答遅延"
+  },
+  "blocked": {
+    "message": "別のオリジンへの移動をブロックしました"
+  },
+  "popup": {
+    "message": "ポップアップをブロックしました"
+  },
+  "closed": {
+    "message": "セッション終了"
+  },
+  "windows": {
+    "message": "Windows 専用"
+  },
+  "unofficial": {
+    "message": "非公式ビューア"
+  },
+  "heading": {
+    "message": "従来のサイトを開く"
+  },
+  "intro": {
+    "message": "ウェブアドレスを入力するか、開きたいページで CompatTab ボタンを押してください。"
+  },
+  "urlLabel": {
+    "message": "サイトのアドレス"
+  },
+  "open": {
+    "message": "CompatTab で開く"
+  },
+  "notice": {
+    "message": "信頼できるサイトだけを開いてください。ActiveX はこの PC で実行されます。サイトによっては専用の 32 ビット コントロールが必要です。"
+  },
+  "privacy": {
+    "message": "パラメーターを含むアドレス全体が、この PC の Windows アプリに渡されます。Chrome の Cookie とパスワードはコピーされません。"
+  },
+  "agreement": {
+    "message": "初回の確認後は、拡張機能をクリックするとプライベート IPv4 アドレスが直接開きます。"
+  },
+  "more": {
+    "message": "互換性とプライバシー"
+  },
+  "limits": {
+    "message": "別のオリジンへのリダイレクトとポップアップは制限されます。複数のドメインにまたがるログインは失敗することがあります。"
+  },
+  "invalid": {
+    "message": "ユーザー名やパスワードを含まない HTTP または HTTPS アドレスを入力してください。"
+  },
+  "confirmTitle": {
+    "message": "このサイトを CompatTab で開きますか？"
+  },
+  "checking": {
+    "message": "Windows アプリを確認中"
+  },
+  "checkingInfo": {
+    "message": "サイトのアドレスはまだ送信されていません。"
+  },
+  "setupTitle": {
+    "message": "Windows 連携アプリをインストール"
+  },
+  "setupInfo": {
+    "message": "CompatTab は無料の Windows アプリを使って IE・ActiveX ページを表示します。インストーラーを実行してから、このタブに戻ってください。"
+  },
+  "publisher": {
+    "message": "発行元"
+  },
+  "download": {
+    "message": "Windows 用インストーラーをダウンロード"
+  },
+  "preview": {
+    "message": "ローカルプレビューです。提供されたパッケージの CompatTab-Setup.exe を実行してください。"
+  },
+  "retry": {
+    "message": "接続を確認"
+  },
+  "requested": {
+    "message": "リクエストされたサイト"
+  },
+  "updateTitle": {
+    "message": "必須の更新があります"
+  },
+  "updateInfo": {
+    "message": "続行するには、必要なバージョンの Windows アプリをインストールしてください。作業を保存してからビューアのウィンドウを閉じてください。"
+  },
+  "current": {
+    "message": "インストール済み"
+  },
+  "required": {
+    "message": "必要なバージョン"
+  },
+  "deniedTitle": {
+    "message": "アクセスが拒否されました"
+  },
+  "deniedInfo": {
+    "message": "拡張機能の登録を確認し、Chrome のポリシーについては管理者にお問い合わせください。再インストールを繰り返しても解決しない場合があります。"
+  },
+  "failureTitle": {
+    "message": "接続できませんでした"
+  },
+  "failureInfo": {
+    "message": "インストール状態と権限を確認して、もう一度お試しください。アドレスは送信されていません。"
+  },
+  "failureOpen": {
+    "message": "ビューアが停止しました。Windows の IE コンポーネントを確認して、もう一度お試しください。"
+  },
+  "oldTitle": {
+    "message": "以前の ZIP 版をお使いですか？"
+  },
+  "oldInfo": {
+    "message": "CompatTab を別途インストールしてください。以前の Local IE の登録とファイルはそのまま残ります。"
+  },
+  "unsupportedTitle": {
+    "message": "Windows が必要です"
+  },
+  "unsupportedInfo": {
+    "message": "CompatTab を使うには、Windows の IE エンジンと無料の連携アプリが必要です。"
+  },
+  "mismatchTitle": {
+    "message": "互換性のない接続"
+  },
+  "mismatchInfo": {
+    "message": "拡張機能と Windows アプリが同じリリースチャネルのものか確認してください。"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "waiting": {
+    "message": "セットアップ待ち"
+  },
+  "reconnect": {
+    "message": "再試行"
+  },
+  "originHint": {
+    "message": "セッション中に開けるのは、このオリジンのページだけです。"
+  },
+  "readyLabel": {
+    "message": "準備完了"
+  }
+}
