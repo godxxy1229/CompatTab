@@ -2,17 +2,19 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-> **Windows 1.1.5 · Chrome extension 1.1.5 · 2026-12-24**
+> **Windows 1.1.6 · Chrome extension 1.1.6 · 2026-12-24**
 >
-> [Signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.5/CompatTab-Setup.exe) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.5) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
+> [Signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.1.6) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
 >
-> The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. For now, download [the 1.1.5 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.5.zip), extract it, and load its **extension** folder in Chrome developer mode. Then install the signed Windows companion once. See [the installation steps](docs/guide/en.md#install).
+> **New in 1.1.6** The full screen exit button moves to the top center and hides after 2 seconds. Version 1.1.5, which added the full screen button and site approval, remains compatible.
+>
+> The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. For now, download [the 1.1.6 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip), extract it, and load its **extension** folder in Chrome developer mode. Then install the signed Windows companion once. See [the installation steps](docs/guide/en.md#install).
 
 **현재 설치 방법**
 
-1. [1.1.5 소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.5.zip)을 풀고 폴더를 그대로 보관하세요.
+1. [1.1.6 소스 ZIP](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip)을 풀고 폴더를 그대로 보관하세요.
 2. Chrome 확장 프로그램 관리 화면에서 개발자 모드를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 눌러 소스 안의 `extension` 폴더를 선택하세요.
-3. [Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.5/CompatTab-Setup.exe)의 디지털 서명이 유효한지 확인한 뒤 실행하세요. Chrome에서 필요한 사이트를 열고 CompatTab 버튼을 누르세요.
+3. [Windows 설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe)의 디지털 서명이 유효한지 확인한 뒤 실행하세요. Chrome에서 필요한 사이트를 열고 CompatTab 버튼을 누르세요.
 
 Chrome 웹 스토어에서는 아직 일반 공개되지 않았습니다. 링크로만 열 수 있는 일부 공개 항목으로 준비하고 있으며 스토어 심사를 거쳐야 합니다. 설치 전 [사용 설명서](docs/guide/ko.md)와 [개인정보 안내](PRIVACY.md#한국어)를 읽어 주세요.
 
@@ -22,10 +24,10 @@ Chrome 웹 스토어에서는 아직 일반 공개되지 않았습니다. 링크
 
 - 일반 웹사이트, 사내 업무 시스템, 장비 관리 페이지를 사전 등록 없이 열 수 있습니다.
 - 탭 전환에 맞춰 뷰어를 표시하고 문서 모드를 표시합니다. 뒤로, 앞으로, 팝업 허용, 별도 창 전환을 지원합니다.
-- 도구 모음 버튼이나 뷰어에서 누르는 **F11**로 전체 화면을 켭니다. **전체 화면 종료 (Esc)** 버튼, **Esc**, **F11**로 끝낼 수 있습니다. 탭의 버튼은 확장과 Windows 프로그램이 모두 1.1.5일 때 표시됩니다.
+- 도구 모음 버튼이나 뷰어에서 누르는 **F11**로 전체 화면을 켜고 **Esc**, **F11** 또는 위쪽 가운데의 **전체 화면 종료 (Esc)** 버튼으로 끝냅니다. 버튼은 2초 뒤 숨겨지며 포인터를 위쪽 가운데로 옮기면 다시 나타납니다. 탭의 버튼은 확장과 Windows 프로그램이 모두 1.1.5 이상일 때 표시됩니다.
 - Chrome의 쿠키와 비밀번호를 옮기지 않으며 개발자 서버로 정보를 보내지 않습니다.
 
-확장과 Windows 프로그램이 모두 1.1.5이면 같은 사이트가 HTTP에서 HTTPS로 바뀌어도 계속 열고, 다른 HTTPS 사이트는 열기 전에 묻습니다. HTTPS를 강제하지 않으며, 일부 로그인은 도중에 중단될 수 있습니다. [자세히 보기](docs/guide/ko.md#다른-사이트로-이동)
+확장과 Windows 프로그램이 모두 1.1.5 이상이면 같은 사이트가 HTTP에서 HTTPS로 바뀌어도 계속 열고, 다른 HTTPS 사이트는 열기 전에 묻습니다. HTTPS를 강제하지 않으며, 일부 로그인은 도중에 중단될 수 있습니다. [자세히 보기](docs/guide/ko.md#다른-사이트로-이동)
 
 스토어 링크가 제공되면 그 링크에서 확장을 추가하고 사이트에서 버튼을 누른 다음, 안내에 따라 `CompatTab-Setup.exe`를 한 번 설치합니다. 확인 화면이 나오면 주소를 확인하고 **CompatTab으로 열기**를 누르세요.
 
@@ -37,10 +39,10 @@ Chrome 웹 스토어에서는 아직 일반 공개되지 않았습니다. 링크
 
 - Open public websites, intranets and device settings pages without registering sites first.
 - The viewer follows tab changes and shows the document mode. You can go back or forward, allow pop-ups and switch to a separate window.
-- Click the full screen button or press **F11** in the viewer to fill the screen. Leave with **Exit full screen (Esc)**, **Esc** or **F11**. The button in the tab needs version 1.1.5 of both the extension and the Windows app.
+- Click the full screen button or press **F11** in the viewer to fill the screen. Leave with **Esc**, **F11** or the **Exit full screen (Esc)** button at the top center. That button hides after 2 seconds and returns when you move the pointer to the top center. The button in the tab needs version 1.1.5 or later of both the extension and the Windows app.
 - Chrome cookies and passwords are not transferred, and nothing is sent to a developer server.
 
-With version 1.1.5 of both the extension and the Windows app, the viewer can follow a site from HTTP to HTTPS and asks before opening another HTTPS site. CompatTab does not force HTTPS, and some sign-ins may stop. [Details](docs/guide/en.md#moving-between-sites)
+With version 1.1.5 or later of both the extension and the Windows app, the viewer can follow a site from HTTP to HTTPS and asks before opening another HTTPS site. CompatTab does not force HTTPS, and some sign-ins may stop. [Details](docs/guide/en.md#moving-between-sites)
 
 Once a store link is available, add the extension from that link, click its button on a site and follow the prompt to install `CompatTab-Setup.exe` once. If prompted, check the address and click **Open with CompatTab**.
 
@@ -52,10 +54,10 @@ Once a store link is available, add the extension from that link, click its butt
 
 - 一般のウェブサイト、社内システム、機器の管理画面を事前登録なしで開けます。
 - タブの切り替えに合わせてビューアを表示し、戻る、進む、ドキュメントモード、ポップアップ、別ウィンドウを操作できます。
-- ツールバーのボタン、またはビューアで **F11** キーを押すと全画面になります。**全画面を終了 (Esc)** ボタン、**Esc** または **F11** キーで終了します。タブのボタンは、拡張機能と Windows アプリの両方が 1.1.5 の場合に表示されます。
+- ツールバーのボタン、またはビューアで **F11** キーを押すと全画面になります。**Esc** または **F11** キー、または上部中央の**全画面を終了 (Esc)** ボタンで終了します。このボタンは 2 秒後に隠れ、ポインターを上部中央に移動すると再び表示されます。タブのボタンは、拡張機能と Windows アプリの両方が 1.1.5 以降の場合に表示されます。
 - Chrome の Cookie やパスワードは引き継がれず、開発者のサーバーに情報を送ることもありません。
 
-拡張機能と Windows アプリの両方が 1.1.5 の場合、同じサイトが HTTP から HTTPS に切り替わっても続行し、別の HTTPS サイトは開く前に確認します。HTTPS を強制することはありません。ログインが途中で止まる場合があります。[詳細](docs/guide/ja.md#別のサイトへの移動)
+拡張機能と Windows アプリの両方が 1.1.5 以降の場合、同じサイトが HTTP から HTTPS に切り替わっても続行し、別の HTTPS サイトは開く前に確認します。HTTPS を強制することはありません。ログインが途中で止まる場合があります。[詳細](docs/guide/ja.md#別のサイトへの移動)
 
 ストアのリンクが利用できるようになったら、そのリンクから拡張機能を追加し、サイト上でボタンをクリックして、案内に従い `CompatTab-Setup.exe` を一度インストールします。確認画面が表示されたら、アドレスを確認して **CompatTab で開く** をクリックします。
 
@@ -67,10 +69,10 @@ Once a store link is available, add the extension from that link, click its butt
 
 - 无需预先登记网站，即可打开公共网站、企业内网和设备管理页面。
 - 查看器随标签页切换显示，并提供后退、前进、文档模式、弹出窗口和独立窗口控制。
-- 点击工具栏按钮或在查看器中按 **F11** 即可全屏。点击**退出全屏 (Esc)**，或按 **Esc** 或 **F11** 即可退出。标签页中的按钮仅在扩展程序和 Windows 应用均为 1.1.5 时显示。
+- 点击工具栏按钮或在查看器中按 **F11** 即可全屏。按 **Esc** 或 **F11**，或点击顶部中央的**退出全屏 (Esc)** 即可退出。该按钮会在 2 秒后隐藏，将指针移到顶部中央即可重新显示。标签页中的按钮仅在扩展程序和 Windows 应用均为 1.1.5 或更高版本时显示。
 - 不会转移 Chrome 的 Cookie 和密码，也不会向开发者服务器发送信息。
 
-扩展程序和 Windows 应用均为 1.1.5 时，同一网站从 HTTP 转到 HTTPS 后可继续访问，打开其他 HTTPS 网站前会先询问您。CompatTab 不会强制使用 HTTPS，部分登录可能会中断。[了解详情](docs/guide/zh_CN.md#前往其他网站)
+扩展程序和 Windows 应用均为 1.1.5 或更高版本时，同一网站从 HTTP 转到 HTTPS 后可继续访问，打开其他 HTTPS 网站前会先询问您。CompatTab 不会强制使用 HTTPS，部分登录可能会中断。[了解详情](docs/guide/zh_CN.md#前往其他网站)
 
 商店链接可用后，通过该链接添加扩展程序，在网站上点击按钮，并按照提示安装一次 `CompatTab-Setup.exe`。如出现确认提示，请核对网址并点击**使用 CompatTab 打开**。
 
@@ -82,10 +84,10 @@ Once a store link is available, add the extension from that link, click its butt
 
 - 無須事先登錄網站，即可開啟公開網站、企業內網和裝置管理頁面。
 - 檢視器會隨分頁切換顯示，並提供上一頁、下一頁、文件模式、彈出式視窗和獨立視窗控制。
-- 按一下工具列按鈕或在檢視器中按 **F11** 即可進入全螢幕。按一下**結束全螢幕 (Esc)**，或按 **Esc** 或 **F11** 即可結束。分頁中的按鈕只有在擴充功能和 Windows 應用程式都是 1.1.5 時才會顯示。
+- 按一下工具列按鈕或在檢視器中按 **F11** 即可進入全螢幕。按 **Esc** 或 **F11**，或按一下頂端中央的**結束全螢幕 (Esc)** 即可結束。該按鈕會在 2 秒後隱藏，將指標移到頂端中央即可重新顯示。分頁中的按鈕只有在擴充功能和 Windows 應用程式都是 1.1.5 以上版本時才會顯示。
 - 不會轉移 Chrome 的 Cookie 和密碼，也不會將資訊傳送到開發者伺服器。
 
-擴充功能和 Windows 應用程式都是 1.1.5 時，同一網站從 HTTP 轉到 HTTPS 後可繼續使用，開啟其他 HTTPS 網站前會先詢問您。CompatTab 不會強制使用 HTTPS，部分登入可能會中斷。[了解詳情](docs/guide/zh_TW.md#前往其他網站)
+擴充功能和 Windows 應用程式都是 1.1.5 以上版本時，同一網站從 HTTP 轉到 HTTPS 後可繼續使用，開啟其他 HTTPS 網站前會先詢問您。CompatTab 不會強制使用 HTTPS，部分登入可能會中斷。[了解詳情](docs/guide/zh_TW.md#前往其他網站)
 
 商店連結可用後，透過該連結新增擴充功能，在網站上按一下按鈕，並依照提示安裝一次 `CompatTab-Setup.exe`。若出現確認提示，請核對網址並按一下**使用 CompatTab 開啟**。
 

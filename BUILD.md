@@ -1,10 +1,10 @@
 # Building CompatTab
 
-This source builds version 1.1.5 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+This source builds version 1.1.6 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
 
 Both sides use protocol 1. The app offers `navigation: 1` in its greeting. The extension echoes it in the open message only if offered. This enables HTTP to HTTPS on the same host, approval of other HTTPS sites and the current site display. If either side is 1.1.4 or older, the original same-origin rules apply. Permission to visit another site can only be given in the Windows dialog.
 
-For full screen, the app reports `supportsFullscreen` and `fullscreen` in its state messages. The extension shows the button in the tab only when the app supports it, then sends a `fullscreen` command. The button needs version 1.1.5 of both sides because older apps reject that command. The app handles F11 and Esc while the viewer has focus. Full screen adds no permissions.
+For full screen, the app reports `supportsFullscreen` and `fullscreen` in its state messages. The extension shows the button in the tab only when the app supports it, then sends a `fullscreen` command. The button needs version 1.1.5 or later on both sides because older apps reject that command. The app handles F11 and Esc while the viewer has focus. From 1.1.6, the app shows its exit button at the top center, hides it after 2 seconds and shows it again when the pointer moves there. This needs no extension change, and 1.1.5 remains compatible. Full screen adds no permissions.
 
 Run `tools\Icons.ps1` to regenerate the extension icon sizes. The Windows build embeds the same artwork. Changes to the installer UI require a new signed Windows release before users see them.
 

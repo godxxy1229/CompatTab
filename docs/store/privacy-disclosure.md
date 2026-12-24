@@ -1,6 +1,6 @@
 # Chrome Web Store privacy answers
 
-Answers for the **Privacy practices** tab, based on extension 1.1.5 and Windows app 1.1.5. The person submitting the item must compare them with the final build before certifying them. Keep this file, the extension notice and [PRIVACY.md](../../PRIVACY.md) consistent.
+Answers for the **Privacy practices** tab, based on extension 1.1.6 and Windows app 1.1.6. The person submitting the item must compare them with the final build before certifying them. Keep this file, the extension notice and [PRIVACY.md](../../PRIVACY.md) consistent.
 
 ## Single purpose
 
@@ -10,7 +10,7 @@ CompatTab opens a user-selected HTTP or HTTPS page that requires the Internet Ex
 
 ## Permission justifications
 
-Version 1.1.5 requests the same two permissions as 1.1.4. Navigation between sites takes place in the Windows viewer, so it needs no further Chrome access.
+Version 1.1.6 requests the same two permissions as 1.1.4. Navigation between sites takes place in the Windows viewer, so it needs no further Chrome access.
 
 ### activeTab
 
@@ -56,7 +56,7 @@ The three certification statements about selling data, unrelated use and creditw
 
 https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md
 
-Before submitting, open the public notice while signed out and check that it covers 1.1.5 as a released version. The source copy lives in [PRIVACY.md](../../PRIVACY.md).
+Before submitting, open the public notice while signed out and check that it covers 1.1.6 as a released version. The source copy lives in [PRIVACY.md](../../PRIVACY.md).
 
 ## References
 

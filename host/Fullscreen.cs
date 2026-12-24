@@ -15,12 +15,48 @@ namespace CompatTab
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Native.RECT rect);
 
-        readonly Timer screenWatch=new Timer { Interval=350 };
+        const int ScreenInterval=350, EdgeInterval=100, ExitDelay=2000;
+        readonly Timer screenWatch=new Timer { Interval=ScreenInterval };
+        int exitActivity;
         sealed class ExitWindow : Form
         {
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+            static extern bool SystemParametersInfo(uint action,uint param,out int value,uint flags);
+            readonly bool animate;
+            bool showing;
+            double startOpacity;
+            int started;
+            internal ExitWindow()
+            {
+                const uint GetClientAreaAnimation=0x1042;
+                int enabled;
+                animate=SystemParametersInfo(GetClientAreaAnimation,0,out enabled,0) && enabled!=0 &&
+                    !SystemInformation.HighContrast && !SystemInformation.TerminalServerSession;
+            }
             protected override bool ShowWithoutActivation { get { return true; } }
+
+            // Only this small tool window is layered, never the WebOC or video.
+            // A reversal starts at the current opacity, including during a fade.
+            internal bool Transition(IntPtr owner,bool show,int now)
+            {
+                if (show!=showing) {
+                    showing=show;
+                    started=now;
+                    startOpacity=Visible ? Opacity : 0;
+                }
+                double t=animate ? Math.Min(1,unchecked((uint)(now-started))/(show ? 150.0 : 180.0)) : 1;
+                if (!show && (t>=1 || startOpacity==0)) {
+                    if (Visible) Hide();
+                    return false;
+                }
+                double eased=t*t*(3-2*t);
+                double alpha=startOpacity+((show ? 1 : 0)-startOpacity)*eased;
+                if (Opacity!=alpha) Opacity=alpha;
+                if (!Visible) Show(new HwndOwner(owner));
+                return t<1;
+            }
         }
-        Form exitBar;
+        ExitWindow exitBar;
         IntPtr videoWindow;
         Rectangle savedBounds;
         FormWindowState savedState;
@@ -197,7 +233,31 @@ namespace CompatTab
         {
             Form old=exitBar;
             exitBar=null;
+            if (watching) screenWatch.Interval=ScreenInterval;
             if (old!=null && !old.IsDisposed) old.Dispose();
+        }
+
+        // All coordinates are physical pixels on the viewer's own monitor.
+        // Keep the route from the top edge to the button open, but never
+        // leave an invisible window covering the page when the button hides.
+        internal static bool RevealExit(Rectangle bounds,int top,Point pointer,bool shown)
+        {
+            if (pointer.X<bounds.Left || pointer.X>=bounds.Right || pointer.Y<top) return false;
+            return pointer.Y<(shown ? bounds.Bottom : bounds.Top);
+        }
+
+        internal bool ExitVisible { get { return exitBar!=null && exitBar.Visible; } }
+
+        internal void UpdateExitBar(IntPtr target,int top,Point pointer,int now)
+        {
+            if (exitBar==null || exitBar.IsDisposed) return;
+            if (RevealExit(exitBar.Bounds,top,pointer,exitBar.Visible)) exitActivity=now;
+            // Only the full-screen window owns the button. It is never global
+            // topmost and never counts against the website's pop-up limit.
+            bool show=unchecked((uint)(now-exitActivity))<ExitDelay;
+            bool fading=exitBar.Transition(target,show,now);
+            int interval=fading ? 16 : EdgeInterval;
+            if (screenWatch.Interval!=interval) screenWatch.Interval=interval;
         }
 
         void ShowExitBar(IntPtr target)
@@ -207,6 +267,8 @@ namespace CompatTab
             int gap=(int)(12*Native.Scale(target));
             if (exitBar==null || exitBar.IsDisposed) {
                 var button=new Button { Text=Strings.ExitFullscreen, Dock=DockStyle.Fill,
+                    UseCompatibleTextRendering=true, TextAlign=ContentAlignment.MiddleCenter,
+                    Padding=new Padding(0,2,0,0),
                     BackColor=Color.FromArgb(28,44,60),ForeColor=Color.White,FlatStyle=FlatStyle.Flat,
                     UseVisualStyleBackColor=false, Cursor=Cursors.Hand };
                 button.FlatAppearance.BorderSize=0;
@@ -219,7 +281,8 @@ namespace CompatTab
                     if (!closing && exitBar==bar) LeaveFullscreen();
                 }));
                 Size label=TextRenderer.MeasureText(button.Text,bar.Font);
-                bar.Size=new Size(label.Width+2*gap,label.Height+gap);
+                // Center the visible glyphs, including the shortcut's parentheses.
+                bar.Size=new Size(label.Width+2*gap,(label.Height+gap+2)|1);
                 bar.FormClosing+=(s,e)=>{
                     if (e.CloseReason==CloseReason.UserClosing && !closing && !changingScreen) {
                         e.Cancel=true;
@@ -227,12 +290,12 @@ namespace CompatTab
                     }
                 };
                 exitBar=bar;
+                exitActivity=Environment.TickCount;
+                screenWatch.Interval=EdgeInterval;
             }
-            Point position=new Point(screen.Right-gap-exitBar.Width,screen.Top+gap);
+            Point position=new Point(screen.Left+(screen.Width-exitBar.Width)/2,screen.Top+gap);
             if (exitBar.Location!=position) exitBar.Location=position;
-            // HWND owner keeps the button above this viewer only. It doesn't
-            // count towards the session's limit of four website pop-ups.
-            if (!exitBar.Visible) exitBar.Show(new HwndOwner(target));
+            UpdateExitBar(target,screen.Top,MousePosition,Environment.TickCount);
         }
     }
 }

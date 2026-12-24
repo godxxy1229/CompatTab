@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · **English** · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.5 and extension 1.1.5.** The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. Until you have a store link, use the [1.1.5 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.5.zip) and the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.5/CompatTab-Setup.exe). To build your own copy, see [BUILD.md](../../BUILD.md#local-build).
+> **Windows 1.1.6 and extension 1.1.6.** The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. Until you have a store link, use the [1.1.6 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip) and the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe). To build your own copy, see [BUILD.md](../../BUILD.md#local-build).
 
 CompatTab opens websites that need the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. It is free, needs no account and is not affiliated with Microsoft or Google.
 
@@ -15,9 +15,9 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 
 ## Install
 
-1. If you have a store link, add **CompatTab** from it. Otherwise, extract the [1.1.5 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.5.zip), turn on Developer mode at `chrome://extensions`, choose **Load unpacked** and select the `extension` folder. Keep that folder in place. Pin CompatTab from Chrome's Extensions menu if you want the button to stay visible.
+1. If you have a store link, add **CompatTab** from it. Otherwise, extract the [1.1.6 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip), turn on Developer mode at `chrome://extensions`, choose **Load unpacked** and select the `extension` folder. Keep that folder in place. Pin CompatTab from Chrome's Extensions menu if you want the button to stay visible.
 2. Open the website you need and click the CompatTab button. Your original tab stays open.
-3. CompatTab checks for its Windows app. No website address is sent during this check. When the setup screen appears, click **Download Windows installer** and save `CompatTab-Setup.exe`. If you loaded the folder yourself, that button is not shown, so use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.5/CompatTab-Setup.exe).
+3. CompatTab checks for its Windows app. No website address is sent during this check. When the setup screen appears, click **Download Windows installer** and save `CompatTab-Setup.exe`. If you loaded the folder yourself, that button is not shown, so use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe).
 4. Right-click the file and open **Properties > Digital Signatures**. Select the signature and click **Details**. Run the file only if Windows says "This digital signature is OK."
 5. Run the installer. Keep the IE11 option selected unless your site needs an older document mode.
 6. Return to the CompatTab tab. It checks the connection again automatically. If the screen does not change, click **Check connection**.
@@ -46,14 +46,15 @@ Chrome cookies, passwords, form entries and POST requests are not transferred. S
 - **Back** and **Forward** move through pages. **Reopen the original address** returns to the page you started with.
 - The toolbar shows the protocol, host and port of the main page and the detected IE document mode.
 - **Pop-ups blocked** is the default. Click it to change to **Pop-ups allowed**, then repeat the action on the page. Up to four pop-ups can be open. The permission ends with the session.
-- **Full screen** fills the screen with the viewer, from the tab or a separate window. Click the toolbar button, or click inside the page and press **F11**. To leave, click **Exit full screen (Esc)** at the top right, or press **Esc** or **F11**. The button in the tab needs version 1.1.5 of both the extension and the Windows app.
+- **Full screen** fills the screen with the viewer, from the tab or a separate window. Click the toolbar button, or click inside the page and press **F11**. The button in the tab needs version 1.1.5 or later of both the extension and the Windows app.
+- To leave full screen, press **Esc** or **F11**, or click **Exit full screen (Esc)** at the top center. The button hides after 2 seconds. Move the pointer to the center of the screen's top edge to show it again. It stays visible while the pointer is over it. This needs the 1.1.6 Windows app. In 1.1.5, the button stays at the top right.
 - Some website controls have their own full screen, which may behave differently. Use the viewer's full screen button where you can.
 - **Separate window** moves the viewer out of the tab. The two remain connected.
 - **End session** closes the viewer. Closing the CompatTab tab does the same, so save your work first.
 
 ## Moving between sites
 
-These rules apply when the extension and the Windows app are both 1.1.5. If either part is older, you can only visit pages with the same protocol, host and port as the address you opened.
+These rules apply when the extension and the Windows app are both 1.1.5 or later. If either part is older than that, you can only visit pages with the same protocol, host and port as the address you opened.
 
 | Where a page leads | What happens |
 | --- | --- |
@@ -72,7 +73,7 @@ These rules apply when the extension and the Windows app are both 1.1.5. If eith
 
 Chrome automatically updates an extension installed from the store. If you loaded the `extension` folder yourself, replace it with the folder from the new source archive and reload the extension at `chrome://extensions`. The Windows app keeps working for as long as it is compatible.
 
-A Windows app that is older but still compatible gets no update notice. To use full screen or the rules in [Moving between sites](#moving-between-sites), install the 1.1.5 Windows app as well.
+A Windows app that is older but still compatible gets no update notice. To use full screen or the rules in [Moving between sites](#moving-between-sites), install version 1.1.5 or later of the Windows app as well. The exit button that hides itself needs 1.1.6.
 
 When a newer Windows app is required, CompatTab shows the installed and required versions and does not send the website address. To update, save your work, close all CompatTab tabs and windows, then download and run the new `CompatTab-Setup.exe`. The version comparison takes place on your PC, using the minimum version included in the extension.
 
@@ -87,8 +88,8 @@ When a newer Windows app is required, CompatTab shows the installed and required
 | Setup reports that files are in use | Save your work, close all CompatTab tabs and windows, then run setup again. |
 | The viewer is hidden or out of place | Enlarge the Chrome window, close side and bottom panels, or use **Separate window**. |
 | ActiveX does not run | Install the site's official 32-bit control and check your organization's Windows policy. Controls available only in 64-bit form are not supported. Keep your Windows security settings unchanged. |
-| Navigation stops during sign-in | Check that the extension and the Windows app are both 1.1.5, then try opening the final HTTPS address directly. Sign-in across several sites may still not work. See [Moving between sites](#moving-between-sites). |
-| A pop-up does not open | Change to **Pop-ups allowed** and try again. If four pop-ups are open, close one first. Pop-ups from another HTTPS site also need version 1.1.5 of both parts and your approval. |
+| Navigation stops during sign-in | Check that the extension and the Windows app are both 1.1.5 or later, then try opening the final HTTPS address directly. Sign-in across several sites may still not work. See [Moving between sites](#moving-between-sites). |
+| A pop-up does not open | Change to **Pop-ups allowed** and try again. If four pop-ups are open, close one first. Pop-ups from another HTTPS site also need version 1.1.5 or later of both parts and your approval. |
 | An old page looks broken in IE11 mode | Close CompatTab, run setup again and clear the IE11 option. |
 
 ## Limits and safety

@@ -1,6 +1,6 @@
 # Store listing · English (en)
 
-> This text is for version 1.1.5. Enter it after the signed 1.1.5 Windows installer is public. The title and summary come from `extension/_locales/en/messages.json`, so change both places together.
+> This text is for version 1.1.6. Enter it after the signed 1.1.6 Windows installer is public. The title and summary come from `extension/_locales/en/messages.json`, so change both places together.
 
 ## Title
 
@@ -20,7 +20,7 @@ Click CompatTab on the page you want to open. If prompted, check the address and
 Moving to other sites
 • When a page leads to another HTTPS site, the Windows app asks first. Your approval lasts until you close that viewer.
 • When a site switches from HTTP to HTTPS on the same host with standard ports, CompatTab follows it. It does not force HTTPS or return from HTTPS to HTTP.
-• These two features need version 1.1.5 of both the extension and the Windows app. With an older version on either side, you can only move within the site you opened.
+• These two features need version 1.1.5 or later of both the extension and the Windows app. With an older version on either side, you can only move within the site you opened.
 • Some redirects stop without asking. The server may already have received the request.
 • Pop-ups are blocked until you allow them for the session. Up to four can be open at once.
 
