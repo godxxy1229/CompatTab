@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · [日本語](ja.md) · [简体中文](zh_CN.md) · **繁體中文**
 
-> **Windows 1.1.6 與擴充功能 1.1.6** · 擴充功能尚未在 Chrome 線上應用程式商店公開上架。計劃以不公開列出的方式提供，僅能透過直接連結開啟，並且需要通過商店審查。在取得商店連結之前，請使用 [1.1.6 原始碼壓縮檔](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip)和[已簽署的 Windows 安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe)。如要自行組建，請參閱 [BUILD.md](../../BUILD.md#local-build)。
+> **Windows 1.2.0 與擴充功能 1.2.0** · 擴充功能尚未在 Chrome 線上應用程式商店公開上架。計劃以不公開列出的方式提供，僅能透過直接連結開啟，並且需要通過商店審查。在取得商店連結之前，請使用 [1.2.0 原始碼壓縮檔](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip)和[已簽署的 Windows 安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe)。如要自行組建，請參閱 [BUILD.md](../../BUILD.md#local-build)。
 
 CompatTab 使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 Internet Explorer 引擎或 ActiveX 的網站。軟體免費，不需要註冊帳號。本軟體為非官方工具，與 Microsoft 和 Google 沒有關聯。
 
@@ -15,9 +15,9 @@ CompatTab 使用貼合 Chrome 分頁位置的 Windows 檢視器，開啟需要 I
 
 ## 安裝
 
-1. 如果有商店連結，請從該連結新增 **CompatTab**。否則，請解壓縮 [1.1.6 原始碼壓縮檔](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip)，在 `chrome://extensions` 開啟開發人員模式，並載入其中的 `extension` 資料夾。請保留該資料夾。如要一直顯示按鈕，請在 Chrome 的擴充功能選單中將其固定。
+1. 如果有商店連結，請從該連結新增 **CompatTab**。否則，請解壓縮 [1.2.0 原始碼壓縮檔](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip)，在 `chrome://extensions` 開啟開發人員模式，並載入其中的 `extension` 資料夾。請保留該資料夾。如要一直顯示按鈕，請在 Chrome 的擴充功能選單中將其固定。
 2. 開啟需要使用的網站，按一下 CompatTab 按鈕。原本的分頁會保留。
-3. CompatTab 會檢查 Windows 配套應用程式，此時不會傳送網址。出現安裝畫面後，按一下**下載 Windows 安裝程式**，儲存 `CompatTab-Setup.exe`。如果您自行載入了資料夾，則不會顯示此按鈕，請下載[已簽署的 Windows 安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe)。
+3. CompatTab 會檢查 Windows 配套應用程式，此時不會傳送網址。出現安裝畫面後，按一下**下載 Windows 安裝程式**，儲存 `CompatTab-Setup.exe`。如果您自行載入了資料夾，則不會顯示此按鈕，請下載[已簽署的 Windows 安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe)。
 4. 在檔案上按一下滑鼠右鍵，開啟**內容 > 數位簽章**。在清單中選取簽章並檢視詳細資料，確認簽章有效。如果沒有簽章或簽章無效，請勿執行。
 5. 執行安裝程式。除非網站需要較舊的文件模式，否則請保持勾選 IE11 選項。
 6. 返回 CompatTab 分頁後，會自動重新檢查連線。如果畫面沒有變化，請按一下**檢查連線**。
@@ -43,6 +43,9 @@ CompatTab 不會轉移 Chrome 的 Cookie、密碼、已填寫的表單或 POST �
 
 ## 使用檢視器
 
+- 預設模式沿用安裝設定。兩端皆為 1.2.0 時，可在開啟前或分頁頂端選擇模式。單獨啟動時可在輸入網址時選擇。網站可指定其他模式，狀態列會顯示實際模式。
+- 切換模式會從原始網址開始新工作階段。請先儲存，輸入內容和快顯視窗權限不會保留。
+- 僅在偵測到 Java 小程式標記時檢查外掛程式。若出現提示，請向網站管理員詢問已簽署的小程式和 32 位元 Java 8 瀏覽器外掛程式。請勿變更安全性設定。本軟體未隨附 Java。
 - 使用**上一頁**和**下一頁**切換頁面。**重新開啟原始網址**會回到最初開啟的網址。
 - 工具列會顯示主頁面的通訊協定、主機和連接埠，以及偵測到的 IE 文件模式。
 - 預設狀態為**已封鎖彈出式視窗**。按一下即可切換為**已允許彈出式視窗**，再重新執行頁面上的操作。最多可同時開啟 4 個彈出式視窗，工作階段結束後即失效。
@@ -90,7 +93,7 @@ Chrome 會自動更新從商店安裝的擴充功能。如果您自行載入了 
 | ActiveX 無法執行 | 安裝網站官方提供的 32 位元控制項，並檢查組織的 Windows 原則。不支援只有 64 位元版本的控制項。請勿降低 Windows 安全性設定。 |
 | 登入時頁面移動遭到封鎖 | 請確認擴充功能和 Windows 應用程式都是 1.1.5 以上版本，然後嘗試直接開啟最終的 HTTPS 網址。跨多個網站的登入仍可能無法使用。請參閱[前往其他網站](#前往其他網站)。 |
 | 彈出式視窗無法開啟 | 切換為**已允許彈出式視窗**後再試一次。如果已開啟 4 個彈出式視窗，請先關閉一個。來自其他 HTTPS 網站的彈出式視窗還需要擴充功能和 Windows 應用程式都是 1.1.5 以上版本，並需要您允許該網站。 |
-| 舊頁面在 IE11 模式下顯示異常 | 關閉 CompatTab，再次執行安裝程式並取消勾選 IE11 選項。 |
+| 舊頁面在 IE11 模式下顯示異常 | 請選擇網站建議的模式。 |
 
 ## 限制與安全
 

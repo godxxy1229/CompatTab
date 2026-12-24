@@ -226,5 +226,41 @@
   },
   "privateInfo": {
     "message": "After you open your first site, the CompatTab button opens private IPv4 addresses (10.x.x.x, 172.16–31.x.x, 192.168.x.x) right away. It asks before opening any other site."
+  },
+  "modeLabel": {
+    "message": "IE mode"
+  },
+  "modeDefault": {
+    "message": "Default mode"
+  },
+  "modeHint": {
+    "message": "Default mode uses the setting on this PC. Choose another mode only if the site needs it."
+  },
+  "modeConfirm": {
+    "message": "Reopen the original address in this mode? Unsaved input will be lost, and you may need to sign in again."
+  },
+  "modeReopen": {
+    "message": "Reopen"
+  },
+  "modeFailed": {
+    "message": "The selected mode could not start. Your session was not changed."
+  },
+  "modeFailedOpen": {
+    "message": "The selected mode could not start. The address was not sent. Default mode is selected again."
+  },
+  "dismiss": {
+    "message": "Close"
+  },
+  "javaMissing": {
+    "message": "Java plug-in not found"
+  },
+  "javaUnknown": {
+    "message": "Java plug-in could not be checked"
+  },
+  "javaMissingInfo": {
+    "message": "Java applets need the 32-bit Java 8 browser plug-in, which was not found on this PC. Sites without Java applets are not affected."
+  },
+  "javaUnknownInfo": {
+    "message": "CompatTab could not check for the 32-bit Java 8 browser plug-in. Only sites with Java applets need it."
   }
 }

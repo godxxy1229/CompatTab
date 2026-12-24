@@ -1,20 +1,20 @@
 # Review and test instructions
 
-For Chrome Web Store reviewers and release testers of extension 1.1.6 and Windows app 1.1.6. Use the reviewer text only after the signed installer is public and its SHA-256 has been filled in.
+For Chrome Web Store reviewers and release testers of extension 1.2.0 and Windows app 1.2.0.
 
 ## Text for reviewers
 
 ```text
-CompatTab 1.1.6 requires a Windows PC and its free companion app. No account, payment or special hardware is needed.
+CompatTab 1.2.0 requires a Windows PC and its free companion app. No account, payment or special hardware is needed.
 
 Installer (digitally signed, with a timestamp)
-https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe
+https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe
 
 Installer SHA-256
-00b3c508a0bd0346ee40b9d5bd934ec2f5c3ffbce12d35a1117118a8b2b5805d
+c677dd2c7248c9d457e6551c83a840f5c0ad5f2fb84494557755bfc612080278
 
 Test page
-Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip and run node tests/demo.cjs in the extracted folder with Node.js 20 or newer. The page is available only on this PC. Press Ctrl+C to stop it.
+Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip and run node tests/demo.cjs in the extracted folder with Node.js 20 or newer. The page is available only on this PC. Press Ctrl+C to stop it.
 
 1. Install the extension and open the address shown by the script in Chrome.
 2. Click the CompatTab toolbar button. A new tab checks for the Windows app and shows the setup screen. No URL has been sent to the Windows app.
@@ -27,7 +27,8 @@ Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip and
 9. Click "Open a pop-up". Pop-ups are blocked by default. Change "Pop-ups blocked" to "Pop-ups allowed" and click the link again. The pop-up opens. Up to four can be open at once. Close the pop-up before the next step.
 10. Click "External link". The Windows app shows the destination site and asks whether to continue. Choose "Cancel" and the test page stays open. Click the link again and choose "Allow this site", which becomes available after one second. The external HTTPS site opens and the toolbar shows its protocol, host and port. This step needs version 1.1.5 or later of both the extension and the Windows app.
 11. CompatTab does not return from HTTPS to HTTP. To use the test page again, click "End session", return to the original tab and open the page with CompatTab again. The earlier approval has ended.
-12. Click "Separate window", then close the CompatTab tab. The viewer closes too.
+12. Choose IE 8 in the toolbar, confirm reopening and check that the test page shows IE 8. Return to Default.
+13. Click "Separate window", then close the CompatTab tab. The viewer closes too.
 ```
 
 ### Short version
@@ -35,7 +36,7 @@ Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip and
 For a dashboard field that cannot hold the full text. It stays under 500 characters.
 
 ```text
-Windows only, no account needed. Click the CompatTab button on any website, install the signed companion app from the setup screen, return to the tab and click "Open with CompatTab". Links to another HTTPS site ask for approval in Windows. Pop-ups are off until allowed. F11 toggles full screen in the viewer. Full steps, installer hash and a local test page are at https://github.com/godxxy1229/CompatTab/blob/v1.1.6/docs/store/review-instructions.md
+Windows only. No account or Java installation needed. Click CompatTab on a website, install the signed companion app from the setup screen, return to the tab and click "Open with CompatTab". Choose IE 8 in the toolbar and confirm to reopen the original address. Pop-ups require approval. Full steps, installer hash and a local test page are at https://github.com/godxxy1229/CompatTab/blob/v1.2.0/docs/store/review-instructions.md
 ```
 
 ## Release tests
@@ -64,7 +65,7 @@ Use a clean Windows test account, a temporary Chrome profile and test pages you 
 | Frames | Load a page with a frame from another site | The app does not offer approval for the frame. Record which parts of the page work. |
 | Warnings and prompts | Test an invalid certificate and a server sign-in prompt | CompatTab does not bypass or answer them. Record the result. |
 | Site shown | Inspect messages from the app after a move to a URL with a path and query, and after a pop-up opens | The extension receives only the scheme, host and port of the main page. |
-| Mixed versions | Pair a 1.1.6 part with 1.1.5, then with 1.1.4, in both directions | Pages open without an update message. With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
+| Mixed versions | Pair a 1.2.0 part with 1.1.5, then with 1.1.4, in both directions | Pages open without an update message. With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
 | Required update | Use an app below the minimum version, 1.1.0 | Installed and required versions are shown. No address is sent. |
 | Connection failures | Test a missing registration, Chrome policy block and an app that does not respond | Each state offers suitable recovery steps. |
 | Existing Local IE | Install CompatTab beside Local IE, then remove each one separately | The remaining product and its settings still work. |

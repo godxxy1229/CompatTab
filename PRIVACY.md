@@ -2,7 +2,7 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-Effective 2026-12-24 for version 1.1.6 of the extension and the Windows app. This notice also covers extension versions 1.1.2 through 1.1.5 and Windows app versions 1.1.0, 1.1.3, 1.1.4 and 1.1.5. Current site and site approval handling applies only when both parts are 1.1.5 or later. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
+Effective 2026-12-24 for version 1.2.0 of the extension and the Windows app. This notice also covers extension versions 1.1.2 through 1.1.6 and Windows app versions 1.1.0 and 1.1.3 through 1.1.6. Current site and site approval handling applies only when both parts are 1.1.5 or later. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
 
 ## 한국어
 
@@ -10,8 +10,9 @@ CompatTab은 사용자가 고른 웹사이트를 열기 위해 그 주소를 같
 
 ### 처리하는 정보
 
-- **웹사이트 주소.** 사용자가 CompatTab 버튼을 누르거나 주소를 직접 입력할 때 사용합니다. 경로, 쿼리, 프래그먼트까지 포함한 전체 주소이므로 주소 안에 개인정보나 인증 코드가 있으면 함께 전달됩니다. 확장은 주소를 Windows 프로그램에 전달하거나 요청을 취소할 때까지만 메모리에 두고, Windows 뷰어는 세션이 끝날 때까지 메모리에서 사용합니다. CompatTab은 주소를 파일이나 확장 저장소에 기록하지 않습니다. 세션 중에는 도구 모음에 사이트 출처가, 탭 제목에 호스트 이름이 표시됩니다.
+- **웹사이트 주소.** 사용자가 CompatTab 버튼을 누르거나 주소를 직접 입력할 때 사용합니다. 경로, 쿼리, 프래그먼트까지 포함한 전체 주소이므로 주소 안에 개인정보나 인증 코드가 있으면 함께 전달됩니다. Windows 뷰어는 세션이 끝날 때까지 메모리에서 사용합니다. CompatTab은 주소를 파일이나 확장 저장소에 기록하지 않습니다. 세션 중에는 도구 모음에 사이트 출처가, 탭 제목에 호스트 이름이 표시됩니다. 확장은 1.2.0의 모드 변경에 대비해 처음 주소를 세션 종료 또는 요청 취소까지 메모리에서만 보관합니다. 모드 변경을 확인하면 이 주소를 새 뷰어에 전달합니다.
 - **뷰어 제어 정보.** 화면 크기와 위치, 탭 표시 여부, 이동, 팝업, 창 분리 요청을 Windows 프로그램에 전달합니다. 프로그램은 버전, 문서 모드, 화면 상태를 확장에 알려 줍니다.
+- **Java (1.2.0)** Windows 뷰어는 열린 문서에서 Java 애플릿 관련 태그와 속성을 확인합니다. 감지 시 이 PC의 32비트 플러그인 등록과 파일 유무를 확인해 상태만 확장에 전달합니다.
 - **현재 사이트.** 확장과 Windows 프로그램이 모두 1.1.5 이상이면 프로그램이 뷰어 본 화면의 프로토콜, 호스트, 포트를 확장에 알려 현재 사이트를 표시합니다. 이동한 페이지의 전체 주소, 경로, 쿼리와 팝업 주소는 보내지 않습니다. 확장은 이 정보를 세션이 끝날 때까지 메모리에만 둡니다.
 - **사이트 허용.** 둘 다 1.1.5 이상이면 링크나 스크립트가 다른 HTTPS 사이트를 열기 전에 Windows 프로그램이 묻습니다. 허용 기록은 해당 뷰어의 메모리에만 있고 파일로 저장하지 않습니다.
 - **첫 확인 여부.** **CompatTab으로 열기**를 누르면 확장의 로컬 저장소(localStorage)에 `confirmed.v1`이라는 이름으로 값 `1`만 저장합니다. 이후 사설 IPv4 주소를 바로 여는 데 사용합니다. 웹사이트 주소, 시각, 사용자 식별 정보는 들어 있지 않고 외부로 전송하지 않습니다. Chrome에서 확장을 삭제하면 함께 지워집니다.
@@ -33,6 +34,7 @@ CompatTab은 사용자가 고른 웹사이트를 열기 위해 그 주소를 같
 
 - `%LOCALAPPDATA%\Programs\CompatTab`의 프로그램 파일과 연결 등록 파일
 - 현재 사용자 레지스트리 `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.compattab.viewer`
+- 호환 모드별 연결 등록과 IE 설정 (1.2.0) — `org.compattab.viewer.ie7` … `org.compattab.viewer.ie11`, `FEATURE_BROWSER_EMULATION` / `CompatTabIE7.exe` … `CompatTabIE11.exe`
 - Windows 설정의 앱 목록에 표시하기 위한 현재 사용자 키 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab`
 - IE11 옵션을 선택한 경우 현재 사용자 `FEATURE_BROWSER_EMULATION` 키의 `CompatTab.exe` 값
 
@@ -52,8 +54,9 @@ CompatTab passes the address of a website you choose to its Windows app on the s
 
 ### Information CompatTab handles
 
-- **Website address.** Used when you click the CompatTab button or type an address. This is the full address, including its path, query and fragment, so any personal information or sign-in code inside it is passed along too. The extension keeps it in memory only until it is passed to the Windows app or you cancel the request. The Windows viewer uses it in memory until the session ends. CompatTab does not write it to a file or extension storage. During a session, the toolbar shows the site's origin and the tab title shows its host name.
+- **Website address.** Used when you click the CompatTab button or type an address. This is the full address, including its path, query and fragment, so any personal information or sign-in code inside it is passed along too. The Windows viewer uses it in memory until the session ends. CompatTab does not write it to a file or extension storage. During a session, the toolbar shows the site's origin and the tab title shows its host name. In 1.2.0 the extension keeps the starting address in memory until cancellation or session end so it can send it to a new viewer when you confirm a mode change.
 - **Viewer controls.** The extension sends the Windows app the viewer size and position, tab visibility, and navigation, pop-up and window requests. The app returns its version, the document mode and display status.
+- **Java (1.2.0)** The Windows viewer checks applet-related tags and attributes in its document. When detected, it checks the 32-bit Java plug-in registration and file locally. Only a status is returned to the extension.
 - **Current site.** When the extension and the Windows app are both 1.1.5 or later, the app tells the extension the protocol, host and port of the main page so the tab can show the current site. It does not send the full address, path or query of pages you move to, or any pop-up address. The extension keeps this in memory only until the session ends.
 - **Site approval.** When both are 1.1.5 or later, the Windows app asks before a link or script opens another HTTPS site. Your approval stays in that viewer's memory and is not saved to a file.
 - **First confirmation.** When you click **Open with CompatTab**, the extension saves only the value `1` under the name `confirmed.v1` in its local storage (localStorage). It is used to open private IPv4 addresses directly from then on. It contains no website address, time or user identifier, and it is not sent anywhere. Removing the extension from Chrome deletes it.
@@ -75,6 +78,7 @@ A site you move to also receives anything the previous page sends in the address
 
 - Program files and the connection manifest in `%LOCALAPPDATA%\Programs\CompatTab`
 - The current-user registry key `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.compattab.viewer`
+- Additional host registrations and IE settings by mode (1.2.0) — `org.compattab.viewer.ie7` … `org.compattab.viewer.ie11`, `FEATURE_BROWSER_EMULATION` / `CompatTabIE7.exe` … `CompatTabIE11.exe`
 - The current-user key `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab`, which lists the app in Windows Settings
 - If you select the IE11 option, a `CompatTab.exe` value under the current-user `FEATURE_BROWSER_EMULATION` key
 
@@ -94,8 +98,9 @@ CompatTab は、ユーザーが選んだウェブサイトを開くため、そ�
 
 ### 取り扱う情報
 
-- **ウェブサイトのアドレス。** CompatTab ボタンをクリックしたとき、またはアドレスを入力したときに使用します。パス、クエリ、フラグメントを含む完全なアドレスのため、その中に個人情報や認証コードがあれば一緒に渡されます。拡張機能は、アドレスを Windows アプリに渡すか、要求が取り消されるまでの間だけメモリに保持します。Windows ビューアはセッションが終わるまでメモリ内で使用します。CompatTab がファイルや拡張機能のストレージに記録することはありません。セッション中は、ツールバーにサイトのオリジン、タブのタイトルにホスト名が表示されます。
+- **ウェブサイトのアドレス。** CompatTab ボタンをクリックしたとき、またはアドレスを入力したときに使用します。パス、クエリ、フラグメントを含む完全なアドレスのため、その中に個人情報や認証コードがあれば一緒に渡されます。Windows ビューアはセッションが終わるまでメモリ内で使用します。CompatTab がファイルや拡張機能のストレージに記録することはありません。セッション中は、ツールバーにサイトのオリジン、タブのタイトルにホスト名が表示されます。 1.2.0 の拡張機能は最初のアドレスをキャンセルまたはセッション終了までメモリにのみ保持し、モード変更の確認後に新しいビューアに渡します。
 - **ビューアの制御情報。** 表示サイズと位置、タブの表示状態、移動、ポップアップ、ウィンドウ分離の要求を Windows アプリに渡します。アプリはバージョン、ドキュメントモード、表示状態を拡張機能に返します。
+- **Java (1.2.0)** Windows ビューアが文書のアプレット関連タグと属性を確認します。検出時にこの PC の 32 ビット版 Java プラグインの登録とファイルの有無を調べ、状態だけを拡張機能に返します。
 - **現在のサイト。** 拡張機能と Windows アプリの両方が 1.1.5 以降の場合、アプリは現在のサイトを表示するため、メインページのプロトコル、ホスト、ポートを拡張機能に伝えます。移動先の完全なアドレス、パス、クエリ、ポップアップのアドレスは送りません。拡張機能はこの情報をセッションが終わるまでメモリにのみ保持します。
 - **サイトの許可。** 両方が 1.1.5 以降の場合、リンクやスクリプトが別の HTTPS サイトを開く前に、Windows アプリが確認します。許可の記録はそのビューアのメモリにのみ保持され、ファイルには保存されません。
 - **初回の確認。** **CompatTab で開く**をクリックすると、拡張機能のローカルストレージ（localStorage）に `confirmed.v1` という名前で値 `1` だけを保存します。以後、プライベート IPv4 アドレスを直接開くために使用します。ウェブサイトのアドレス、日時、ユーザーを識別する情報は含まれず、外部に送信することもありません。Chrome から拡張機能を削除すると消去されます。
@@ -117,6 +122,7 @@ Windows アプリのインストール状況とバージョンを確認すると
 
 - `%LOCALAPPDATA%\Programs\CompatTab` 内のプログラムファイルと接続用の登録ファイル
 - 現在のユーザーのレジストリキー `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.compattab.viewer`
+- モード別のホスト登録と IE 設定 (1.2.0) — `org.compattab.viewer.ie7` … `org.compattab.viewer.ie11`, `FEATURE_BROWSER_EMULATION` / `CompatTabIE7.exe` … `CompatTabIE11.exe`
 - Windows の設定のアプリ一覧に表示するための現在のユーザーのキー `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab`
 - IE11 オプションを選択した場合、現在のユーザーの `FEATURE_BROWSER_EMULATION` キーにある `CompatTab.exe` の値
 
@@ -136,8 +142,9 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 
 ### 处理的信息
 
-- **网址。** 在您点击 CompatTab 按钮或手动输入地址时使用。传送的是包含路径、查询参数和片段的完整网址，因此其中如有个人信息或登录验证码，也会一并传送。扩展程序仅在将网址传给 Windows 应用或您取消请求之前将其保存在内存中，Windows 查看器则在会话结束前于内存中使用。CompatTab 不会将网址写入文件或扩展程序存储空间。会话期间，工具栏会显示网站的源，标签页标题会显示主机名。
+- **网址。** 在您点击 CompatTab 按钮或手动输入地址时使用。传送的是包含路径、查询参数和片段的完整网址，因此其中如有个人信息或登录验证码，也会一并传送。Windows 查看器则在会话结束前于内存中使用。CompatTab 不会将网址写入文件或扩展程序存储空间。会话期间，工具栏会显示网站的源，标签页标题会显示主机名。 1.2.0 扩展程序仅在内存中保留原始网址，直到取消或会话结束。确认切换模式后会将该网址传给新查看器。
 - **查看器控制信息。** 扩展程序会向 Windows 应用传送查看器的大小和位置、标签页是否可见，以及导航、弹出窗口和窗口分离请求。应用会返回版本、文档模式和显示状态。
+- **Java (1.2.0)** Windows 查看器检查文档中与 Java 小程序相关的标记和属性。检测到小程序时，在本机检查 32 位插件注册信息和文件，仅向扩展程序返回状态。
 - **当前网站。** 扩展程序和 Windows 应用均为 1.1.5 或更高版本时，应用会将主页面的协议、主机和端口告知扩展程序，用于显示当前网站。不会发送所前往页面的完整网址、路径、查询参数或弹出窗口的网址。扩展程序仅在会话结束前将此信息保存在内存中。
 - **网站授权。** 两者均为 1.1.5 或更高版本时，链接或脚本打开其他 HTTPS 网站之前，Windows 应用会询问您。授权记录只保存在该查看器的内存中，不会写入文件。
 - **首次确认。** 点击**使用 CompatTab 打开**时，扩展程序只会在其本地存储（localStorage）中以 `confirmed.v1` 为名保存数值 `1`，用于以后直接打开私有 IPv4 地址。其中不包含网址、时间或用户标识信息，也不会发送到任何地方。从 Chrome 中移除扩展程序时会一并删除。
@@ -159,6 +166,7 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 
 - `%LOCALAPPDATA%\Programs\CompatTab` 中的程序文件和连接注册文件
 - 当前用户注册表项 `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.compattab.viewer`
+- 各模式的主机注册项和 IE 设置 (1.2.0) — `org.compattab.viewer.ie7` … `org.compattab.viewer.ie11`, `FEATURE_BROWSER_EMULATION` / `CompatTabIE7.exe` … `CompatTabIE11.exe`
 - 用于在 Windows 设置的应用列表中显示的当前用户注册表项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab`
 - 如果选中 IE11 选项，还包括当前用户 `FEATURE_BROWSER_EMULATION` 项下的 `CompatTab.exe` 值
 
@@ -178,8 +186,9 @@ CompatTab 不会通过远程服务器检查新版本。从 Chrome 应用商店�
 
 ### 處理的資訊
 
-- **網址。** 在您按一下 CompatTab 按鈕或自行輸入網址時使用。傳送的是包含路徑、查詢參數和片段的完整網址，因此其中如有個人資訊或登入驗證碼，也會一併傳送。擴充功能只會在將網址傳給 Windows 應用程式或您取消要求之前，將其保留在記憶體中。Windows 檢視器則會在工作階段結束前於記憶體中使用。CompatTab 不會將網址寫入檔案或擴充功能儲存空間。工作階段期間，工具列會顯示網站來源，分頁標題會顯示主機名稱。
+- **網址。** 在您按一下 CompatTab 按鈕或自行輸入網址時使用。傳送的是包含路徑、查詢參數和片段的完整網址，因此其中如有個人資訊或登入驗證碼，也會一併傳送。Windows 檢視器則會在工作階段結束前於記憶體中使用。CompatTab 不會將網址寫入檔案或擴充功能儲存空間。工作階段期間，工具列會顯示網站來源，分頁標題會顯示主機名稱。 1.2.0 擴充功能只在記憶體保留原始網址，直到取消或工作階段結束。確認切換模式後會將該網址交給新檢視器。
 - **檢視器控制資訊。** 擴充功能會向 Windows 應用程式傳送檢視器的大小和位置、分頁是否可見，以及瀏覽、彈出式視窗和視窗分離要求。應用程式會傳回版本、文件模式和顯示狀態。
+- **Java (1.2.0)** Windows 檢視器會檢查文件中與 Java 小程式有關的標記和屬性。偵測到時會在本機檢查 32 位元外掛程式的登錄和檔案，只向擴充功能傳回狀態。
 - **目前網站。** 擴充功能和 Windows 應用程式都是 1.1.5 以上版本時，應用程式會將主頁面的通訊協定、主機和連接埠告知擴充功能，用於顯示目前網站。不會傳送所前往頁面的完整網址、路徑、查詢參數或彈出式視窗的網址。擴充功能只會在工作階段結束前將此資訊保留在記憶體中。
 - **網站授權。** 兩者都是 1.1.5 以上版本時，連結或指令碼開啟其他 HTTPS 網站之前，Windows 應用程式會詢問您。授權紀錄只保留在該檢視器的記憶體中，不會寫入檔案。
 - **首次確認。** 按一下**使用 CompatTab 開啟**時，擴充功能只會在其本機儲存空間（localStorage）中以 `confirmed.v1` 為名儲存數值 `1`，用於之後直接開啟私人 IPv4 位址。其中不包含網址、時間或使用者識別資訊，也不會傳送到任何地方。從 Chrome 移除擴充功能時會一併刪除。
@@ -201,6 +210,7 @@ CompatTab 不会通过远程服务器检查新版本。从 Chrome 应用商店�
 
 - `%LOCALAPPDATA%\Programs\CompatTab` 中的程式檔案和連線登錄檔案
 - 目前使用者的登錄機碼 `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.compattab.viewer`
+- 各模式的主機登錄與 IE 設定 (1.2.0) — `org.compattab.viewer.ie7` … `org.compattab.viewer.ie11`, `FEATURE_BROWSER_EMULATION` / `CompatTabIE7.exe` … `CompatTabIE11.exe`
 - 用於在 Windows 設定的應用程式清單中顯示的目前使用者登錄機碼 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab`
 - 如果勾選 IE11 選項，還包括目前使用者 `FEATURE_BROWSER_EMULATION` 機碼下的 `CompatTab.exe` 值
 

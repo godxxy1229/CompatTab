@@ -32,13 +32,19 @@ const HELLO={message:{type:"hello",version:CONFIG.minimum,protocol:CONFIG.protoc
 const hello=(version,protocol=CONFIG.protocol)=>({message:{type:"hello",version,protocol}});
 // From 1.1.5 the companion asks before it opens another HTTPS site and reports the current one.
 const APPROVALS={message:{...hello("1.1.5").message,navigation:1}};
+// From 1.2.0 the companion lists the IE modes that have their own registration. Each one is a separate host.
+const profile=(number,extra={})=>({message:{...hello("1.2.0").message,navigation:1,profile:number,modes:[7,8,9,10,11],...extra}});
+const modeHost=number=>CONFIG.host+(number?".ie"+number:"");
+const MODES={reply:profile(0),replies:Object.fromEntries([7,8,9,10,11].map(number=>[modeHost(number),profile(number)]))};
 const MISSING={error:"Specified native messaging host not found."};
 const SIZES=[[1280,800],[901,640],[800,700],[671,700],[480,800],[360,740],[320,600]];
+// The widths on both sides of each breakpoint for the mode controls.
+const TOOL_SIZES=[[1600,900],[1481,900],[1480,900],[1279,800],[1081,700],[1080,700],[960,700],[900,700],[601,700],[600,700],...SIZES];
 const PARTS=["requested","versions","installation","verified","preview","addressForm","manual","error",
-  "open","download","retry","cancel","upgrade","session","actions","buttons"];
+  "open","download","retry","cancel","upgrade","session","actions","buttons","modes","modeError","tools","panel"];
 const SCREENS={
   manual:{heading:"heading",body:"intro",status:"readyLabel",show:["addressForm","manual","open"]},
-  confirm:{heading:"confirmTitle",body:"originHint",status:"readyLabel",show:["addressForm","open"]},
+  confirm:{heading:"confirmTitle",body:"originHint",approved:"originHintApproved",status:"readyLabel",show:["addressForm","open"]},
   checking:{heading:"checking",body:"checkingInfo",status:"checking",show:[]},
   setup:{heading:"setupTitle",body:"setupInfo",status:"waiting",warn:true,retry:"retry",
     show:["installation","verified","download","retry","upgrade"]},
@@ -87,19 +93,19 @@ function stub(options) {
     const listeners=[];
     return {addListener:listener=>listeners.push(listener),emit:(...values)=>listeners.forEach(listener=>listener(...values))};
   };
-  const test=window.fake={reply:options.reply,delay:0,sent:[],hosts:[],takes:0,port:null};
+  const test=window.fake={reply:options.reply,replies:options.replies||{},delay:0,sent:[],hosts:[],ports:[],takes:0,port:null};
+  const replyFor=host=>Object.hasOwn(test.replies,host)?test.replies[host]:test.reply;
   let lastError;
   const tabs={onActivated:event(),onAttached:event(),getCurrent:async()=>({id:7,windowId:3,active:true})};
   test.tabs=tabs;
-  test.drop=error=>{
-    const port=test.port;
+  test.drop=(error,port=test.port)=>{
     if (!port.open) return;
     port.open=false;
     lastError=error?{message:error}:undefined;
     port.onDisconnect.emit(port);
     lastError=undefined;
   };
-  test.emit=message=>{ if (test.port.open) test.port.onMessage.emit(message); };
+  test.emit=(message,port=test.port)=>{ if (port.open) port.onMessage.emit(message); };
   if (options.accepted) localStorage.setItem("confirmed.v1","1");
   // An ordinary page has a fixed chrome property that can be assigned but not redefined.
   window.chrome={
@@ -113,19 +119,23 @@ function stub(options) {
         return ++test.takes===1 ? options.address||null : null;
       },
       connectNative:host=>{
-        const port={open:true,onMessage:event(),onDisconnect:event(),disconnect() {this.open=false;},postMessage(message) {
+        if (replyFor(host)?.throws) throw new Error(replyFor(host).throws);
+        const port={host,sent:[],open:true,onMessage:event(),onDisconnect:event(),disconnect() {this.open=false;},postMessage(message) {
           if (!this.open) throw new Error("Attempting to use a disconnected port object");
-          test.sent.push(JSON.parse(JSON.stringify(message)));
-          if (message.type==="hello" && test.reply?.message) {
-            const answer=test.reply.message;
+          const copy=JSON.parse(JSON.stringify(message));
+          test.sent.push(copy);
+          this.sent.push(copy);
+          if (message.type==="hello" && replyFor(host)?.message) {
+            const answer=replyFor(host).message;
             setTimeout(()=>{ if (port.open) port.onMessage.emit(answer); },test.delay);
           }
         }};
         test.hosts.push(host);
+        test.ports.push(port);
         test.port=port;
-        if (test.reply?.error) {
-          const error=test.reply.error;
-          setTimeout(()=>{ if (test.port===port) test.drop(error); },test.delay);
+        if (replyFor(host)?.error) {
+          const error=replyFor(host).error;
+          setTimeout(()=>test.drop(error,port),test.delay);
         }
         return port;
       }
@@ -145,7 +155,7 @@ async function visit(options,run) {
     page.on("pageerror",error=>errors.push(error.message));
     page.on("console",message=>{ if (message.type()==="error") errors.push(message.text()); });
     if (clock) await page.clock.install();
-    await page.addInitScript(stub,{reply:options.reply,address:options.address,accepted:options.accepted,os:options.os,
+    await page.addInitScript(stub,{reply:options.reply,replies:options.replies,address:options.address,accepted:options.accepted,os:options.os,
       uiLocale:options.uiLocale||(locale==="en"?"en_US":locale),messages:text[locale],fallback:text.en});
     await page.goto(base+"/viewer.html"+(options.address?"#one-use-ticket":""));
     await run(page,text[locale]);
@@ -165,15 +175,16 @@ const view=page=>page.evaluate(parts=>{
     status:find("status").textContent,warn:find("status").classList.contains("warn"),retry:find("retry").textContent,
     site:find("site").textContent,shown:parts.filter(id=>!find(id).closest("[hidden]")).sort()};
 },PARTS);
-async function at(page,strings,name,site="") {
+async function at(page,strings,name,site="",extra=[]) {
   const screen=SCREENS[name];
-  await until(async()=>{ const now=await view(page); return now.launcher && now.heading===strings[screen.heading] && now.body===strings[screen.body]; },
+  await until(async()=>{ const now=await view(page); return now.launcher && now.heading===strings[screen.heading] &&
+    [strings[screen.body],strings[screen.approved]].includes(now.body); },
     "the "+name+" screen");
   const now=await view(page);
   assert.equal(now.status,strings[screen.status],name+" status");
   assert.equal(now.warn,!!screen.warn,name+" warning colour");
   assert.equal(now.site,site,name+" requested site");
-  assert.deepEqual(now.shown,[...screen.show,...(site?["requested","cancel"]:[])].sort(),name+" visible parts");
+  assert.deepEqual(now.shown,[...screen.show,...(site?["requested","cancel"]:[]),...extra].sort(),name+" visible parts");
   if (screen.retry) assert.equal(now.retry,strings[screen.retry],name+" retry label");
 }
 const sent=page=>page.evaluate(()=>window.fake.sent);
@@ -189,6 +200,7 @@ const OPEN_KEYS=["bar","confirmed","height","type","url","visible","width"];
 const place=page=>page.evaluate(()=>({text:document.getElementById("originText").textContent,
   tip:document.getElementById("origin").title,title:document.title}));
 const placed=origin=>({text:origin,tip:origin,title:"CompatTab · "+new URL(origin).host});
+const choices=(page,id)=>page.evaluate(name=>[...document.getElementById(name).options].map(option=>[option.value,option.textContent]),id);
 async function noAddress(page,address) {
   const found=await page.evaluate(()=>({sent:window.fake.sent,href:location.href,title:document.title,
     stored:JSON.stringify(localStorage)+JSON.stringify(sessionStorage),history:JSON.stringify(history.state),
@@ -211,22 +223,25 @@ function audit() {
   for (const el of items) {
     // The isolated text can extend beyond the clipped address in the session toolbar.
     if (el.id==="originText") continue;
+    // Screen readers still get this label while only its icon has room.
+    if (el.id==="popupLabel" && box(el).width<=1) continue;
     const own=box(el), frame=box(el.closest("section,header"));
     if (own.left<-1 || own.right>frameWidth+1) issues.push(name(el)+" is outside the window");
     if (own.left<frame.left-1 || own.right>frame.right+1 || own.top<frame.top-1 || own.bottom>frame.bottom+1) issues.push(name(el)+" leaves its container");
     if (el.id!=="origin" && el.tagName!=="INPUT" && getComputedStyle(el).display!=="inline" && el.scrollWidth>el.clientWidth+1) issues.push(name(el)+" clips its content");
   }
-  const controls=items.filter(el=>el.matches("button,a,input,summary,#status,#origin"));
+  const controls=items.filter(el=>el.matches("button,a,input,select,label,summary,#status,#origin,#panelText"));
   controls.forEach((one,index)=>controls.slice(index+1).forEach(two=>{
     const a=box(one), b=box(two);
     if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1) issues.push(name(one)+" overlaps "+name(two));
   }));
   for (const el of controls.filter(el=>el.matches("button,a"))) if (!(el.getAttribute("aria-label")||el.textContent).trim()) issues.push(name(el)+" has no accessible name");
+  for (const el of controls.filter(el=>el.matches("select"))) if (!(el.getAttribute("aria-label")||el.labels[0]?.textContent||"").trim()) issues.push(name(el)+" has no accessible name");
   return issues;
 }
-async function layouts(page,label) {
+async function layouts(page,label,sizes=SIZES) {
   const issues=[];
-  for (const [width,height] of SIZES) {
+  for (const [width,height] of sizes) {
     await page.setViewportSize({width,height});
     for (const issue of await page.evaluate(audit)) issues.push(label+" at "+width+"px, "+issue);
   }
@@ -408,6 +423,74 @@ async function perLocale(locale) {
         await page.screenshot({path:path.join(shots,locale,"fullscreen-"+width+(active?"-on":"")+".png"),animations:"disabled"});
       }
     }
+  }));
+  await check(locale+" IE mode on the consent screen",()=>visit({locale,address:SITE,...MODES},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    await check(locale+" IE mode screenshot",()=>capture(page,locale,"mode-confirm"));
+    const list=page.getByRole("combobox",{name:strings.modeLabel});
+    assert.equal(await list.getAttribute("id"),"mode","the visible label belongs to the list");
+    assert.equal(await page.evaluate(()=>document.getElementById("mode").labels[0].textContent),strings.modeLabel);
+    assert.deepEqual(await choices(page,"mode"),[["0",strings.modeDefault],...[11,10,9,8,7].map(number=>[String(number),"IE "+number])]);
+    assert.equal(await page.inputValue("#mode"),"0","Default is selected first");
+    assert.ok(!/11/.test(strings.modeDefault+strings.modeHint),"the app decides what Default means");
+    await localized(page,strings,[SITE,...[11,10,9,8,7].map(number=>"IE "+number)]);
+    assert.deepEqual(await layouts(page,"consent with IE modes",TOOL_SIZES),[]);
+    await page.evaluate(host=>{ window.fake.replies[host]={error:"Native host has exited."}; },modeHost(8));
+    await page.selectOption("#mode","8");
+    await page.click("#open");
+    await at(page,strings,"confirm",SITE,["modes","modeError"]);
+    assert.equal(await page.innerText("#modeError"),strings.modeFailedOpen);
+    assert.deepEqual(await layouts(page,"consent after a mode failed",TOOL_SIZES),[]);
+  }));
+  await check(locale+" IE mode and Java in the session header",()=>visit({locale,address:"https://"+"department-".repeat(5)+"name.intranet-portal.example/",...MODES},async(page,strings)=>{
+    await until(async()=>(await view(page)).heading===strings.confirmTitle,"consent");
+    await page.click("#open");
+    const tip=await page.evaluate(()=>{ const el=document.getElementById("sessionMode"); return [el.title,el.getAttribute("aria-label")]; });
+    assert.deepEqual(tip,[strings.modeLabel,strings.modeLabel]);
+    for (const name of NOTICES) {
+      await emit(page,{...FULLSCREEN,shown:true,page:name,java:"missing"});
+      assert.equal((await view(page)).status,"IE 11 · "+strings[name],"the header still reports the actual mode");
+      for (const [width,limit] of [[1600,48],[1280,48],[1279,48],[1081,48],[1080,84],[901,84]]) {
+        await page.setViewportSize({width,height:800});
+        assert.ok((await page.locator("header").boundingBox()).height<=limit,name+" makes the toolbar too high at "+width+"px");
+        assert.ok((await page.locator("#origin").boundingBox()).width>=150,"address lost behind controls on "+name+" at "+width+"px");
+      }
+    }
+    for (const name of ["ready","unverified"]) {
+      await emit(page,{...FULLSCREEN,shown:true,page:name,java:"unknown"});
+      assert.deepEqual(await layouts(page,"mode controls with "+name,TOOL_SIZES),[]);
+      assert.deepEqual([await page.getAttribute("#java","title"),await page.getAttribute("#java","aria-label")],[strings.javaUnknown,strings.javaUnknown]);
+    }
+    await emit(page,{...FULLSCREEN,shown:true,java:"missing"});
+    assert.deepEqual([await page.getAttribute("#java","title"),await page.innerText("#java")],[strings.javaMissing,"Java"]);
+    assert.ok(strings.javaMissing.includes("Java") && strings.javaUnknown.includes("Java"),"the accessible name includes the visible label");
+    const allowed=[await page.textContent("#originText"),"IE 11 · "+strings.ready,"Java",...[11,10,9,8,7].map(number=>"IE "+number)];
+    const panel=async(name,buttons)=>{
+      assert.equal(await page.innerText("#panelText"),strings[name]);
+      assert.deepEqual(await page.locator("#panel button:visible").allInnerTexts(),buttons.map(key=>strings[key]||key),name+" buttons");
+      await localized(page,strings,allowed);
+      assert.deepEqual(await layouts(page,name,TOOL_SIZES),[]);
+      for (const [width,height] of [[1280,800],[1024,700],[480,800]]) {
+        await page.setViewportSize({width,height});
+        await page.screenshot({path:path.join(shots,locale,name+"-"+width+".png"),animations:"disabled"});
+      }
+      await page.setViewportSize({width:1280,height:800});
+    };
+    await page.click("#sessionMode");
+    await panel("modeLabel",["modeDefault",...[11,10,9,8,7].map(number=>"IE "+number),"cancel"]);
+    await page.click("#dismiss");
+    await page.click("#java");
+    await panel("javaMissingInfo",["dismiss"]);
+    for (const part of ["Java 8","32"]) assert.ok(strings.javaMissingInfo.includes(part),part);
+    await emit(page,{...FULLSCREEN,shown:true,java:"unknown"});
+    await panel("javaUnknownInfo",["dismiss"]);
+    await page.click("#dismiss");
+    await page.selectOption("#sessionMode","8");
+    await panel("modeConfirm",["modeReopen","cancel"]);
+    await page.evaluate(host=>{ window.fake.replies[host]={error:"Native host has exited."}; },modeHost(8));
+    await page.click("#reopen");
+    await until(async()=>await page.innerText("#panelText")===strings.modeFailed,"the failure note");
+    await panel("modeFailed",["dismiss"]);
   }));
   if (locale==="en") return;
   await check(locale+" paragraphs fill their lines",()=>visit({locale,address:SITE,reply:MISSING},async(page,strings)=>{
@@ -902,6 +985,374 @@ async function session() {
   }
 }
 
+async function modes() {
+  const EXTRA=[...OPEN_KEYS,"navigation"].sort();
+  const keys=message=>Object.keys(message).sort();
+  const ports=page=>page.evaluate(()=>window.fake.ports.map(({host,open,sent})=>({host,open,sent})));
+  const failing=(page,number,value)=>page.evaluate(([host,next])=>{ window.fake.replies[host]=next; },[modeHost(number),value]);
+  // Top-level state in the page script. Nothing else can show that an address has left its memory.
+  const memory=page=>page.evaluate(()=>[pending,opened,trial]);
+  const panel=page=>page.evaluate(()=>document.getElementById("panel").hidden?"":document.getElementById("panelText").textContent);
+  const focused=page=>page.evaluate(()=>document.activeElement.id||document.activeElement.tagName);
+  const hidden=async(page,secret)=>{
+    const found=await page.evaluate(()=>[document.documentElement.outerHTML,location.href,document.title,JSON.stringify(history.state),
+      JSON.stringify(localStorage),JSON.stringify(sessionStorage),...[...document.querySelectorAll("input,select")].map(el=>el.value)].join("\n"));
+    assert.ok(!found.includes(secret),"the page shows or stores the address");
+  };
+  const MODE_STATE={...FULLSCREEN,shown:true,java:"registered"};
+  const session=async(page,strings,origin=SITE)=>{
+    await at(page,strings,"confirm",origin,["modes"]);
+    await page.click("#open");
+    await emit(page,{...MODE_STATE,origin});
+  };
+
+  for (const [label,answer] of [["1.1.0",HELLO],["1.1.6",APPROVALS],["no profile",profile(undefined)],
+    ...[undefined,null,"11",{},[],11,[6,12,"8",8.5,null,-8]].map(list=>["modes "+JSON.stringify(list),profile(0,{modes:list})])]) {
+    await check("mode controls stay hidden for "+label,()=>visit({address:SECRET,reply:answer},async(page,strings)=>{
+      await at(page,strings,"confirm",SITE);
+      await page.click("#open");
+      await emit(page,{...STATE,origin:SITE});
+      assert.deepEqual((await view(page)).shown,["actions","buttons","session"]);
+      assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host]);
+      assert.deepEqual(await memory(page),[null,null,null],"an address without a further use is not kept");
+      const open=(await sent(page))[1];
+      assert.deepEqual([keys(open),open.url],[answer===HELLO?OPEN_KEYS:EXTRA,SECRET]);
+    }));
+  }
+  await check("only known modes from the app are offered",()=>visit({address:SITE,reply:profile(0,{modes:[8,12,"9",6,11,8,10.5]})},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    assert.deepEqual((await choices(page,"mode")).map(([value])=>value),["0","11","8"]);
+    // A changed page cannot reach a host that the app has not listed.
+    await page.evaluate(()=>{ const list=document.getElementById("mode"); list.add(new Option("IE 9","9")); list.value="9"; });
+    await page.click("#open");
+    assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host]);
+  }));
+  for (const number of [8,null,"0",-1]) await check("the first app must report the default profile, "+JSON.stringify(number),()=>visit({address:SITE,reply:profile(number)},async(page,strings)=>{
+    await at(page,strings,"mismatch",SITE);
+    await noAddress(page,SITE);
+  }));
+
+  await check("Default opens in the first connection",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    const [only,...rest]=await ports(page);
+    assert.deepEqual([only.host,only.open,rest],[CONFIG.host,true,[]]);
+    assert.deepEqual([keys(only.sent[1]),only.sent[1].url,await page.inputValue("#sessionMode")],[EXTRA,SECRET,"0"]);
+    await hidden(page,"demo-secret");
+  }));
+  for (const number of [11,10,9,8,7]) await check("IE "+number+" opens only after its own app has answered",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    await page.selectOption("#mode",String(number));
+    assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host],"choosing a mode starts nothing");
+    await page.evaluate(()=>{ window.fake.delay=300; });
+    await page.click("#open");
+    await at(page,strings,"checking",SITE);
+    await noAddress(page,SECRET);
+    await until(async()=>(await sent(page)).some(message=>message.type==="open"),"the open message");
+    const [first,second,...rest]=await ports(page);
+    assert.deepEqual([first.host,first.open,first.sent],[CONFIG.host,false,[{type:"hello",locale:"en"}]]);
+    assert.deepEqual([second.host,second.open,rest],[modeHost(number),true,[]]);
+    assert.deepEqual(second.sent.map(message=>message.type).filter(type=>type!=="layout"),["hello","open"]);
+    assert.deepEqual([keys(second.sent[1]),second.sent[1].url,second.sent[1].confirmed,second.sent[1].navigation],[EXTRA,SECRET,true,1]);
+    await emit(page,{...MODE_STATE,mode:5});
+    assert.equal(await page.inputValue("#sessionMode"),String(number));
+    assert.equal((await view(page)).status,"IE 5 · Open","the page can use another document mode");
+    await hidden(page,"demo-secret");
+    assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage)),'{"confirmed.v1":"1"}{}',"the mode is not stored");
+    await page.click("#stop");
+    await at(page,strings,"manual","",["modes"]);
+    assert.deepEqual([await page.inputValue("#mode"),(await ports(page)).at(-1).host],["0",CONFIG.host],"the next session starts from Default");
+    assert.deepEqual(await memory(page),[null,null,null]);
+  }));
+
+  // None of these may receive an address or end what is open now.
+  const refusals=[["another profile",profile(9)],["the default profile",profile(0)],["no profile",{message:{...APPROVALS.message,version:"1.2.0"}}],
+    ["a list without the mode",profile(8,{modes:[11,9]})],["no list",profile(8,{modes:undefined})],["an old version",{message:{...profile(8).message,version:"1.0.9"}}],
+    ["another protocol",{message:{...profile(8).message,protocol:2}}],["a host error",{message:{type:"error",reason:"host"}}],["a state message",{message:STATE}],
+    ["a missing registration",MISSING],["a Chrome policy",{error:"Access to the specified native messaging host is forbidden."}],
+    ["a crash",{error:"Native host has exited."}],["an exception",{throws:"Invalid native messaging host name"}]];
+  for (const [label,answer] of refusals) await check("a mode app that answers with "+label+" gets no address",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    await failing(page,8,answer);
+    await page.selectOption("#mode","8");
+    await page.click("#open");
+    await at(page,strings,"confirm",SITE,["modes","modeError"]);
+    await noAddress(page,SECRET);
+    assert.deepEqual((await ports(page)).map(port=>port.open),answer.throws?[true]:[true,false]);
+    assert.equal(await page.inputValue("#mode"),"0","Default is selected again");
+    await page.click("#open");
+    await emit(page,{...MODE_STATE,origin:SITE});
+    // The same failure during a session keeps the page that is open.
+    await page.selectOption("#sessionMode","8");
+    await page.click("#reopen");
+    await until(async()=>await panel(page)===strings.modeFailed,"the failure note");
+    const before=await ports(page);
+    assert.deepEqual([before[0].open,before[0].sent.filter(message=>message.type==="open").length],[true,1]);
+    assert.ok(before.slice(1).every(port=>!port.open && port.sent.every(message=>message.type==="hello")),"a refused app got more than hello");
+    assert.equal(await page.inputValue("#sessionMode"),"0","the list shows the mode in use");
+    await page.evaluate(message=>window.fake.emit(message,window.fake.ports[0]),{...MODE_STATE,page:"popup",origin:SITE});
+    assert.equal((await view(page)).status,"IE 11 · "+strings.popup);
+    await page.click("#reload");
+    assert.deepEqual((await ports(page))[0].sent.at(-1),{type:"reload"},"the session still takes commands");
+    await page.click("#dismiss");
+    assert.deepEqual([await panel(page),await focused(page)],["","sessionMode"]);
+    await hidden(page,"demo-secret");
+  }));
+  await check("a silent mode app is dropped after 8 seconds",()=>visit({address:SECRET,...MODES,clock:true},async(page,strings)=>{
+    await page.clock.runFor(10);
+    await failing(page,8,null);
+    await page.selectOption("#mode","8");
+    await page.click("#open");
+    await page.clock.fastForward(7900);
+    await at(page,strings,"checking",SITE);
+    await page.clock.fastForward(200);
+    await at(page,strings,"confirm",SITE,["modes","modeError"]);
+    await noAddress(page,SECRET);
+    await page.click("#open");
+    await emit(page,{...MODE_STATE,origin:SITE});
+    await page.selectOption("#sessionMode","8");
+    await page.click("#reopen");
+    await page.clock.fastForward(8100);
+    assert.equal(await panel(page),strings.modeFailed);
+    assert.deepEqual((await ports(page)).map(port=>port.open),[true,false,false]);
+  }));
+  await check("a typed address survives a mode that cannot start",()=>visit(MODES,async(page,strings)=>{
+    await at(page,strings,"manual","",["modes"]);
+    await failing(page,7,MISSING);
+    await page.fill("#url",SECRET);
+    await page.selectOption("#mode","7");
+    await page.click("#open");
+    await at(page,strings,"manual","",["modes","modeError"]);
+    assert.equal(await page.inputValue("#url"),SECRET);
+    assert.ok((await sent(page)).every(message=>message.type==="hello"));
+    await page.selectOption("#mode","9");
+    assert.equal(await page.isVisible("#modeError"),false,"a new choice clears the note");
+    await page.press("#url","Enter");
+    await until(async()=>(await sent(page)).some(message=>message.type==="open"),"the open message");
+    assert.equal((await ports(page)).at(-1).host,modeHost(9));
+    assert.equal(await page.inputValue("#url"),"");
+  }));
+  await check("Cancel while a mode starts returns to the form",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    await failing(page,8,null);
+    await page.selectOption("#mode","8");
+    await page.click("#open");
+    await at(page,strings,"checking",SITE);
+    await page.click("#cancel");
+    await at(page,strings,"manual","",["modes"]);
+    await page.evaluate(message=>window.fake.ports[1].onMessage.emit(message),profile(8).message);
+    await at(page,strings,"manual","",["modes"]);
+    assert.deepEqual([await memory(page),(await ports(page)).map(port=>port.open)],[[null,null,null],[true,false]]);
+    await noAddress(page,SECRET);
+  }));
+  await check("moving the tab while a mode starts needs fresh consent",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE,["modes"]);
+    await failing(page,8,null);
+    await page.selectOption("#mode","8");
+    await page.click("#open");
+    await page.evaluate(message=>{
+      window.fake.tabs.onAttached.emit(7,{newWindowId:5});
+      window.fake.ports[1].onMessage.emit(message);
+    },profile(8).message);
+    await at(page,strings,"confirm",SITE,["modes"]);
+    assert.equal(await page.inputValue("#mode"),"8","the choice stays with the tab");
+    assert.deepEqual((await ports(page)).map(port=>port.open),[false,false,true]);
+    await noAddress(page,SECRET);
+  }));
+
+  const PRIVATE_SECRET=PRIVATE+"?token=demo-secret#part", PRIVATE_ORIGIN=new URL(PRIVATE).origin;
+  await check("a private address that opened at once can change its mode",()=>visit({address:PRIVATE_SECRET,accepted:true,...MODES},async(page,strings)=>{
+    await until(async()=>(await sent(page)).length>=2,"the open message");
+    await emit(page,{...MODE_STATE,back:true,origin:PRIVATE_ORIGIN});
+    assert.deepEqual([(await ports(page)).length,await page.inputValue("#sessionMode")],[1,"0"]);
+    const bar=async()=>(await sent(page)).filter(message=>message.bar).at(-1).bar;
+    const compact=await bar();
+    const commands=async()=>(await sent(page)).filter(message=>message.type!=="layout").length;
+    const count=await commands();
+    // The keyboard changes a closed list directly. The question must not move the focus.
+    await page.focus("#sessionMode");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    assert.deepEqual([await page.inputValue("#sessionMode"),await focused(page),await panel(page)],["10","sessionMode",strings.modeConfirm]);
+    await until(async()=>await bar()>compact,"room for the question above the native viewer");
+    await page.keyboard.press("Tab");
+    assert.equal(await focused(page),"reopen","the answer comes right after the list");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await focused(page)],["","0","sessionMode"]);
+    await until(async()=>await bar()===compact,"the compact header");
+    await page.selectOption("#sessionMode","8");
+    await page.selectOption("#sessionMode","0");
+    assert.equal(await panel(page),"","the current mode needs no question");
+    assert.deepEqual([await commands(),(await ports(page)).length],[count,1],"nothing starts before the answer");
+
+    await emit(page,{...MODE_STATE,origin:"https://sign-in.example"});
+    await page.evaluate(()=>{ window.fake.delay=300; });
+    await page.selectOption("#sessionMode","8");
+    await page.click("#reopen");
+    assert.deepEqual([await panel(page),await focused(page),await page.isDisabled("#sessionMode")],[strings.checking,"dismiss",true]);
+    assert.deepEqual((await ports(page)).map(port=>port.open),[true,true],"the current page stays until the new app answers");
+    await hidden(page,"demo-secret");
+    await until(async()=>(await ports(page))[1].sent.length>1,"the new session");
+    const [first,second]=await ports(page);
+    assert.deepEqual([first.open,first.sent.filter(message=>message.type==="open").length],[false,1]);
+    assert.deepEqual([second.host,second.sent[0],keys(second.sent[1]),second.sent[1].url,second.sent[1].confirmed],
+      [modeHost(8),{type:"hello",locale:"en"},EXTRA,PRIVATE_SECRET,false]);
+    assert.equal(second.sent[1].bar,await page.evaluate(()=>Math.ceil(document.querySelector("header").getBoundingClientRect().height)));
+    assert.deepEqual([await place(page),await panel(page),await focused(page)],[placed(PRIVATE_ORIGIN),"","HEADER"]);
+    // A late message from the previous app changes nothing.
+    await page.evaluate(message=>window.fake.ports[0].onMessage.emit(message),{type:"close"});
+    await emit(page,{...MODE_STATE,mode:8,origin:PRIVATE_ORIGIN});
+    assert.deepEqual([(await view(page)).status,await page.inputValue("#sessionMode"),await page.isEnabled("#sessionMode")],["IE 8 · Open","8",true]);
+    await page.selectOption("#sessionMode","0");
+    await page.click("#reopen");
+    await until(async()=>(await ports(page))[2]?.sent.length>1,"the default session");
+    const third=(await ports(page))[2];
+    assert.deepEqual([third.host,third.sent[1].url,(await ports(page)).map(port=>port.open)],[CONFIG.host,PRIVATE_SECRET,[false,false,true]]);
+    await hidden(page,"demo-secret");
+  }));
+  // The list opens in a separate Chrome window. The native viewer can cover it, and headless Chromium does not show that.
+  await check("the mode list never opens under the native viewer",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    const pressed=()=>page.evaluate(()=>[...document.querySelectorAll("#choices [aria-pressed=true]")].map(el=>el.textContent));
+    const prevented=(type,options)=>page.evaluate(([name,values])=>{
+      const event=name==="mousedown"?new MouseEvent(name,{bubbles:true,cancelable:true,...values}):new KeyboardEvent(name,{bubbles:true,cancelable:true,...values});
+      return !document.getElementById("sessionMode").dispatchEvent(event);
+    },[type,options]);
+    const opens=[["mousedown",{button:0}],["keydown",{key:"Enter"}],["keydown",{key:" "}],["keydown",{key:"F4"}],
+      ["keydown",{key:"ArrowDown",altKey:true}],["keydown",{key:"ArrowUp",altKey:true}]];
+    const height=()=>page.evaluate(()=>document.querySelector("header").getBoundingClientRect().height);
+    const compact=await height();
+    for (const [type,options] of opens) {
+      assert.equal(await prevented(type,options),true,JSON.stringify(options));
+      assert.deepEqual([await panel(page),await pressed(),await page.evaluate(()=>document.activeElement.textContent)],
+        [strings.modeLabel,[strings.modeDefault],strings.modeDefault]);
+      assert.ok(await height()>compact,"the choices need room above the viewer");
+      assert.equal(await prevented(type,options),true);
+      assert.deepEqual([await panel(page),await focused(page),await height()],["","sessionMode",compact],"the same action closes the choices");
+    }
+    for (const [type,options] of [["mousedown",{button:2}],["keydown",{key:"ArrowDown"}],["keydown",{key:"Tab"}],["keydown",{key:"Escape"}],["keydown",{key:"F11"}]]) {
+      assert.equal(await prevented(type,options),false,JSON.stringify(options));
+    }
+    await page.click("#sessionMode");
+    await page.click("#choices button:first-child");
+    assert.deepEqual([await panel(page),await focused(page)],["","sessionMode"],"the current mode needs no question");
+    await page.keyboard.press("Enter");
+    await page.click("#choices button:nth-child(5)");
+    assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await focused(page)],[strings.modeConfirm,"8","reopen"]);
+    assert.equal((await ports(page)).length,1,"a choice alone starts nothing");
+    await page.keyboard.press("Enter");
+    await until(async()=>(await ports(page))[1]?.sent.length>1,"the new session");
+    assert.equal((await ports(page))[1].host,modeHost(8));
+    await emit(page,{...MODE_STATE,mode:8,origin:SITE});
+    await page.click("#sessionMode");
+    assert.deepEqual(await pressed(),["IE 8"]);
+    await page.click("#stop");
+    await at(page,strings,"manual","",["modes"]);
+    await page.fill("#url",SITE);
+    await page.press("#url","Enter");
+    await emit(page,{...MODE_STATE,window:true,origin:SITE});
+    for (const [type,options] of opens) assert.equal(await prevented(type,options),false,"Chrome's own list works beside a separate window");
+    assert.equal(await panel(page),"");
+  }));
+  await check("each mode app negotiates approvals by itself",()=>visit({address:SITE,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    await failing(page,8,profile(8,{navigation:undefined}));
+    await page.selectOption("#sessionMode","8");
+    await page.click("#reopen");
+    await until(async()=>(await ports(page))[1]?.sent.length>1,"the new session");
+    assert.deepEqual(keys((await ports(page))[1].sent[1]),OPEN_KEYS);
+    await emit(page,MODE_STATE);
+    assert.equal(await page.getAttribute("#popups","title"),strings.popupHint);
+  }));
+  await check("a separate window can change its mode",()=>visit({address:SITE,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    await emit(page,{...MODE_STATE,window:true,shown:true,origin:SITE});
+    await page.selectOption("#sessionMode","11");
+    await page.click("#reopen");
+    await until(async()=>(await ports(page))[1]?.sent.length>1,"the new session");
+    assert.deepEqual([await page.isVisible("#detach"),await page.isVisible("#focus"),await page.innerText("#sessionTitle")],[true,false,strings.loading]);
+  }));
+  for (const [label,finish,name] of [
+    ["End session",page=>page.click("#stop"),"manual"],
+    ["the viewer closing",page=>page.evaluate(()=>window.fake.emit({type:"close"},window.fake.ports[0])),"manual"],
+    ["a lost connection",page=>page.evaluate(()=>window.fake.drop("Native host has exited.",window.fake.ports[0])),"stopped"],
+    ["restoring a cached tab",page=>page.evaluate(()=>{
+      window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+      if (opened || trial || pending || window.fake.ports.some(port=>port.open)) throw new Error("the hidden page keeps a session");
+      window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+    }),"manual"]
+  ]) for (const started of [false,true]) await check(label+(started?" while a mode starts":" with an unanswered question")+" forgets the address",()=>visit({address:SECRET,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    await failing(page,8,null);
+    await page.selectOption("#sessionMode","8");
+    if (started) await page.click("#reopen");
+    await finish(page);
+    await at(page,strings,name,"",name==="manual"?["modes"]:[]);
+    assert.deepEqual(await memory(page),[null,null,null]);
+    if (started) await page.evaluate(message=>window.fake.ports[1].onMessage.emit(message),profile(8).message);
+    const all=await ports(page);
+    assert.equal(all.flatMap(port=>port.sent).filter(message=>message.type==="open").length,1,"the address was sent again");
+    assert.deepEqual(all.filter(port=>port.open).map(port=>port.host),name==="manual"?[CONFIG.host]:[]);
+    assert.equal(await page.inputValue("#mode"),"0");
+    await hidden(page,"demo-secret");
+  }));
+  await check("cancelling or moving the tab while a mode starts keeps the session",()=>visit({address:SITE,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    await failing(page,8,null);
+    for (const stop of [()=>page.click("#dismiss"),()=>page.evaluate(()=>window.fake.tabs.onAttached.emit(7,{newWindowId:6}))]) {
+      await page.selectOption("#sessionMode","8");
+      await page.click("#reopen");
+      await stop();
+      await page.evaluate(message=>window.fake.ports.at(-1).onMessage.emit(message),profile(8).message);
+      assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await page.isEnabled("#sessionMode")],["","0",true]);
+    }
+    const all=await ports(page);
+    assert.deepEqual(all.map(port=>port.open),[true,false,false]);
+    assert.deepEqual(all[0].sent.filter(message=>message.type!=="layout").map(message=>message.type),["hello","open","detach"]);
+  }));
+
+  await check("the Java note appears only when the app could not find a plug-in",()=>visit({address:SITE,...MODES},async(page,strings)=>{
+    await session(page,strings);
+    const count=(await sent(page)).filter(message=>message.type!=="layout").length;
+    for (const java of ["registered",undefined,null,"",true,"active","Missing",{},["missing"]]) {
+      await emit(page,{...MODE_STATE,java});
+      assert.equal(await page.isVisible("#java"),false,JSON.stringify(java));
+    }
+    await emit(page,{...MODE_STATE,java:"missing"});
+    assert.deepEqual([await page.isVisible("#java"),await page.getAttribute("#java","aria-expanded"),await panel(page)],[true,"false",""]);
+    await page.focus("#java");
+    await page.keyboard.press("Enter");
+    assert.deepEqual([await page.getAttribute("#java","aria-expanded"),await panel(page),await focused(page)],["true",strings.javaMissingInfo,"java"]);
+    assert.equal(await page.getAttribute("#java","aria-controls"),"panel");
+    assert.equal(await page.locator("header a").count(),0,"the note offers no download");
+    // The alert must not be written again for each message.
+    await page.evaluate(()=>{ window.writes=0; new MutationObserver(list=>{ window.writes+=list.length; }).observe(document.getElementById("panelText"),{childList:true,characterData:true,subtree:true}); });
+    for (const name of NOTICES) await emit(page,{...MODE_STATE,page:name,java:"missing"});
+    assert.equal(await page.evaluate(()=>window.writes),0);
+    await page.keyboard.press("Enter");
+    assert.deepEqual([await page.getAttribute("#java","aria-expanded"),await panel(page)],["false",""]);
+    await page.click("#java");
+    await emit(page,{...MODE_STATE,java:"registered"});
+    assert.deepEqual([await page.isVisible("#java"),await panel(page)],[false,""]);
+    await emit(page,{...MODE_STATE,java:"unknown"});
+    await page.selectOption("#sessionMode","8");
+    await page.click("#java");
+    assert.deepEqual([await panel(page),await page.inputValue("#sessionMode")],[strings.javaUnknownInfo,"0"],"one message at a time");
+    await page.click("#dismiss");
+    assert.equal(await focused(page),"java");
+    assert.equal((await sent(page)).filter(message=>message.type!=="layout").length,count,"the note sends nothing to the app");
+    await page.click("#stop");
+    await at(page,strings,"manual","",["modes"]);
+  }));
+  await check("Java needs no list of modes",()=>visit({address:SITE,reply:APPROVALS},async(page,strings)=>{
+    await at(page,strings,"confirm",SITE);
+    await page.click("#open");
+    await emit(page,{...FULLSCREEN,java:"missing"});
+    assert.deepEqual([await page.isVisible("#java"),await page.isVisible("#sessionMode")],[true,false]);
+    assert.deepEqual(await layouts(page,"Java alone",TOOL_SIZES),[]);
+  }));
+}
+
 async function main() {
   server.listen(0,"127.0.0.1");
   await once(server,"listening");
@@ -914,6 +1365,7 @@ async function main() {
   await approvals();
   await connection();
   await session();
+  await modes();
   for (const note of notes) console.log("NOTE "+note);
   console.log("\n"+passed+" passed, "+failures.length+" failed. Screenshots are in "+path.relative(root,shots)+".");
   for (const name of failures) console.log("  FAIL "+name);

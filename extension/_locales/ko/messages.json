@@ -226,5 +226,41 @@
   },
   "privateInfo": {
     "message": "사이트를 한 번 연 뒤에는 사설 IPv4 주소(10.x.x.x, 172.16~31.x.x, 192.168.x.x)에서 CompatTab 버튼을 누르면 바로 열립니다. 다른 사이트는 매번 확인합니다."
+  },
+  "modeLabel": {
+    "message": "IE 모드"
+  },
+  "modeDefault": {
+    "message": "기본 모드"
+  },
+  "modeHint": {
+    "message": "기본 모드는 이 PC의 기존 설정을 따릅니다. 사이트에 필요할 때만 다른 모드를 선택하세요."
+  },
+  "modeConfirm": {
+    "message": "선택한 모드로 처음 주소를 다시 열까요? 저장하지 않은 입력은 사라지고, 다시 로그인해야 할 수 있습니다."
+  },
+  "modeReopen": {
+    "message": "다시 열기"
+  },
+  "modeFailed": {
+    "message": "선택한 모드를 시작하지 못했습니다. 현재 세션은 그대로 유지됩니다."
+  },
+  "modeFailedOpen": {
+    "message": "선택한 모드를 시작하지 못했습니다. 주소는 전송되지 않았으며, 기본 모드로 돌아왔습니다."
+  },
+  "dismiss": {
+    "message": "닫기"
+  },
+  "javaMissing": {
+    "message": "Java 플러그인을 찾을 수 없음"
+  },
+  "javaUnknown": {
+    "message": "Java 플러그인을 확인할 수 없음"
+  },
+  "javaMissingInfo": {
+    "message": "Java 애플릿을 실행하려면 32비트 Java 8 브라우저 플러그인이 필요하지만, 이 PC에서 찾지 못했습니다. Java 애플릿이 없는 사이트는 그대로 사용할 수 있습니다."
+  },
+  "javaUnknownInfo": {
+    "message": "32비트 Java 8 브라우저 플러그인이 있는지 확인하지 못했습니다. 이 플러그인은 Java 애플릿이 있는 사이트에만 필요합니다."
   }
 }

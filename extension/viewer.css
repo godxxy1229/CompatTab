@@ -12,7 +12,7 @@
 :root:lang(zh-TW) {font-family:"Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC",sans-serif}
 body,h1,p {margin:0}
 svg {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button,a,input {font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid var(--edge);border-radius:3px}
+button,a,input,select {font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid var(--edge);border-radius:3px}
 button,a {
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   min-height:42px;padding:8px 18px;font-size:14px;font-weight:600;
@@ -61,6 +61,12 @@ input {display:block;width:100%;padding:9px 12px;font-size:16px}
 input:focus {border-color:var(--accent);outline:1px solid var(--accent);outline-offset:0}
 input[aria-invalid] {border-color:#b32920;outline-color:#b32920}
 #error {color:#aa231b;font-size:14px;margin-top:6px}
+#modes {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px;margin-bottom:18px}
+#modes label {margin:0;font-size:14px}
+#modes p {grid-column:1/-1;margin:0;font-size:14px}
+#mode {justify-self:start;max-width:100%;min-height:38px;padding:6px 8px;font-size:14px}
+#modeHint {color:var(--muted)}
+#modeError {color:#aa231b}
 #privacy,#agreement,aside {color:var(--copy);font-size:15px;line-height:1.65}
 aside {display:flex;align-items:flex-start;gap:9px;margin-top:15px;color:#654109}
 aside svg {margin-top:2px;color:#9a5901}
@@ -112,14 +118,48 @@ header button[aria-pressed=true] .slash {display:none}
 #stop {margin-left:6px;border-left-color:#c5cfde;border-radius:0}
 #stop:hover {color:#9e2517;background:#fce9e8}
 [data-overlay=false] #detach:enabled {color:var(--accent);font-weight:600}
+/* The IE mode and Java controls. Apps without them keep the layout above. */
+[data-screen=viewing] header:has(#tools:not([hidden])) {grid-template-columns:auto minmax(0,1fr) auto auto auto}
+#tools,#panel {display:flex;align-items:center}
+#tools {gap:4px}
+#sessionMode {min-height:34px;padding:4px 6px;border-color:#c5cfde}
+#sessionMode:hover:enabled {border-color:var(--edge)}
+#sessionMode:disabled {color:#5d6978}
+#sessionMode:focus-visible {outline-offset:-1px}
+#java {color:var(--muted)}
+#java svg {width:16px;height:16px}
+#java[aria-expanded=true] {color:var(--hover);background:#e0ebff}
+#panel {grid-column:1/-1;grid-row:2;gap:6px;margin:0 -16px -4px;padding:7px 16px;border-top:1px solid var(--line);background:white}
+#panelText {margin:0 8px 0 0;color:var(--ink);line-height:1.45}
+#panel button {flex:none}
+#choices {display:flex;flex-wrap:wrap;gap:4px}
+#choices button,#dismiss {border-color:#c5cfde}
+@media(max-width:1480px){
+  [data-screen=viewing] header:has(#tools:not([hidden])) #status {max-width:170px;line-height:1.3}
+}
 @media(max-width:1240px){
   /* Long notices take two lines so that the site address stays readable. */
   [data-screen=viewing] #status {max-width:170px;line-height:1.3}
+}
+@media(max-width:1279px){
+  [data-screen=viewing] header:has(#tools:not([hidden])) .brand span {display:none}
+}
+@media(width > 1080px) and (width < 1280px){
+  /* The icon, its state and its tooltip stay. Screen readers still get the label. */
+  #tools:not([hidden])~#buttons #popupLabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(max-width:1080px){
   [data-screen=viewing] .brand span {display:none}
   [data-screen=viewing] header {gap:8px;padding-inline:10px}
   header button {padding-inline:7px}
+  /* Two rows. The mode controls start the second one. */
+  [data-screen=viewing] header:has(#tools:not([hidden])) {display:flex;flex-wrap:wrap;gap:2px 8px}
+  #tools:not([hidden])~#buttons {margin-left:auto}
+  header:has(#tools:not([hidden])) #actions {flex:1 1 0}
+  [data-screen=viewing] header:has(#tools:not([hidden]))::before {content:"";order:1;flex-basis:100%}
+  #tools {order:2}
+  #tools~#buttons {order:3}
+  #panel {order:4;flex:1 0 calc(100% + 20px);margin-inline:-10px;padding-inline:10px}
 }
 @media(width > 900px) and (width <= 960px){
   /* The full screen button takes this space. The buttons after it keep their labels. */
@@ -153,6 +193,11 @@ header button[aria-pressed=true] .slash {display:none}
   #stop {margin-left:0}
   #buttons svg {display:none}
   #fullscreen svg {display:block}
+  header:has(#tools:not([hidden])) #actions,#tools:not([hidden])~#buttons {flex:1 0 100%}
+  [data-screen=viewing] header:has(#tools:not([hidden]))::before {display:none}
+  #tools {margin-left:auto}
+  #panel {flex-wrap:wrap}
+  #panelText {flex:1 0 100%;margin:0}
 }
 @media(max-width:440px){
   main {padding-inline:18px}

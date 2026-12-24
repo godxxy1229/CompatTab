@@ -9,6 +9,8 @@ const root = path.resolve(process.argv[2] || path.join(__dirname,".."));
 const folder = path.join(root,"extension");
 const {id}=require("../tools/release.cjs");
 const noHost = process.argv.includes("--unregistered");
+// Opt in only on PCs without the 32-bit plug-in. No Java code or JAR is served.
+const missingJava = process.argv.includes("--java-missing");
 const requests = [], reports = [];
 let command = "", base, other;
 
@@ -27,8 +29,11 @@ const fixture = http.createServer((req,res)=>{
     return res.end("");
   }
   res.setHeader("Content-Type","text/html; charset=utf-8");
+  if (/^\/mode\d+$/.test(url.pathname)) return res.end('<!doctype html><title>Selected mode</title>'+
+    '<script>var i=new Image();i.src="/report?mode="+document.documentMode+"&page="+location.pathname;</script>');
   if (url.pathname==="/popup") return res.end('<!doctype html><title>Popup</title><script>setTimeout(function(){window.close()},80);</script>');
   res.end('<!doctype html><html><head><title>CompatTab self-test</title></head><body><h1>CompatTab</h1>'+
+    (missingJava && url.pathname==="/start" ? '<object type="application/x-java-applet" width="1" height="1"></object>' : '')+
     '<script>var state="unavailable";try{var doc=new ActiveXObject("Msxml2.DOMDocument.6.0");'+
     'if(doc.loadXML("<test/>"))state="ok";}catch(err){}'+
     'var pixel=new Image();pixel.src="/report?mode="+document.documentMode+"&control="+state+"&page="+location.pathname+"&fragment="+location.hash.slice(1);'+
@@ -147,8 +152,19 @@ async function main(){
       await wait(()=>requests.filter(x=>x==="/popup").length>=i,"popup "+i);
     }
     console.log("PASS popup consent, close, reopen and different-port block");
+    if (missingJava) {
+      await page.click("#java");
+      const expected=await worker.evaluate(()=>chrome.i18n.getMessage("javaMissingInfo"));
+      assert.ok(expected.includes("32") && expected.includes("Java"));
+      assert.equal(await page.innerText("#panelText"),expected);
+      await page.click("#dismiss");
+    }
     command="next";
     await wait(async()=>reports.some(x=>x.page==="/second") && await page.isEnabled("#back"),"same-origin navigation");
+    if (missingJava) {
+      await page.locator("#java").waitFor({state:"hidden"});
+      console.log("PASS missing Java plug-in notice and reset on navigation");
+    }
     await page.click("#back");
     await wait(async()=>await page.isEnabled("#forward"),"back");
     await page.click("#forward");
@@ -162,6 +178,38 @@ async function main(){
     await page.waitForSelector("#url");
     assert.deepEqual(errors,[]);
     console.log("PASS browser history, reload, detach, end session");
+    if (!process.argv.includes("--move")) {
+      await page.close();
+      const sessions=[];
+      for(const n of [7,8,9,10,11]){
+        page=await open(base+"/mode"+n);
+        await page.selectOption("#mode",String(n));
+        await page.click("#open");
+        await wait(async()=>reports.some(x=>x.page==="/mode"+n && x.mode===String(n)) &&
+          (await status()).includes("IE "+n+" "),"IE "+n+" profile",15000);
+        sessions.push(page);
+      }
+      page=sessions[1];
+      await page.bringToFront();
+      await wait(async()=>await overlay()==="true","attached profile viewer");
+      async function chooseIE10(){
+        await page.click("#sessionMode");
+        await page.locator("#choices").getByText("IE 10",{exact:true}).first().click();
+      }
+      await chooseIE10();
+      await page.click("#dismiss");
+      assert.equal(await page.inputValue("#sessionMode"),"8");
+      await chooseIE10();
+      await page.click("#reopen");
+      await wait(async()=>reports.some(x=>x.page==="/mode8" && x.mode==="10") &&
+        (await status()).includes("IE 10 "),"IE 8 to 10",15000);
+      for(const [i,p] of sessions.entries()){
+        assert.equal(await p.inputValue("#sessionMode"),String(i===1?10:7+i));
+        await p.close();
+      }
+      assert.deepEqual(errors,[]);
+      console.log("PASS independent IE profiles, cancel and reopen");
+    }
   } catch(err) {
     if (page&&!page.isClosed()) console.error("Viewer",await page.innerText("body").catch(()=>""),requests,reports,errors);
     throw err;

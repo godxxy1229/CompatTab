@@ -119,6 +119,8 @@ namespace CompatTab
         readonly Uri start;
         readonly ToolStrip strip = new ToolStrip { Visible=false, GripStyle=ToolStripGripStyle.Hidden };
         readonly ToolStripLabel status = new ToolStripLabel();
+        readonly ToolStripLabel javaNotice = new ToolStripLabel { Visible=false, ToolTipText=Strings.JavaHint };
+        string java;
         readonly ToolStripButton back = new ToolStripButton("←"), forward = new ToolStripButton("→");
         readonly ToolStripButton popupButton = new ToolStripButton(Strings.PopupsOff);
         SiteSession sites;
@@ -154,7 +156,7 @@ namespace CompatTab
             popupButton.Click += (s,e) => SetPopups(!allowPopups);
             var fullscreenButton=new ToolStripButton(Strings.Fullscreen);
             fullscreenButton.Click += (s,e)=>ToggleFullscreen();
-            strip.Items.AddRange(new ToolStripItem[]{back,forward,reload,popupButton,fullscreenButton,new ToolStripSeparator(),status});
+            strip.Items.AddRange(new ToolStripItem[]{back,forward,reload,popupButton,fullscreenButton,new ToolStripSeparator(),status,javaNotice});
             timeout.Tick += (s,e) => { timeout.Stop(); if (page=="loading") Report("timeout"); };
             Configure(browser);
             // A page that closes itself destroys the engine, so even Reload cannot bring it back.
@@ -176,6 +178,11 @@ namespace CompatTab
                         BindingFlags.GetProperty,null,doc,null),CultureInfo.InvariantCulture);
                 }
                 catch { mode = 0; }
+                java = null;
+                try { java = JavaSupport.Detect(browser.Document); }
+                catch (COMException) { }
+                catch (InvalidCastException) { }
+                catch (UnauthorizedAccessException) { }
                 Report("ready");
             };
             browser.CanGoBackChanged += (s,e) => Report(page);
@@ -271,6 +278,7 @@ namespace CompatTab
             if (wb==browser) {
                 LeaveFullscreen();
                 mode=0;
+                java=null;
                 stopped.Text=Strings.Status(navigation ? "unverified" : "blocked")+"\r\n\r\n"+
                     (sites.Allow(browser.CurrentSite,sites.Home,true,null) ? Strings.RetryHome : Strings.NewSession);
                 stopped.Visible=true;
@@ -311,7 +319,10 @@ namespace CompatTab
             Form window=wb.FindForm();
             if (window!=null)
                 window.Text="CompatTab · "+SiteSession.Origin(target)+(wb==browser ? "" : " · "+Strings.Popup);
-            if (wb==browser) Report(page);
+            if (wb==browser) {
+                java=null;
+                Report(page);
+            }
         }
 
         void Configure(LegacyBrowser wb)
@@ -417,15 +428,17 @@ namespace CompatTab
                 popupButton.Text=allowPopups ? Strings.PopupsOn : Strings.PopupsOff;
                 popupButton.Checked=allowPopups;
                 status.Text=(mode>0 ? "IE "+mode+"  ·  " : "")+Strings.Status(page);
+                javaNotice.Text=java=="missing" ? Strings.JavaMissing : Strings.JavaCheck;
+                javaNotice.Visible=java=="missing" || java=="unknown";
             }
             bool shown=Visible && IsHandleCreated && Native.IsWindowVisible(Handle);
             // WebBrowser raises several events per navigation. Send only actual changes.
             string origin=navigation ? SiteSession.Origin(browser.CurrentSite) : null;
             bool fullscreen=Fullscreen;
-            string state=String.Join("|",page,mode,canBack,canForward,allowPopups,browser.Hooked,detached,shown,origin,fullscreen);
+            string state=String.Join("|",page,mode,canBack,canForward,allowPopups,browser.Hooked,detached,shown,origin,fullscreen,java);
             if (state==lastState) return;
             lastState=state;
-            Send(new {type="state",page,mode,back=canBack,forward=canForward,
+            Send(new {type="state",page,mode,java,back=canBack,forward=canForward,
                 popups=allowPopups,supportsPopups=browser.Hooked,window=detached,shown,origin,
                 supportsFullscreen=true,fullscreen});
         }

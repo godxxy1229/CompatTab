@@ -52,6 +52,20 @@ namespace CompatTab
         // Keep the English word so the selector can be found from any language.
         internal static string Language { get { return Pick(
             "&Language", "언어(&L) / Language", "言語(&L) / Language", "语言(&L) / Language", "語言(&L) / Language"); } }
+        internal static string Profile { get { return Pick(
+            "Compatibility &mode", "호환 모드(&M)", "互換モード(&M)", "兼容模式(&M)", "相容模式(&M)"); } }
+        internal static string DefaultMode { get { return Pick(
+            "Default", "기본값", "既定", "默认", "預設"); } }
+        internal static string JavaCheck { get { return Pick(
+            "Check Java", "Java 확인", "Java を確認", "检查 Java", "檢查 Java"); } }
+        internal static string JavaMissing { get { return Pick(
+            "Java plug-in missing", "Java 플러그인 없음", "Java プラグインなし", "缺少 Java 插件", "缺少 Java 外掛程式"); } }
+        internal static string JavaHint { get { return Pick(
+            "This page may need the 32-bit Java 8 browser plug-in. Check with the site provider.",
+            "32비트 Java 8 브라우저 플러그인이 필요할 수 있습니다. 사이트 운영자에게 문의하세요.",
+            "32 ビット版 Java 8 ブラウザープラグインが必要な場合があります。サイト管理者にご確認ください。",
+            "此页面可能需要 32 位 Java 8 浏览器插件。请联系网站管理员。",
+            "此頁面可能需要 32 位元 Java 8 瀏覽器外掛程式。請洽網站管理員。"); } }
         internal static string Trust { get { return Pick(
             "ActiveX controls may run. Only open sites you trust.",
             "ActiveX가 실행될 수 있습니다. 신뢰하는 사이트만 여세요.",

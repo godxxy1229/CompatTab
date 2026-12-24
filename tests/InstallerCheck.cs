@@ -21,8 +21,16 @@ namespace CompatTab
         static string Base = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mock-" + Guid.NewGuid().ToString("N"));
         static RegistryKey hive;
         static int failures, count;
+        // Not the lock of the real setup, so test runs do not block each other or an installation.
+        static readonly string LockName = @"Global\CompatTab.SetupTest." + Guid.NewGuid().ToString("N");
+        static string lastError;
 
-        static void Check(bool ok, string name) { count++; if (!ok) { failures++; Console.WriteLine("FAIL " + name); } }
+        static void Check(bool ok, string name)
+        {
+            count++;
+            if (!ok) { failures++; Console.WriteLine("FAIL " + name + (lastError == null ? "" : " (last setup error: " + lastError + ")")); }
+            lastError = null;
+        }
 
         static SetupTarget NewTarget(string name)
         {
@@ -32,6 +40,7 @@ namespace CompatTab
             return new SetupTarget
             {
                 Root = hive.CreateSubKey(name), Folder = Path.Combine(dir, @"Programs 한글 & x\CompatTab"), WorkRoot = Path.Combine(dir, "Temp"),
+                LockName = LockName,
                 SetupImage = File.ReadAllBytes(self.Location),
                 OpenPayload = () => self.GetManifestResourceStream("CompatTab.exe")
             };
@@ -41,10 +50,72 @@ namespace CompatTab
         static void Put(SetupTarget t, string key, string name, object value) { using (var k = t.Root.CreateSubKey(key)) k.SetValue(name, value); }
         static bool Has(SetupTarget t, string key) { using (var k = t.Root.OpenSubKey(key)) return k != null; }
 
+        // Written out so that a change to the shared names or values cannot go unnoticed.
+        static readonly int[,] Profiles = { { 7, 7000 }, { 8, 8888 }, { 9, 9999 }, { 10, 10001 }, { 11, 11001 } };
+        const string Hosts = @"Software\Google\Chrome\NativeMessagingHosts\";
+        static string Exe(int n) { return "CompatTabIE" + n + ".exe"; }
+        static string Host(int n) { return "org.compattab.viewer.ie" + n; }
+        static string ExePath(SetupTarget t, int n) { return Path.Combine(t.Folder, Exe(n)); }
+        static string JsonPath(SetupTarget t, int n) { return Path.Combine(t.Folder, Host(n) + ".json"); }
+
+        static byte[] Payload(SetupTarget t)
+        {
+            using (Stream payload = t.OpenPayload()) using (var copy = new MemoryStream()) { payload.CopyTo(copy); return copy.ToArray(); }
+        }
+
+        static bool ManifestIs(string file, string host, string exe)
+        {
+            var json = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(File.ReadAllText(file));
+            var origins = (object[])json["allowed_origins"];
+            return (string)json["name"] == host && (string)json["path"] == exe && (string)json["type"] == "stdio" &&
+                origins.Length == 1 && (string)origins[0] == "chrome-extension://bhekndcladimmpioiinnpjlcofeoeiio/";
+        }
+
+        // True when all five IE profiles are complete, apart from IE mode values the caller expects to differ.
+        static bool ProfilesReady(SetupTarget t, params int[] foreignValues)
+        {
+            byte[] app = Payload(t);
+            for (int p = 0; p < 5; p++)
+            {
+                int n = Profiles[p, 0];
+                if (!File.Exists(ExePath(t, n)) || !File.ReadAllBytes(ExePath(t, n)).SequenceEqual(app)) return false;
+                if (!File.Exists(JsonPath(t, n)) || !ManifestIs(JsonPath(t, n), Host(n), ExePath(t, n))) return false;
+                if ((string)Get(t, Hosts + Host(n), "") != JsonPath(t, n)) return false;
+                if (!foreignValues.Contains(n) && !Equals(Get(t, Installer.IeModeKey, Exe(n)), Profiles[p, 1])) return false;
+            }
+            return true;
+        }
+
+        static string[] IeValues(SetupTarget t)
+        {
+            using (var k = t.Root.OpenSubKey(Installer.IeModeKey))
+                return k == null ? new string[0] : k.GetValueNames().OrderBy(n => n, StringComparer.Ordinal).Select(n => n + "=" + k.GetValue(n)).ToArray();
+        }
+
+        static string[] HostKeys(SetupTarget t)
+        {
+            using (var k = t.Root.OpenSubKey(Hosts.TrimEnd('\\')))
+                return k == null ? new string[0] : k.GetSubKeyNames().OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        }
+
+        // The files and registry values that version 1.1.6 leaves behind with IE11 mode on.
+        static void PutOlder(SetupTarget t, Installer i)
+        {
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllText(i.AppPath, "old app");
+            File.WriteAllText(i.SetupPath, "old setup");
+            File.WriteAllText(i.ManifestPath, "old json");
+            Put(t, Installer.HostKey, "", i.ManifestPath);
+            Put(t, Installer.HostKey, Installer.IeModeMark, 1);
+            Put(t, Installer.IeModeKey, "CompatTab.exe", 11001);
+            Put(t, Installer.AppsKey, "DisplayVersion", "1.1.6");
+            Put(t, Installer.AppsKey, "UninstallString", "\"" + i.SetupPath + "\" --uninstall-ui");
+        }
+
         static SetupCode Code(Action action)
         {
             try { action(); return SetupCode.Success; }
-            catch (SetupException e) { return e.Code; }
+            catch (SetupException e) { lastError = e.Code + " " + e.Detail; return e.Code; }
         }
 
         // Reads a file the way a virus scan does. Nothing can rename or delete it until the scan ends.
@@ -85,7 +156,7 @@ namespace CompatTab
             hive = RegistryKey.FromHandle(handle);
             if (args.Length == 2 && args[0] == "--self") return SelfRemoval(args[1]);
             if (args.Length == 1 && args[0] == "--shots") return Shots();
-            try { Tests(); }
+            try { ProfileTests(); Tests(); }
             catch (Exception e) { failures++; Console.WriteLine(e.GetType() + " " + e.Message + "\n" + e.StackTrace); }
             Console.WriteLine((failures == 0 ? "PASS " : "FAILED " + failures + " of ") + count + " checks");
             return failures;
@@ -106,6 +177,196 @@ namespace CompatTab
             i.Uninstall();
             Console.WriteLine("removed again " + i.GetStatus().State + " folder exists " + Directory.Exists(t.Folder));
             return i.GetStatus().State == SetupState.NotInstalled && !Directory.Exists(t.Folder) ? 0 : 1;
+        }
+
+        static void ProfileTests()
+        {
+            // Fresh installation. Only the default host follows the check box.
+            var t = NewTarget("profiles"); var i = new Installer(t);
+            Check(Code(() => i.Install(false)) == 0 && i.GetStatus().State == SetupState.Installed && ProfilesReady(t), "all profiles installed");
+            Check(string.Join(",", IeValues(t)) == "CompatTabIE10.exe=10001,CompatTabIE11.exe=11001,CompatTabIE7.exe=7000,CompatTabIE8.exe=8888,CompatTabIE9.exe=9999", "ie values without the check box");
+            using (var k = t.Root.OpenSubKey(Installer.IeModeKey)) Check(k.GetValueNames().All(n => k.GetValueKind(n) == RegistryValueKind.DWord), "ie value kind");
+            Check(string.Join(",", HostKeys(t)) == "org.compattab.viewer,org.compattab.viewer.ie10,org.compattab.viewer.ie11,org.compattab.viewer.ie7,org.compattab.viewer.ie8,org.compattab.viewer.ie9", "one key per host");
+            Check((string)Get(t, Hosts + "org.compattab.viewer", "") == i.ManifestPath && ManifestIs(i.ManifestPath, "org.compattab.viewer", Path.Combine(t.Folder, "CompatTab.exe")), "default host starts CompatTab.exe");
+            Check(Directory.GetFiles(t.Folder).Length == 13 && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "no other files");
+            Check((int)Get(t, Installer.AppsKey, "EstimatedSize") == (6 * Payload(t).Length + t.SetupImage.Length) / 1024, "size of all copies");
+            Check(i.Install(true).KeptIeMode == null && Equals(Get(t, Installer.IeModeKey, "CompatTab.exe"), 11001) && ProfilesReady(t), "check box on");
+            string installed = Snapshot(t);
+            Check(Code(() => i.Install(true)) == 0 && Snapshot(t) == installed, "reinstall changes nothing");
+            i.Install(false);
+            Check(Get(t, Installer.IeModeKey, "CompatTab.exe") == null && ProfilesReady(t), "check box off leaves profiles");
+            Check(!i.Uninstall().KeptFolder && !Directory.Exists(t.Folder) && IeValues(t).Length == 0 && HostKeys(t).Length == 0, "nothing left after removal");
+            Check(i.GetStatus().State == SetupState.NotInstalled && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "removed with profiles");
+
+            // Update from the last version without profiles.
+            t = NewTarget("older"); i = new Installer(t);
+            PutOlder(t, i);
+            Check(i.GetStatus().State == SetupState.OlderInstalled, "1.1.6 can be updated");
+            Check(i.Install(true).KeptIeMode == null && i.GetStatus().State == SetupState.Installed && ProfilesReady(t), "update adds profiles");
+            Check(Equals(Get(t, Installer.HostKey, Installer.IeModeMark), 1), "update keeps the default mode mark");
+            Put(t, Installer.AppsKey, "DisplayVersion", "1.10.0");
+            string newer = Snapshot(t);
+            Check(Code(() => i.Install(true)) == SetupCode.NewerInstalled && Code(() => i.Uninstall()) == SetupCode.NewerInstalled && Snapshot(t) == newer, "downgrade with profiles refused");
+            Put(t, Installer.AppsKey, "DisplayVersion", ReleaseInfo.Version);
+            i.Uninstall();
+            Check(IeValues(t).Length == 0 && HostKeys(t).Length == 0 && !Directory.Exists(t.Folder), "removed after update");
+            // A 1.1.6 installation can also be removed directly.
+            PutOlder(t, i);
+            Check(Code(() => i.Uninstall()) == 0 && IeValues(t).Length == 0 && HostKeys(t).Length == 0 && !Directory.Exists(t.Folder), "1.1.6 removed");
+
+            // IE mode values that someone else created or changed.
+            t = NewTarget("values"); i = new Installer(t);
+            Put(t, Installer.IeModeKey, "CompatTabIE7.exe", 11001);
+            Put(t, Installer.IeModeKey, "CompatTabIE8.exe", 8888);
+            Put(t, Installer.IeModeKey, "Other.exe", 9000);
+            Put(t, Hosts + "org.compattab.viewer.ie9", "Extra", "keep");
+            Check(i.GetStatus().State == SetupState.NotInstalled, "foreign values are not an installation");
+            Check((string)i.Install(true).KeptIeMode == "CompatTabIE7.exe: 11001" && i.GetStatus().State == SetupState.Installed && ProfilesReady(t, 7), "foreign profile value reported");
+            Check(Get(t, Hosts + Host(7), Installer.IeModeMark) == null && Get(t, Hosts + Host(8), Installer.IeModeMark) == null, "foreign profile values not claimed");
+            Put(t, Installer.IeModeKey, "CompatTabIE10.exe", 10000);
+            Put(t, Installer.IeModeKey, "CompatTab.exe", 8000);
+            Check((string)i.Install(true).KeptIeMode == "CompatTab.exe: 8000, CompatTabIE7.exe: 11001, CompatTabIE10.exe: 10000", "changed values reported");
+            i.Uninstall();
+            Check(string.Join(",", IeValues(t)) == "CompatTab.exe=8000,CompatTabIE10.exe=10000,CompatTabIE7.exe=11001,CompatTabIE8.exe=8888,Other.exe=9000", "foreign values kept after removal");
+            Check(string.Join(",", HostKeys(t)) == Host(9) && (string)Get(t, Hosts + Host(9), "Extra") == "keep" && Get(t, Hosts + Host(9), "") == null, "foreign value beside a profile host kept");
+
+            // Files that only share a name with a profile.
+            foreach (string name in new[] { "CompatTabIE9.exe", "org.compattab.viewer.ie9.json" })
+                foreach (bool update in new[] { false, true })
+                {
+                    t = NewTarget("files" + name.Length + update); i = new Installer(t);
+                    string mine = Path.Combine(t.Folder, name);
+                    if (update) PutOlder(t, i); else Directory.CreateDirectory(t.Folder);
+                    File.WriteAllText(mine, "mine");
+                    string untouched = Snapshot(t), detail = null;
+                    try { i.Install(true); } catch (SetupException e) { if (e.Code == SetupCode.Failed) detail = e.Detail; }
+                    Check(detail != null && detail.EndsWith(mine) && Snapshot(t) == untouched, "foreign file stops install " + name + update);
+                    Check(i.GetStatus().State == (update ? SetupState.OlderInstalled : SetupState.NotInstalled), "foreign file is not an installation " + name + update);
+                    if (update) Check(i.Uninstall().KeptFolder && File.ReadAllText(mine) == "mine" && Directory.GetFiles(t.Folder).Length == 1, "removal keeps foreign file " + name);
+                    File.Delete(mine);
+                    Check(Code(() => i.Install(true)) == 0 && ProfilesReady(t), "install after moving foreign file " + name + update);
+                    i.Uninstall();
+                }
+
+            // One profile registered from another folder.
+            t = NewTarget("profile-other"); i = new Installer(t);
+            string otherJson = Path.Combine(Base, "profile.json");
+            File.WriteAllText(otherJson, "{}");
+            Put(t, Hosts + Host(11), "", otherJson);
+            string before = Snapshot(t);
+            Check(i.GetStatus().State == SetupState.OtherLocation && i.GetStatus().RegisteredPath == otherJson && !i.GetStatus().HasOwnItems, "other profile location");
+            Check(Code(() => i.Install(true)) == SetupCode.OtherLocation && Code(() => i.Uninstall()) == SetupCode.OtherLocation && Snapshot(t) == before, "other profile location refused");
+            PutOlder(t, i);
+            before = Snapshot(t);
+            Check(Code(() => i.Install(true)) == SetupCode.OtherLocation && Snapshot(t) == before, "update refused for other profile location");
+            File.Delete(otherJson);
+            Check(Code(() => i.Install(true)) == 0 && ProfilesReady(t), "stale profile registration replaced");
+            File.WriteAllText(otherJson, "{}");
+            Put(t, Hosts + Host(11), "", otherJson);
+            Check(Code(() => i.Uninstall()) == 0 && !Directory.Exists(t.Folder) && string.Join(",", HostKeys(t)) == Host(11) &&
+                (string)Get(t, Hosts + Host(11), "") == otherJson && string.Join(",", IeValues(t)) == "CompatTabIE11.exe=11001", "own items removed, other profile registration kept");
+
+            // Every kind of damage to a profile is found and repaired.
+            t = NewTarget("damage"); i = new Installer(t);
+            i.Install(true);
+            installed = Snapshot(t);
+            var damage = new Dictionary<string, Action<int>>
+            {
+                { "program missing", n => File.Delete(ExePath(t, n)) },
+                { "program truncated", n => File.WriteAllBytes(ExePath(t, n), Payload(t).Take(700).ToArray()) },
+                { "manifest missing", n => File.Delete(JsonPath(t, n)) },
+                { "manifest changed", n => File.WriteAllText(JsonPath(t, n), File.ReadAllText(JsonPath(t, n)).Replace(Exe(n), "CompatTab.exe")) },
+                { "registration missing", n => { using (var k = t.Root.OpenSubKey(Hosts + Host(n), true)) k.DeleteValue(""); } },
+                { "mode missing", n => { using (var k = t.Root.OpenSubKey(Installer.IeModeKey, true)) k.DeleteValue(Exe(n)); } }
+            };
+            foreach (var item in damage)
+                for (int p = 0; p < 5; p++)
+                {
+                    item.Value(Profiles[p, 0]);
+                    Check(i.GetStatus().State == SetupState.NeedsRepair, item.Key + " found " + Profiles[p, 0]);
+                    Check(Code(() => i.Install(true)) == 0 && Snapshot(t) == installed && i.GetStatus().State == SetupState.Installed, item.Key + " repaired " + Profiles[p, 0]);
+                }
+            // Without any registration, the manifests still show that older programs belong to CompatTab.
+            t.Root.DeleteSubKeyTree("Software");
+            for (int p = 0; p < 5; p++) File.WriteAllText(ExePath(t, Profiles[p, 0]), "older app");
+            Check(i.GetStatus().State == SetupState.NeedsRepair && Code(() => i.Install(true)) == 0 && Snapshot(t) == installed, "repaired without registration");
+
+            // Windows can stop during an installation or a removal.
+            t = NewTarget("interrupted"); i = new Installer(t);
+            var change = new SetupTransaction(t.Root, t.WorkRoot);
+            i.Install(true);
+            byte[] json7 = File.ReadAllBytes(JsonPath(t, 7));
+            i.Uninstall();
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllBytes(JsonPath(t, 7), json7);
+            Check(i.GetStatus().State == SetupState.NeedsRepair, "interrupted profile found");
+            File.WriteAllText(ExePath(t, 7), "partial");
+            Check(Code(() => i.Uninstall()) == 0 && !Directory.Exists(t.Folder), "interrupted profile removed");
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllBytes(ExePath(t, 8), Payload(t));
+            Check(Code(() => i.Install(true)) == 0 && ProfilesReady(t), "identical program adopted");
+
+            // Any running profile blocks setup, and nothing changes.
+            string running = Snapshot(t);
+            for (int p = 0; p < 5; p++)
+                using (var app = Process.Start(new ProcessStartInfo(ExePath(t, Profiles[p, 0]), "--sleep") {UseShellExecute=false,CreateNoWindow=true}))
+                {
+                    Thread.Sleep(300);
+                    Check(Code(() => i.Install(false)) == SetupCode.AppRunning, "install while running " + Profiles[p, 0]);
+                    Check(Code(() => i.Uninstall()) == SetupCode.AppRunning, "uninstall while running " + Profiles[p, 0]);
+                    app.Kill(); app.WaitForExit();
+                }
+            Check(Snapshot(t) == running, "unchanged while a profile runs");
+            // A foreign program with the same name does not block removal.
+            var foreign = NewTarget("running-foreign"); var other = new Installer(foreign);
+            PutOlder(foreign, other);
+            File.WriteAllBytes(ExePath(foreign, 10), Payload(foreign).Concat(new byte[] { 0 }).ToArray());
+            using (var app = Process.Start(new ProcessStartInfo(ExePath(foreign, 10), "--sleep") {UseShellExecute=false,CreateNoWindow=true}))
+            {
+                Thread.Sleep(300);
+                Check(other.Uninstall().KeptFolder && File.Exists(ExePath(foreign, 10)), "running foreign program kept");
+                app.Kill(); app.WaitForExit();
+            }
+
+            // A failure in the middle of the profiles restores the earlier ones.
+            using (File.Open(JsonPath(t, 10), FileMode.Open, FileAccess.Read, FileShare.Read))
+                Check(Code(() => i.Uninstall()) == SetupCode.Failed, "locked profile fails uninstall");
+            Check(Snapshot(t) == running && i.GetStatus().State == SetupState.Installed, "uninstall rollback with profiles");
+            File.Delete(ExePath(t, 7));
+            File.WriteAllText(ExePath(t, 8), "older app");
+            using (var k = t.Root.OpenSubKey(Installer.IeModeKey, true)) k.DeleteValue(Exe(9));
+            t.Root.DeleteSubKeyTree(Hosts + Host(8));
+            File.WriteAllText(JsonPath(t, 10), "old json");
+            before = Snapshot(t);
+            using (File.Open(JsonPath(t, 10), FileMode.Open, FileAccess.Read, FileShare.Read))
+                Check(Code(() => i.Install(true)) == SetupCode.Failed, "locked profile fails install");
+            Check(Snapshot(t) == before, "install rollback with profiles");
+            Check(Code(() => i.Install(true)) == 0 && ProfilesReady(t) && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "install after rollback");
+
+            // A late failure after every profile was registered, for a new installation and for an update.
+            t = NewTarget("profile-rollback"); i = new Installer(t);
+            string list = Path.GetDirectoryName(Installer.AppsKey);
+            t.Root.CreateSubKey(Path.GetDirectoryName(list)).Dispose();
+            t.Root.CreateSubKey(list, RegistryKeyPermissionCheck.Default, RegistryOptions.Volatile).Dispose();
+            Put(t, Installer.IeModeKey, "CompatTabIE7.exe", 11001);
+            Put(t, Hosts + Host(9), "Extra", "keep");
+            before = Snapshot(t);
+            Check(Code(() => i.Install(true)) == SetupCode.Failed && Snapshot(t) == before, "late failure removes all profiles");
+
+            // Chrome can start a new profile before a later step fails. A later setup clears the renamed program.
+            t = NewTarget("profile-undo"); i = new Installer(t);
+            Directory.CreateDirectory(t.Folder);
+            File.WriteAllText(ExePath(t, 8), "older app");
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.WriteFile(ExePath(t, 8), Payload(t));
+            using (var app = Process.Start(new ProcessStartInfo(ExePath(t, 8), "--sleep") {UseShellExecute=false,CreateNoWindow=true}))
+            {
+                Thread.Sleep(300);
+                Check(change.Rollback() && File.ReadAllText(ExePath(t, 8)) == "older app", "rollback while a new profile runs");
+                app.Kill(); app.WaitForExit();
+            }
+            File.Delete(ExePath(t, 8));
+            Check(Code(() => i.Install(false)) == 0 && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "later setup clears the moved profile");
         }
 
         static void Tests()
@@ -267,13 +528,15 @@ namespace CompatTab
             {
                 var thread = new Thread(() =>
                 {
-                    using (var m = new Mutex(false, @"Global\CompatTab.Setup." + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value))
+                    using (var m = new Mutex(false, t.LockName))
                     { m.WaitOne(); held.Set(); done.WaitOne(); m.ReleaseMutex(); }
                 });
                 thread.Start(); held.WaitOne();
                 Check(Code(() => i.Install(true)) == SetupCode.SetupBusy, "busy");
                 done.Set(); thread.Join();
             }
+            // Only reads the target of the real setup. Older versions use the same lock.
+            Check(SetupTarget.ForCurrentUser().LockName == @"Global\CompatTab.Setup." + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value, "lock shared with older versions");
 
             var cultures = new[] { "ko-KR", "ko", "ja-JP", "zh-CN", "zh-SG", "zh-Hans", "zh-TW", "zh-HK", "zh-Hant-TW", "zh-Hans-HK", "en-US", "fr-FR", "" };
             Check(string.Join(",", cultures.Select(SetupText.DetectLanguage)) == "1,1,2,3,3,3,4,4,4,3,0,0,0", "languages");

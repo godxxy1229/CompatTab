@@ -18,6 +18,16 @@
     <div id="origin"><bdi id="originText" dir="ltr"></bdi></div>
   </div>
   <span id="status" role="status"></span>
+  <div id="tools" hidden>
+    <select id="sessionMode" data-tip="modeLabel" autocomplete="off"></select>
+    <button id="java" aria-controls="panel" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5m0-9v.4"/></svg><span>Java</span></button>
+  </div>
+  <div id="panel" hidden>
+    <p id="panelText" role="alert"></p>
+    <div id="choices" role="group" aria-labelledby="panelText" hidden></div>
+    <button id="reopen" class="primary" data-text="modeReopen"></button>
+    <button id="dismiss"></button>
+  </div>
   <div id="buttons" hidden>
     <button id="popups" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6M4 7v13h13v-5M13 4h8v8h-8z"/><path class="slash" d="m3 3 18 18"/></svg><span id="popupLabel"></span></button>
     <button id="fullscreen" data-tip="fullscreen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
@@ -46,6 +56,12 @@
           <label for="url" data-text="urlLabel"></label>
           <input id="url" inputmode="url" dir="ltr" placeholder="https://intranet.example" maxlength="4096" autocomplete="off" spellcheck="false" required>
           <p id="error" role="alert" data-text="invalid" hidden></p>
+        </div>
+        <div id="modes" hidden>
+          <label for="mode" data-text="modeLabel"></label>
+          <select id="mode" aria-describedby="modeHint"></select>
+          <p id="modeError" role="alert" data-text="modeFailedOpen" hidden></p>
+          <p id="modeHint" data-text="modeHint"></p>
         </div>
         <p data-text="privacy" id="privacy"></p>
         <p data-text="agreement" id="agreement"></p>

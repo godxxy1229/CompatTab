@@ -226,5 +226,41 @@
   },
   "privateInfo": {
     "message": "一度サイトを開いた後は、プライベート IPv4 アドレス（10.x.x.x、172.16～31.x.x、192.168.x.x）のページで CompatTab ボタンを押すとすぐに開きます。ほかのサイトでは毎回確認します。"
+  },
+  "modeLabel": {
+    "message": "IE モード"
+  },
+  "modeDefault": {
+    "message": "既定のモード"
+  },
+  "modeHint": {
+    "message": "既定のモードでは、この PC の現在の設定を使います。サイトに必要な場合だけ、ほかのモードを選んでください。"
+  },
+  "modeConfirm": {
+    "message": "選んだモードで最初のアドレスを開き直しますか？保存していない入力は失われ、再ログインが必要になる場合があります。"
+  },
+  "modeReopen": {
+    "message": "開き直す"
+  },
+  "modeFailed": {
+    "message": "選んだモードを開始できませんでした。現在のセッションはそのまま続いています。"
+  },
+  "modeFailedOpen": {
+    "message": "選んだモードを開始できませんでした。アドレスは送信されていません。既定のモードに戻しました。"
+  },
+  "dismiss": {
+    "message": "閉じる"
+  },
+  "javaMissing": {
+    "message": "Java プラグインが見つかりません"
+  },
+  "javaUnknown": {
+    "message": "Java プラグインを確認できません"
+  },
+  "javaMissingInfo": {
+    "message": "Java アプレットには 32 ビット版 Java 8 のブラウザプラグインが必要ですが、この PC では見つかりませんでした。Java アプレットを使わないサイトには影響しません。"
+  },
+  "javaUnknownInfo": {
+    "message": "32 ビット版 Java 8 のブラウザプラグインの有無を確認できませんでした。必要なのは Java アプレットを使うサイトだけです。"
   }
 }

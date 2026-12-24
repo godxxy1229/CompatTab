@@ -226,5 +226,41 @@
   },
   "privateInfo": {
     "message": "打开过一次网站后，在私有 IPv4 地址（10.x.x.x、172.16～31.x.x、192.168.x.x）的页面上点击 CompatTab 按钮会直接打开。其他网站每次都会先确认。"
+  },
+  "modeLabel": {
+    "message": "IE 模式"
+  },
+  "modeDefault": {
+    "message": "默认模式"
+  },
+  "modeHint": {
+    "message": "默认模式沿用此电脑上的现有设置。仅在网站需要时选择其他模式。"
+  },
+  "modeConfirm": {
+    "message": "要用所选模式重新打开初始地址吗？未保存的输入内容会丢失，并且可能需要重新登录。"
+  },
+  "modeReopen": {
+    "message": "重新打开"
+  },
+  "modeFailed": {
+    "message": "无法启动所选模式。当前会话保持不变。"
+  },
+  "modeFailedOpen": {
+    "message": "无法启动所选模式。网址尚未发送，已恢复为默认模式。"
+  },
+  "dismiss": {
+    "message": "关闭"
+  },
+  "javaMissing": {
+    "message": "未找到 Java 插件"
+  },
+  "javaUnknown": {
+    "message": "无法检查 Java 插件"
+  },
+  "javaMissingInfo": {
+    "message": "Java 小程序需要 32 位 Java 8 浏览器插件，但此电脑上未找到该插件。不使用 Java 小程序的网站不受影响。"
+  },
+  "javaUnknownInfo": {
+    "message": "无法确认是否装有 32 位 Java 8 浏览器插件。只有使用 Java 小程序的网站才需要它。"
   }
 }

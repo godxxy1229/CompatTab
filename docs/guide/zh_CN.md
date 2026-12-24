@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · [English](en.md) · [日本語](ja.md) · **简体中文** · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.6 和扩展程序 1.1.6** · 扩展程序尚未在 Chrome 应用商店公开上架。计划以不公开列出的方式提供，仅能通过直接链接打开，并且需要通过商店审核。在获得商店链接之前，请使用 [1.1.6 源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip)和[已签名的 Windows 安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe)。如需自行构建，请参阅 [BUILD.md](../../BUILD.md#local-build)。
+> **Windows 1.2.0 和扩展程序 1.2.0** · 扩展程序尚未在 Chrome 应用商店公开上架。计划以不公开列出的方式提供，仅能通过直接链接打开，并且需要通过商店审核。在获得商店链接之前，请使用 [1.2.0 源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip)和[已签名的 Windows 安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe)。如需自行构建，请参阅 [BUILD.md](../../BUILD.md#local-build)。
 
 CompatTab 使用贴合 Chrome 标签页位置的 Windows 查看器，打开需要 Internet Explorer 引擎或 ActiveX 的网站。软件免费，无需注册账号。本软件为非官方工具，与 Microsoft 和 Google 没有关联。
 
@@ -15,9 +15,9 @@ CompatTab 使用贴合 Chrome 标签页位置的 Windows 查看器，打开需�
 
 ## 安装
 
-1. 如果有商店链接，请从该链接添加 **CompatTab**。否则，请解压 [1.1.6 源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip)，在 `chrome://extensions` 开启开发者模式，并加载其中的 `extension` 文件夹。请保留该文件夹。如需始终显示按钮，请在 Chrome 的扩展程序菜单中将其固定。
+1. 如果有商店链接，请从该链接添加 **CompatTab**。否则，请解压 [1.2.0 源码压缩包](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip)，在 `chrome://extensions` 开启开发者模式，并加载其中的 `extension` 文件夹。请保留该文件夹。如需始终显示按钮，请在 Chrome 的扩展程序菜单中将其固定。
 2. 打开需要访问的网站，点击 CompatTab 按钮。原标签页会保留。
-3. CompatTab 会检查 Windows 配套应用，此时不会发送网址。出现安装页面后，点击**下载 Windows 安装程序**，保存 `CompatTab-Setup.exe`。如果您自行加载了文件夹，则不会显示此按钮，请下载[已签名的 Windows 安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe)。
+3. CompatTab 会检查 Windows 配套应用，此时不会发送网址。出现安装页面后，点击**下载 Windows 安装程序**，保存 `CompatTab-Setup.exe`。如果您自行加载了文件夹，则不会显示此按钮，请下载[已签名的 Windows 安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe)。
 4. 右键点击该文件，打开**属性 > 数字签名**。在列表中选择签名并查看详细信息，确认签名有效。如果没有签名或签名无效，请勿运行。
 5. 运行安装程序。除非网站需要更旧的文档模式，否则请保持选中 IE11 选项。
 6. 返回 CompatTab 标签页后，会自动重新检查连接。如果页面没有变化，请点击**检查连接**。
@@ -43,6 +43,9 @@ CompatTab 不会转移 Chrome 的 Cookie、密码、已填写的表单或 POST �
 
 ## 使用查看器
 
+- 默认模式使用安装时的设置。两端均为 1.2.0 时，可在打开前或标签页顶部选择模式。单独启动时可在输入网址时选择。网站可指定其他模式，状态栏显示实际模式。
+- 切换模式会从原始网址开始新会话。请先保存工作，输入内容和弹出窗口授权不会保留。
+- 仅在检测到 Java 小程序标记时检查插件。如出现提示，请向网站管理员咨询已签名的小程序和 32 位 Java 8 浏览器插件。请保持安全设置不变。本程序不含 Java。
 - 使用**后退**和**前进**切换页面。**重新打开初始地址**会返回最初打开的地址。
 - 工具栏显示主页面的协议、主机和端口，以及检测到的 IE 文档模式。
 - 默认状态为**已阻止弹出窗口**。点击后切换为**已允许弹出窗口**，再重新执行页面操作。最多可同时打开 4 个弹出窗口，会话结束后授权失效。
@@ -90,7 +93,7 @@ Chrome 会自动更新从商店安装的扩展程序。如果您自行加载了 
 | ActiveX 无法运行 | 安装网站官方提供的 32 位控件，并检查单位的 Windows 策略。不支持仅有 64 位版本的控件。请勿降低 Windows 安全设置。 |
 | 登录时页面跳转被阻止 | 请确认扩展程序和 Windows 应用均为 1.1.5 或更高版本，然后尝试直接打开最终的 HTTPS 地址。跨多个网站的登录仍可能无法使用。请参阅[前往其他网站](#前往其他网站)。 |
 | 弹出窗口无法打开 | 切换为**已允许弹出窗口**后重试。如果已打开 4 个弹出窗口，请先关闭一个。来自其他 HTTPS 网站的弹出窗口还要求扩展程序和 Windows 应用均为 1.1.5 或更高版本，并需要您允许该网站。 |
-| 旧页面在 IE11 模式下显示异常 | 关闭 CompatTab，重新运行安装程序并取消选中 IE11 选项。 |
+| 旧页面在 IE11 模式下显示异常 | 请选择网站推荐的模式。 |
 
 ## 限制与安全
 

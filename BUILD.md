@@ -1,6 +1,12 @@
 # Building CompatTab
 
-This source builds version 1.1.6 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+This source builds version 1.2.0 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+
+### Document modes and Java
+
+Version 1.2.0 adds optional `profile` and `modes` fields to the native greeting. Profile 0 keeps the installation setting for `CompatTab.exe`. Each numbered mode has a separate native host and executable name. All six files use the same embedded viewer bytes, extension ID and protocol. The installer uses `tools/ModeProfiles.cs` for IE7 through IE11. Only installed profiles with matching emulation settings are offered. During navigation the viewer reports the actual document mode, which can follow a site's own compatibility directive. A mode switch requires a fresh connection and opens the initial address after confirmation. A failed handshake leaves the current session open. Existing apps without these fields continue to use the original connection.
+
+On document completion the Windows viewer looks for Java applet markup in the document and accessible frames, with bounded traversal. It checks the local x86 plug-in registration only when needed. The optional `java` state field is null, `missing`, `unknown` or `registered`. A registration cannot establish that an applet ran. Late additions to a page can go undetected. The build ships no Java runtime or applet.
 
 Both sides use protocol 1. The app offers `navigation: 1` in its greeting. The extension echoes it in the open message only if offered. This enables HTTP to HTTPS on the same host, approval of other HTTPS sites and the current site display. If either side is 1.1.4 or older, the original same-origin rules apply. Permission to visit another site can only be given in the Windows dialog.
 
@@ -17,6 +23,8 @@ Run from the repository root in PowerShell.
 .\tests\Offline.ps1
 .\tests\Prompt.ps1
 .\tests\Engine.ps1
+.\tests\Modes.ps1
+.\tests\Java.ps1
 .\tests\Installer.ps1
 ```
 
@@ -46,9 +54,11 @@ node tests/ui.cjs
 
 - Offline tests check addressing, message parsing, permissions and version handling. Installer tests use private registry hive files and a dummy payload under `bin\setup-tests`. The optional `-Shots` switch captures setup previews there.
 - Prompt tests check the default answer and five localized layouts without opening a window. Engine tests exercise hidden Windows WebBrowser controls against two loopback ports. They check frames, pop-ups, form submission, an unapproved redirect and recovery. They do not establish a TLS connection or log in. Windows may retain local fixture URLs in its browsing data.
+- Modes tests run six x86 viewers concurrently with private per-process registry hives. A loopback page checks document modes, site overrides, and MSXML. Java tests use inert documents and simulated registrations, plus a read-only check of the installed plug-in. To test execution separately, use a trusted, signed sandbox applet on a controlled test machine with a compatible 32-bit Java 8 browser plug-in. Keep normal security prompts and policies in force. Never package the runtime, signing credentials or a signed test applet with the project.
 - UI tests use a local fixture and simulated Chrome and host messages. Screenshots in `bin\screenshots` show the extension screens in five locales. They do not prove ActiveX support.
 - StoreShots creates three 1280×800 images per locale under `dist\CompatTab-Screens-<version>`. The viewer image combines the headless extension header with a test page rendered by the Windows IE control using a process-local loopback proxy. The other images show confirmation and setup. Check the contact sheet and compare with the installed build before submission. Only the three PNGs in each locale folder are store assets.
 - Integration tests temporarily install the real companion for the current user, set the IE11 value for CompatTab.exe and register the native host. They refuse to replace an existing installation and attempt removal in a finally block. Use a clean test account. The browser launches with a temporary profile. The loopback fixture checks actual document mode, MSXML activation, pop-up consent, navigation, tab visibility, detach and termination. The toolbar event handler is invoked in the extension worker by the test.
+- If the matching companion is already installed, run `node tests/chrome.cjs .` to test it without changing the installation. On a machine without a 32-bit Java plug-in, add `--java-missing` to test the notice and its removal on navigation. This test serves an empty object tag with no applet code.
 - After a failed run, close any test viewer and run the setup again to remove the test installation if necessary. Windows Settings can also remove CompatTab.
 
 ## Packaging and signing

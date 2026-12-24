@@ -82,8 +82,13 @@ namespace CompatTab
 
         public static void Send(object message)
         {
+            Write(Console.OpenStandardOutput(), message);
+        }
+
+        internal static void Write(Stream output, object message)
+        {
             byte[] data = Utf8.GetBytes(new JavaScriptSerializer().Serialize(message));
-            Stream output = Console.OpenStandardOutput();
+            if (data.Length > 8192) throw new InvalidDataException();
             output.Write(BitConverter.GetBytes(data.Length), 0, 4);
             output.Write(data, 0, data.Length);
             output.Flush();

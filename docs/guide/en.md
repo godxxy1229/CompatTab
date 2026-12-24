@@ -2,7 +2,7 @@
 
 [한국어](ko.md) · **English** · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Windows 1.1.6 and extension 1.1.6.** The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. Until you have a store link, use the [1.1.6 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip) and the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe). To build your own copy, see [BUILD.md](../../BUILD.md#local-build).
+> **Windows 1.2.0 and extension 1.2.0.** The extension is not generally available in the Chrome Web Store. An unlisted item, opened only by direct link, is planned and depends on store review. Until you have a store link, use the [1.2.0 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip) and the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe). To build your own copy, see [BUILD.md](../../BUILD.md#local-build).
 
 CompatTab opens websites that need the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. It is free, needs no account and is not affiliated with Microsoft or Google.
 
@@ -15,9 +15,9 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 
 ## Install
 
-1. If you have a store link, add **CompatTab** from it. Otherwise, extract the [1.1.6 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.1.6.zip), turn on Developer mode at `chrome://extensions`, choose **Load unpacked** and select the `extension` folder. Keep that folder in place. Pin CompatTab from Chrome's Extensions menu if you want the button to stay visible.
+1. If you have a store link, add **CompatTab** from it. Otherwise, extract the [1.2.0 source archive](https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip), turn on Developer mode at `chrome://extensions`, choose **Load unpacked** and select the `extension` folder. Keep that folder in place. Pin CompatTab from Chrome's Extensions menu if you want the button to stay visible.
 2. Open the website you need and click the CompatTab button. Your original tab stays open.
-3. CompatTab checks for its Windows app. No website address is sent during this check. When the setup screen appears, click **Download Windows installer** and save `CompatTab-Setup.exe`. If you loaded the folder yourself, that button is not shown, so use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.1.6/CompatTab-Setup.exe).
+3. CompatTab checks for its Windows app. No website address is sent during this check. When the setup screen appears, click **Download Windows installer** and save `CompatTab-Setup.exe`. If you loaded the folder yourself, that button is not shown, so use the [signed Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe).
 4. Right-click the file and open **Properties > Digital Signatures**. Select the signature and click **Details**. Run the file only if Windows says "This digital signature is OK."
 5. Run the installer. Keep the IE11 option selected unless your site needs an older document mode.
 6. Return to the CompatTab tab. It checks the connection again automatically. If the screen does not change, click **Check connection**.
@@ -43,6 +43,9 @@ Chrome cookies, passwords, form entries and POST requests are not transferred. S
 
 ## Use the viewer
 
+- Default follows setup. With both parts at 1.2.0, select a mode before opening or in the tab toolbar. The standalone app offers it next to the address entry. A site can specify its own mode. The status shows the actual version.
+- Switching starts a fresh session at the original address. Save your work first. Form entries and pop-up permissions do not carry over.
+- The viewer checks the plug-in only when it detects Java applet markup. For a Java notice, ask the site provider about its signed applet and the 32-bit Java 8 browser plug-in. Keep security settings unchanged. Java is not bundled.
 - **Back** and **Forward** move through pages. **Reopen the original address** returns to the page you started with.
 - The toolbar shows the protocol, host and port of the main page and the detected IE document mode.
 - **Pop-ups blocked** is the default. Click it to change to **Pop-ups allowed**, then repeat the action on the page. Up to four pop-ups can be open. The permission ends with the session.
@@ -90,7 +93,7 @@ When a newer Windows app is required, CompatTab shows the installed and required
 | ActiveX does not run | Install the site's official 32-bit control and check your organization's Windows policy. Controls available only in 64-bit form are not supported. Keep your Windows security settings unchanged. |
 | Navigation stops during sign-in | Check that the extension and the Windows app are both 1.1.5 or later, then try opening the final HTTPS address directly. Sign-in across several sites may still not work. See [Moving between sites](#moving-between-sites). |
 | A pop-up does not open | Change to **Pop-ups allowed** and try again. If four pop-ups are open, close one first. Pop-ups from another HTTPS site also need version 1.1.5 or later of both parts and your approval. |
-| An old page looks broken in IE11 mode | Close CompatTab, run setup again and clear the IE11 option. |
+| An old page looks broken in IE11 mode | Choose the mode recommended by the site. |
 
 ## Limits and safety
 

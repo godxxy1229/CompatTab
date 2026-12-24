@@ -29,7 +29,7 @@ const SITE="http://intranet.example";
 const WIDTH=1280, HEIGHT=800;
 // Each view fills 1280x800 pixels. Display scaling keeps the two launcher screens readable at 640x400.
 // The setup screen has less text, so it uses a larger scale.
-const VIEWS=[[1280,800,1],[1024,640,1.25],[800,500,1.6]].map(([width,height,scale])=>({viewport:{width,height},deviceScaleFactor:scale}));
+const VIEWS=[[1280,800,1],[1120,700,8/7],[800,500,1.6]].map(([width,height,scale])=>({viewport:{width,height},deviceScaleFactor:scale}));
 const root=path.join(__dirname,"..");
 const folder=path.join(root,"extension");
 const output=path.join(root,"dist","CompatTab-Screens-"+VERSION);
@@ -110,7 +110,8 @@ async function visit(locale,options,run) {
     page.on("pageerror",error=>errors.push(error.message));
     page.on("console",message=>{ if (message.type()==="error") errors.push(message.text()); });
     await page.addInitScript(stub,{locale:locale==="en"?"en_US":locale,messages:text[locale],address:SITE+"/orders?lang="+locale,
-      hello:options.installed && {type:"hello",version:release.version,protocol:CONFIG.protocol,navigation:1}});
+      hello:options.installed && {type:"hello",version:release.version,protocol:CONFIG.protocol,navigation:1,
+        profile:0,modes:[7,8,9,10,11]}});
     await page.goto(base+"/viewer.html#one-use-ticket");
     await run(page,text[locale]);
     assert.deepEqual(errors,[],"page errors");
@@ -238,7 +239,7 @@ const NOTES=[
   "There are 15 opaque RGB PNG files at 1280×800, three for each of "+LOCALES.join(", ")+". ~contact-sheet.png~ shows them together for local review. Do not upload it.","",
   "| File | Contents | Page scale |","| --- | --- | --- |",
   "| ~01-viewer.png~ | Extension header with a sample site below it | 1 |",
-  "| ~02-confirm.png~ | Site confirmation before the first opening | 1.25 |",
+  "| ~02-confirm.png~ | Site confirmation and document mode | 8/7 |",
   "| ~03-setup.png~ | Setup page when the Windows app is missing | 1.6 |","",
   "## How the pictures are made","",
   "- Headless Chromium runs the current files in ~extension~ with simulated Chrome and Windows app messages, as in ~tests/ui.cjs~.",

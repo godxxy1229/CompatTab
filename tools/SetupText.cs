@@ -12,7 +12,7 @@ namespace CompatTab
         IeOption, IeHint, Footer,
         Install, Update, Reinstall, Repair, Remove, Close, Working, ConfirmRemove,
         KeptIeMode, KeptFolder,
-        Failed, RollbackIncomplete, PackageDamaged, AppRunning, SetupBusy
+        Failed, RollbackIncomplete, PackageDamaged, AppRunning, SetupBusy, FileConflict
     }
 
     internal sealed class SetupText
@@ -56,6 +56,7 @@ namespace CompatTab
 
         internal string Describe(SetupException error)
         {
+            if (error.FileConflict) return this[SetupMessage.FileConflict] + "\n" + error.Detail;
             switch (error.Code)
             {
                 case SetupCode.OtherLocation: return this[SetupMessage.OtherTitle] + "\n" + Format(SetupMessage.OtherDetail, error.Detail);
@@ -160,13 +161,19 @@ namespace CompatTab
                 "如果不再需要擴充功能，請一併從 Chrome 中移除。");
 
             add(SetupMessage.IeOption,
-                "Use IE11 mode (recommended)", "IE11 모드 사용 (권장)", "IE11 モードを使用する (推奨)", "使用 IE11 模式（推荐）", "使用 IE11 模式（建議）");
+                "Use IE11 by default (recommended)", "IE11을 기본으로 사용 (권장)", "既定で IE11 を使用 (推奨)", "默认使用 IE11（推荐）", "預設使用 IE11（建議）");
             add(SetupMessage.IeHint,
-                "Affects only CompatTab. Any existing setting is kept. If an old page looks wrong, clear this box and reinstall.",
-                "기존 설정은 유지됩니다. 화면이 깨지면 체크를 풀고 다시 설치하세요.",
-                "CompatTab にのみ適用され、既存の設定は維持されます。古いページの表示が崩れる場合は、チェックを外して再インストールしてください。",
-                "仅用于 CompatTab，已有设置会保留。如果旧页面显示异常，请取消勾选并重新安装。",
-                "僅用於 CompatTab，既有設定會保留。如果舊頁面顯示異常，請取消勾選並重新安裝。");
+                "Applies only to CompatTab. You can choose IE7 to IE11 in each tab.",
+                "CompatTab에만 적용됩니다. 각 탭에서 IE7~IE11을 선택할 수 있습니다.",
+                "CompatTab だけに適用されます。タブごとに IE7～IE11 を選べます。",
+                "仅用于 CompatTab。每个标签页可单独选择 IE7 至 IE11。",
+                "僅用於 CompatTab。每個分頁可單獨選擇 IE7 至 IE11。");
+            add(SetupMessage.FileConflict,
+                "Setup kept an existing file. Move or rename it and try again.",
+                "같은 이름의 파일이 있어 설치를 멈췄습니다. 파일을 옮기거나 이름을 바꾸고 다시 시도하세요.",
+                "同名のファイルがあります。移動または名前を変更して再試行してください。",
+                "已保留同名文件。请将其移动或重命名后重试。",
+                "已保留同名檔案。請將其移動或重新命名後再試一次。");
             add(SetupMessage.Footer,
                 "Installs only for your Windows account. No administrator rights needed.",
                 "현재 Windows 사용자에게만 설치됩니다. 관리자 권한은 필요 없습니다.",

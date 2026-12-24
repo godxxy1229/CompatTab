@@ -1,6 +1,6 @@
 # Store listing · English (en)
 
-> This text is for version 1.1.6. Enter it after the signed 1.1.6 Windows installer is public. The title and summary come from `extension/_locales/en/messages.json`, so change both places together.
+> This text is for version 1.2.0. Enter it after the signed 1.2.0 Windows installer is public. The title and summary come from `extension/_locales/en/messages.json`, so change both places together.
 
 ## Title
 
@@ -16,6 +16,8 @@ Open legacy sites that need Internet Explorer or 32-bit ActiveX controls. Requir
 Open older sites that need Internet Explorer or 32-bit ActiveX from Chrome on Windows. CompatTab also needs a free companion app, which you install once.
 
 Click CompatTab on the page you want to open. If prompted, check the address and click “Open with CompatTab”. You can open public websites, intranets and device settings pages without registering them first.
+
+With version 1.2.0 of both the extension and the app, you can choose IE 7–11 for each tab. If a page needs a missing 32-bit Java plug-in, CompatTab lets you know. It does not install Java.
 
 Moving to other sites
 • When a page leads to another HTTPS site, the Windows app asks first. Your approval lasts until you close that viewer.

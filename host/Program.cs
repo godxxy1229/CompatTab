@@ -10,17 +10,24 @@ namespace CompatTab
         [STAThread]
         static int Main(string[] args)
         {
-            bool direct = args.Length == 0 || (args.Length == 1 && args[0] == "--window");
+            bool selected = args.Length == 1 && args[0] == "--selected-window";
+            bool direct = selected || args.Length == 0 || (args.Length == 1 && args[0] == "--window");
             if (!direct && args[0] != Protocol.Origin) return 2;
             try
             {
-                Stream input = direct ? null : Console.OpenStandardInput();
-                Command first = direct ? null : Protocol.Read(input);
-                if (!direct)
+                var modes = Profiles.Available();
+                int profile = Profiles.Current;
+                if (profile != 0 && Array.IndexOf(modes, profile) < 0)
+                    throw new InvalidOperationException();
+                Stream input = direct && !selected ? null : Console.OpenStandardInput();
+                Command first = null;
+                if (input != null)
                 {
+                    first = Protocol.Read(input);
                     if (first.type != "hello") return 2;
                     Strings.SetLanguage(first.locale);
-                    Protocol.Send(new { type = "hello", version = ReleaseInfo.Version, protocol = ReleaseInfo.Protocol, navigation = 1 });
+                    if (!direct) Protocol.Send(new { type = "hello", version = ReleaseInfo.Version,
+                        protocol = ReleaseInfo.Protocol, navigation = 1, modes, profile });
                     try { first = Protocol.Read(input); }
                     catch (EndOfStreamException) { return 0; }
                     if (first.type != "open") return 2;
@@ -30,8 +37,14 @@ namespace CompatTab
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                var uri = direct ? Launcher.Prompt() : first.target;
+                int choice = profile;
+                var uri = first == null ? Launcher.Prompt(modes, ref choice) : first.target;
                 if (uri == null) return 0;
+                if (choice != profile)
+                {
+                    Profiles.Launch(choice, uri);
+                    return 0;
+                }
                 using (var form = new Viewer(WindowFinder.Parent(args), direct, uri))
                 {
                     // Use a separate dispatcher: ShowInTaskbar can recreate the form HWND.

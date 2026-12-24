@@ -1,6 +1,6 @@
 # 商店文案 · 繁體中文 (zh_TW)
 
-> 本文案用於 1.1.6。請在公開已簽署的 1.1.6 Windows 安裝程式之後填寫。標題和摘要取自 `extension/_locales/zh_TW/messages.json`，修改時請同步更新兩處。
+> 本文案用於 1.2.0。請在公開已簽署的 1.2.0 Windows 安裝程式之後填寫。標題和摘要取自 `extension/_locales/zh_TW/messages.json`，修改時請同步更新兩處。
 
 ## 標題
 
@@ -16,6 +16,8 @@ CompatTab – 舊版網站檢視器
 這是一款僅適用於 Windows 的擴充功能，可從 Chrome 開啟需要 Internet Explorer 或 32 位元 ActiveX 的舊版網站。須另外安裝一次免費的配套應用程式。
 
 在目標網頁按一下 CompatTab。若出現確認提示，請核對網址並按一下「使用 CompatTab 開啟」。無須事先登錄，即可開啟公開網站、企業內網和裝置管理頁面。
+
+將擴充功能與 Windows 應用程式都更新至 1.2.0 後，可為各分頁選擇 IE7 至 IE11。若網頁需要 Java 小程式卻找不到 32 位元外掛程式，CompatTab 會顯示提示。系統不會自動安裝 Java。
 
 前往其他網站
 • 頁面要前往其他 HTTPS 網站時，Windows 應用程式會先詢問您。授權在關閉該檢視器之前有效。

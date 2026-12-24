@@ -202,7 +202,7 @@ namespace CompatTab
         {
             if (!Directory.Exists(folder) || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) return;
             foreach (string prefix in new[] { NewPrefix, OldPrefix })
-                foreach (string file in new[] { Installer.SetupName, Installer.AppName, ReleaseInfo.Host + ".json" })
+                foreach (string file in Installer.FileNames)
                     Succeeds(() => DeleteFile(Path.Combine(folder, prefix + file)));
             string marker = Path.Combine(folder, Marker);
             if (Directory.EnumerateFileSystemEntries(folder).Any(f => f != marker)) return;
@@ -218,7 +218,7 @@ namespace CompatTab
             File.Delete(path);
         }
 
-        static bool HasContent(string path, byte[] data)
+        internal static bool HasContent(string path, byte[] data)
         {
             var file = new FileInfo(path);
             return file.Exists && file.Length == data.Length && File.ReadAllBytes(path).SequenceEqual(data);

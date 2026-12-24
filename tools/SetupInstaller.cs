@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -17,12 +18,14 @@ namespace CompatTab
     {
         internal readonly SetupCode Code;
         internal readonly string Detail;
+        internal readonly bool FileConflict;
 
-        internal SetupException(SetupCode code, string detail = null, Exception inner = null)
+        internal SetupException(SetupCode code, string detail = null, Exception inner = null, bool fileConflict = false)
             : base(detail ?? code.ToString(), inner)
         {
             Code = code;
             Detail = detail;
+            FileConflict = fileConflict;
         }
     }
 
@@ -36,17 +39,35 @@ namespace CompatTab
 
     internal sealed class SetupResult
     {
-        internal object KeptIeMode;     // An IE mode value that this setup did not create.
+        internal object KeptIeMode;     // IE mode values that this setup did not create.
         internal bool KeptFolder;       // The folder holds files that do not belong to CompatTab.
     }
 
-    // Everything the installer reads from or writes to. Tests supply their own folders and registry hive.
+    // One native messaging host and the program it starts. Windows selects the IE mode by program file name,
+    // so every IE profile has its own copy of CompatTab.exe and its own host.
+    internal sealed class SetupHost
+    {
+        internal readonly string Name, Key, AppName, AppPath, ManifestPath;
+        internal readonly int IeMode;
+
+        internal SetupHost(string folder, string name, string appName, int ieMode)
+        {
+            Name = name;
+            Key = Installer.HostsKey + name;
+            AppName = appName;
+            AppPath = Path.Combine(folder, appName);
+            ManifestPath = Path.Combine(folder, name + ".json");
+            IeMode = ieMode;
+        }
+    }
+
+    // Everything the installer reads from or writes to. Tests supply their own folders, registry hive and lock.
     internal sealed class SetupTarget
     {
         internal const string PayloadName = "CompatTab.exe";
 
         internal RegistryKey Root;
-        internal string Folder, WorkRoot, Publisher;
+        internal string Folder, WorkRoot, Publisher, LockName;
         internal byte[] SetupImage;
         internal Func<Stream> OpenPayload;
 
@@ -56,10 +77,14 @@ namespace CompatTab
             if (string.IsNullOrEmpty(local)) throw new DirectoryNotFoundException("LocalApplicationData");
             string temp = Path.Combine(local, "Temp");
             Assembly self = Assembly.GetExecutingAssembly();
+            string user;
+            using (WindowsIdentity identity = WindowsIdentity.GetCurrent()) user = identity.User.Value;
             return new SetupTarget
             {
                 Root = Registry.CurrentUser,
                 Folder = Path.Combine(local, @"Programs\CompatTab"),
+                // Shared by all versions, so that two setups of one user never work at the same time.
+                LockName = @"Global\CompatTab.Setup." + user,
                 // Prefer the volume of the installation. A running setup can be renamed there but not copied away.
                 WorkRoot = Directory.Exists(temp) ? temp : Path.GetTempPath(),
                 // Read now because removal can move this file while the window stays open.
@@ -74,7 +99,8 @@ namespace CompatTab
     internal sealed class Installer
     {
         internal const string AppName = "CompatTab.exe", SetupName = "CompatTab-Setup.exe";
-        internal const string HostKey = @"Software\Google\Chrome\NativeMessagingHosts\" + ReleaseInfo.Host;
+        internal const string HostsKey = @"Software\Google\Chrome\NativeMessagingHosts\";
+        internal const string HostKey = HostsKey + ReleaseInfo.Host;
         internal const string IeModeKey = @"Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_BROWSER_EMULATION";
         internal const string AppsKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CompatTab";
         // Stored beside the host registration. Present only when this setup created the IE mode value.
@@ -88,41 +114,59 @@ namespace CompatTab
         };
 
         readonly SetupTarget target;
+        readonly SetupHost main;                // The original host. Its IE mode follows the check box.
+        internal readonly SetupHost[] Profiles; // One host for each IE mode. Its mode is always set.
         internal readonly string AppPath, SetupPath, ManifestPath;
 
         internal Installer(SetupTarget target)
         {
             this.target = target;
-            AppPath = Path.Combine(target.Folder, AppName);
+            main = new SetupHost(target.Folder, ReleaseInfo.Host, AppName, Ie11);
+            Profiles = ModeProfiles.Modes.Select(mode => new SetupHost(target.Folder,
+                ModeProfiles.HostName(mode), ModeProfiles.FileName(mode), ModeProfiles.Emulation(mode))).ToArray();
+            AppPath = main.AppPath;
             SetupPath = Path.Combine(target.Folder, SetupName);
-            ManifestPath = Path.Combine(target.Folder, ReleaseInfo.Host + ".json");
+            ManifestPath = main.ManifestPath;
         }
 
         internal string Folder { get { return target.Folder; } }
         internal static Version CurrentVersion { get { return ParseVersion(ReleaseInfo.Version); } }
+        IEnumerable<SetupHost> Hosts { get { return new[] { main }.Concat(Profiles); } }
+
+        // Every file name that this setup writes.
+        internal static IEnumerable<string> FileNames
+        {
+            get
+            {
+                return new[] { SetupName, AppName, ReleaseInfo.Host + ".json" }.Concat(
+                    ModeProfiles.Modes.SelectMany(mode => new[] { ModeProfiles.FileName(mode), ModeProfiles.HostName(mode) + ".json" }));
+            }
+        }
 
         internal SetupStatus GetStatus()
         {
-            object registered = Read(HostKey, "");
-            string path = registered as string;
-            bool isRegistered = registered != null && !registered.Equals("");
-            bool here = isRegistered && string.Equals(path, ManifestPath, StringComparison.OrdinalIgnoreCase);
+            SetupHost elsewhere = Hosts.FirstOrDefault(IsRegisteredElsewhere);
             bool listed = Read(AppsKey, "UninstallString") != null;
             bool app = File.Exists(AppPath), setup = File.Exists(SetupPath), manifest = File.Exists(ManifestPath);
 
             var status = new SetupStatus
             {
-                RegisteredPath = path,
+                RegisteredPath = Read((elsewhere ?? main).Key, "") as string,
                 InstalledVersion = app ? ReadInstalledVersion() : null,
-                HasOwnItems = app || setup || manifest || listed,
+                HasOwnItems = app || setup || manifest || listed ||
+                    Hosts.Any(IsRegisteredHere) || Profiles.Any(profile => FindOwnFiles(profile).Count > 0),
                 HasIeMode = Read(IeModeKey, AppName) != null
             };
             Version installed = status.InstalledVersion;
             if (installed != null && installed > CurrentVersion) status.State = SetupState.NewerInstalled;
-            else if (isRegistered && !here && !IsMissing(path)) status.State = SetupState.OtherLocation;
-            else if (here && app && setup && manifest && listed && installed != null)
-                status.State = installed < CurrentVersion ? SetupState.OlderInstalled : SetupState.Installed;
-            else status.State = isRegistered || status.HasOwnItems ? SetupState.NeedsRepair : SetupState.NotInstalled;
+            else if (elsewhere != null) status.State = SetupState.OtherLocation;
+            else if (IsRegisteredHere(main) && app && setup && manifest && listed && installed != null)
+            {
+                // Versions before 1.2.0 have no IE profiles. An update adds them.
+                status.State = installed < CurrentVersion ? SetupState.OlderInstalled :
+                    AreProfilesComplete() ? SetupState.Installed : SetupState.NeedsRepair;
+            }
+            else status.State = Hosts.Any(IsRegistered) || status.HasOwnItems ? SetupState.NeedsRepair : SetupState.NotInstalled;
             return status;
         }
 
@@ -135,18 +179,28 @@ namespace CompatTab
                 RequireNotNewer(status);
                 if (status.State == SetupState.OtherLocation)
                     throw new SetupException(SetupCode.OtherLocation, status.RegisteredPath);
-                RequireAppClosed();
+                RequireNoForeignFiles();
+                RequireAppClosed(Hosts.Select(host => host.AppPath));
 
                 var result = new SetupResult();
                 Apply(change =>
                 {
                     change.CreateFolder(target.Folder);
+                    // The profiles come first. A new default host then never runs without them.
+                    foreach (SetupHost profile in Profiles)
+                    {
+                        // The manifest identifies the program as ours if Windows stops before registration.
+                        change.WriteFile(profile.ManifestPath, CreateManifest(profile));
+                        change.WriteFile(profile.AppPath, app);
+                        SetIeMode(change, profile, true);
+                        change.SetValue(profile.Key, "", profile.ManifestPath, RegistryValueKind.String);
+                    }
                     change.WriteFile(AppPath, app);
                     change.WriteFile(SetupPath, target.SetupImage);
-                    change.WriteFile(ManifestPath, CreateManifest());
-                    SetIeMode(change, useIe11);
-                    result.KeptIeMode = OwnsIeMode() ? null : Read(IeModeKey, AppName);
-                    AddToWindowsApps(change, app.Length + target.SetupImage.Length);
+                    change.WriteFile(ManifestPath, CreateManifest(main));
+                    SetIeMode(change, main, useIe11);
+                    result.KeptIeMode = FindKeptIeMode();
+                    AddToWindowsApps(change, app.Length * (1 + Profiles.Length) + target.SetupImage.Length);
                     // Last, so Chrome only sees the host after everything else is in place.
                     change.SetValue(HostKey, "", ManifestPath, RegistryValueKind.String);
                 });
@@ -162,22 +216,25 @@ namespace CompatTab
                 SetupStatus status = GetStatus();
                 if (status.State == SetupState.NotInstalled) return result;
                 RequireNotNewer(status);
-                bool registeredElsewhere = status.State == SetupState.OtherLocation;
-                if (registeredElsewhere && !status.HasOwnItems)
+                if (status.State == SetupState.OtherLocation && !status.HasOwnItems)
                     throw new SetupException(SetupCode.OtherLocation, status.RegisteredPath);
-                RequireAppClosed();
+                // Look before the first change, because the registration is part of the evidence.
+                List<string> profileFiles = Profiles.SelectMany(FindOwnFiles).ToList();
+                List<SetupHost> registrations = Hosts.Where(host => !IsRegisteredElsewhere(host)).ToList();
+                RequireAppClosed(new[] { AppPath }.Concat(Profiles.Select(profile => profile.AppPath).Where(profileFiles.Contains)));
 
                 Apply(change =>
                 {
                     // A registration that belongs to another folder keeps its IE mode as well.
-                    if (!registeredElsewhere)
+                    foreach (SetupHost host in registrations)
                     {
-                        change.DeleteValue(HostKey, "");
-                        SetIeMode(change, false);
-                        change.DeleteKeyIfEmpty(HostKey);
+                        change.DeleteValue(host.Key, "");
+                        SetIeMode(change, host, false);
+                        change.DeleteKeyIfEmpty(host.Key);
                     }
                     foreach (string name in AppsValues) change.DeleteValue(AppsKey, name);
                     change.DeleteKeyIfEmpty(AppsKey);
+                    foreach (string path in profileFiles) change.RemoveFile(path);
                     change.RemoveFile(ManifestPath);
                     change.RemoveFile(AppPath);
                     change.RemoveFile(SetupPath);
@@ -203,17 +260,80 @@ namespace CompatTab
             }
         }
 
-        byte[] CreateManifest()
+        static byte[] CreateManifest(SetupHost host)
         {
             string json = new JavaScriptSerializer().Serialize(new
             {
-                name = ReleaseInfo.Host,
+                name = host.Name,
                 description = "CompatTab native host",
-                path = AppPath,
+                path = host.AppPath,
                 type = "stdio",
                 allowed_origins = new[] { ReleaseInfo.Origin }
             });
             return new UTF8Encoding(false).GetBytes(json);
+        }
+
+        bool IsRegistered(SetupHost host)
+        {
+            object value = Read(host.Key, "");
+            return value != null && !value.Equals("");
+        }
+
+        bool IsRegisteredHere(SetupHost host)
+        {
+            return string.Equals(Read(host.Key, "") as string, host.ManifestPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        bool IsRegisteredElsewhere(SetupHost host)
+        {
+            return IsRegistered(host) && !IsRegisteredHere(host) && !IsMissing(Read(host.Key, "") as string);
+        }
+
+        // A profile must run the same program as the default host, or a page could behave differently in it.
+        bool AreProfilesComplete()
+        {
+            byte[] app = null;
+            try { app = File.ReadAllBytes(AppPath); }
+            catch (IOException) { }                     // In use. The files exist, so do not ask for a repair.
+            catch (UnauthorizedAccessException) { }
+            return Profiles.All(profile => IsRegisteredHere(profile) && Read(IeModeKey, profile.AppName) != null &&
+                File.Exists(profile.AppPath) && (app == null || HasContent(profile.AppPath, app, true)) &&
+                HasContent(profile.ManifestPath, CreateManifest(profile), true));
+        }
+
+        // Lists the program before the manifest, so that an interrupted removal can still be recognized.
+        // Any other file with the name of a profile belongs to someone else.
+        List<string> FindOwnFiles(SetupHost profile)
+        {
+            var files = new List<string>();
+            bool own = IsRegisteredHere(profile) || HasContent(profile.ManifestPath, CreateManifest(profile), false);
+            if (File.Exists(profile.AppPath) && (own || IsPayload(profile.AppPath))) files.Add(profile.AppPath);
+            if (File.Exists(profile.ManifestPath) && own) files.Add(profile.ManifestPath);
+            return files;
+        }
+
+        bool IsPayload(string path)
+        {
+            try { return HasContent(path, ReadPayload(), false); }
+            catch (SetupException) { return false; }
+        }
+
+        static bool HasContent(string path, byte[] data, bool whenUnreadable)
+        {
+            try { return SetupTransaction.HasContent(path, data); }
+            catch (IOException) { return whenUnreadable; }
+            catch (UnauthorizedAccessException) { return whenUnreadable; }
+        }
+
+        void RequireNoForeignFiles()
+        {
+            foreach (SetupHost profile in Profiles)
+            {
+                List<string> own = FindOwnFiles(profile);
+                foreach (string path in new[] { profile.AppPath, profile.ManifestPath })
+                    if (File.Exists(path) && !own.Contains(path))
+                        throw new SetupException(SetupCode.Failed, path, fileConflict:true);
+            }
         }
 
         void AddToWindowsApps(SetupTransaction change, int bytes)
@@ -232,23 +352,33 @@ namespace CompatTab
             change.SetValue(AppsKey, "EstimatedSize", Math.Max(1, bytes / 1024), RegistryValueKind.DWord);
         }
 
-        void SetIeMode(SetupTransaction change, bool useIe11)
+        void SetIeMode(SetupTransaction change, SetupHost host, bool use)
         {
-            if (useIe11 && Read(IeModeKey, AppName) == null)
+            if (use && Read(IeModeKey, host.AppName) == null)
             {
-                change.SetValue(HostKey, IeModeMark, 1, RegistryValueKind.DWord);
-                change.SetValue(IeModeKey, AppName, Ie11, RegistryValueKind.DWord);
+                change.SetValue(host.Key, IeModeMark, 1, RegistryValueKind.DWord);
+                change.SetValue(IeModeKey, host.AppName, host.IeMode, RegistryValueKind.DWord);
             }
-            else if (!useIe11 || !OwnsIeMode())
+            else if (!use || !OwnsIeMode(host))
             {
-                if (OwnsIeMode()) change.DeleteValue(IeModeKey, AppName);
-                change.DeleteValue(HostKey, IeModeMark);
+                if (OwnsIeMode(host)) change.DeleteValue(IeModeKey, host.AppName);
+                change.DeleteValue(host.Key, IeModeMark);
             }
         }
 
-        bool OwnsIeMode()
+        bool OwnsIeMode(SetupHost host)
         {
-            return Equals(Read(HostKey, IeModeMark), 1) && Equals(Read(IeModeKey, AppName), Ie11);
+            return Equals(Read(host.Key, IeModeMark), 1) && Equals(Read(IeModeKey, host.AppName), host.IeMode);
+        }
+
+        // The value of the default host, or a list with file names once a profile runs in a mode other than its own.
+        object FindKeptIeMode()
+        {
+            object value = OwnsIeMode(main) ? null : Read(IeModeKey, AppName);
+            List<SetupHost> changed = Profiles.Where(profile => !Equals(Read(IeModeKey, profile.AppName), profile.IeMode)).ToList();
+            if (changed.Count == 0) return value;
+            if (value != null) changed.Insert(0, main);
+            return string.Join(", ", changed.Select(host => host.AppName + ": " + Read(IeModeKey, host.AppName)));
         }
 
         static void RequireNotNewer(SetupStatus status)
@@ -258,9 +388,10 @@ namespace CompatTab
         }
 
         // Never closes CompatTab itself, because a page may hold unsaved work.
-        void RequireAppClosed()
+        static void RequireAppClosed(IEnumerable<string> paths)
         {
-            for (int attempt = 0; AppIsInUse(); attempt++)
+            List<string> apps = paths.ToList();
+            for (int attempt = 0; apps.Any(IsInUse); attempt++)
             {
                 // The host needs a moment to exit after its tab closes, and a virus scan can hold the file briefly.
                 if (attempt == 5) throw new SetupException(SetupCode.AppRunning);
@@ -268,22 +399,23 @@ namespace CompatTab
             }
         }
 
-        bool AppIsInUse()
+        static bool IsInUse(string path)
         {
-            if (!File.Exists(AppPath)) return false;
-            foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(AppName)))
+            if (!File.Exists(path)) return false;
+            foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
                 using (process)
                 {
                     try
                     {
-                        if (string.Equals(process.MainModule.FileName, AppPath, StringComparison.OrdinalIgnoreCase)) return true;
+                        if (string.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) return true;
                     }
                     catch (System.ComponentModel.Win32Exception) { }    // Another user's process.
                     catch (InvalidOperationException) { }               // It has just exited.
+                    catch (NullReferenceException) { }                  // It is starting or exiting. Windows lists no module then.
                 }
             try
             {
-                using (new FileStream(AppPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false;
+                using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false;
             }
             catch (UnauthorizedAccessException) { return false; }       // Read-only file. It can still be replaced.
             catch (IOException error)
@@ -350,17 +482,15 @@ namespace CompatTab
             transaction.Commit();
         }
 
-        static SetupResult RunExclusively(Func<SetupResult> action)
+        SetupResult RunExclusively(Func<SetupResult> action)
         {
             Mutex mutex = null;
             bool owned = false;
             try
             {
-                string user;
-                using (WindowsIdentity identity = WindowsIdentity.GetCurrent()) user = identity.User.Value;
                 try
                 {
-                    mutex = new Mutex(false, @"Global\CompatTab.Setup." + user);
+                    mutex = new Mutex(false, target.LockName);
                     owned = mutex.WaitOne(0);
                 }
                 catch (AbandonedMutexException) { owned = true; }

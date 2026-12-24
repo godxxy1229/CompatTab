@@ -226,5 +226,41 @@
   },
   "privateInfo": {
     "message": "開啟過一次網站後，在私人 IPv4 位址（10.x.x.x、172.16～31.x.x、192.168.x.x）的網頁上按一下 CompatTab 按鈕會直接開啟。其他網站每次都會先確認。"
+  },
+  "modeLabel": {
+    "message": "IE 模式"
+  },
+  "modeDefault": {
+    "message": "預設模式"
+  },
+  "modeHint": {
+    "message": "預設模式沿用這台電腦上的現有設定。只有在網站需要時才選擇其他模式。"
+  },
+  "modeConfirm": {
+    "message": "要以所選模式重新開啟原始網址嗎？尚未儲存的輸入內容會遺失，而且可能需要重新登入。"
+  },
+  "modeReopen": {
+    "message": "重新開啟"
+  },
+  "modeFailed": {
+    "message": "無法啟動所選模式。目前的工作階段維持不變。"
+  },
+  "modeFailedOpen": {
+    "message": "無法啟動所選模式。網址尚未傳送，已恢復為預設模式。"
+  },
+  "dismiss": {
+    "message": "關閉"
+  },
+  "javaMissing": {
+    "message": "找不到 Java 外掛程式"
+  },
+  "javaUnknown": {
+    "message": "無法檢查 Java 外掛程式"
+  },
+  "javaMissingInfo": {
+    "message": "Java 小程式需要 32 位元 Java 8 瀏覽器外掛程式，但在這台電腦上找不到。不使用 Java 小程式的網站不受影響。"
+  },
+  "javaUnknownInfo": {
+    "message": "無法確認是否已安裝 32 位元 Java 8 瀏覽器外掛程式。只有使用 Java 小程式的網站才需要。"
   }
 }
