@@ -25,7 +25,8 @@ try {
         & node tools/release.cjs --production
     } else { & node tools/release.cjs }
     if ($LASTEXITCODE) {throw 'Build metadata check failed'}
-    $common=@('/nologo','/platform:x86','/target:winexe','/optimize+','/codepage:65001','/reference:System.Web.Extensions.dll','/win32icon:bin\CompatTab.ico')
+    # Explorer reads the Windows icon. The windows themselves load the resource.
+    $common=@('/nologo','/platform:x86','/target:winexe','/optimize+','/codepage:65001','/reference:System.Web.Extensions.dll','/win32icon:bin\CompatTab.ico','/resource:bin\CompatTab.ico,CompatTab.ico')
     $sources=@('bin\ReleaseInfo.cs')
     if ($Sign) {
         # Keep Windows publisher metadata consistent with the verified signing certificate.

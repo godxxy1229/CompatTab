@@ -3,6 +3,8 @@
 // here proves that IE or ActiveX renders. tests/chrome.cjs covers the real host.
 //
 //   $env:COMPATTAB_TEST_CHROME = "<chrome.exe>"; $env:NODE_PATH = "<node_modules>"; node .\tests\ui.cjs
+//
+// Set COMPATTAB_TEST_SHOTS to a folder to keep the screenshots apart from bin/screenshots.
 "use strict";
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
@@ -13,7 +15,7 @@ const {once}=require("node:events");
 
 const root=path.join(__dirname,"..");
 const folder=path.join(root,"extension");
-const shots=path.join(root,"bin","screenshots");
+const shots=path.resolve(root,process.env.COMPATTAB_TEST_SHOTS||path.join("bin","screenshots"));
 const read=name=>fs.readFileSync(path.join(folder,name),"utf8");
 const manifest=JSON.parse(read("manifest.json"));
 const {CONFIG}=require("../extension/config.js");
@@ -28,6 +30,8 @@ const PRIVATE="http://10.20.30.40/app";
 const DOWNLOAD="https://downloads.example/CompatTab-Setup.exe";
 const HELLO={message:{type:"hello",version:CONFIG.minimum,protocol:CONFIG.protocol}};
 const hello=(version,protocol=CONFIG.protocol)=>({message:{type:"hello",version,protocol}});
+// From 1.1.5 the companion asks before it opens another HTTPS site and reports the current one.
+const APPROVALS={message:{...hello("1.1.5").message,navigation:1}};
 const MISSING={error:"Specified native messaging host not found."};
 const SIZES=[[1280,800],[901,640],[800,700],[671,700],[480,800],[360,740],[320,600]];
 const PARTS=["requested","versions","installation","verified","preview","addressForm","manual","error",
@@ -176,6 +180,15 @@ const sent=page=>page.evaluate(()=>window.fake.sent);
 const reply=(page,value)=>page.evaluate(next=>{ window.fake.reply=next; },value);
 const emit=(page,message)=>page.evaluate(value=>window.fake.emit(value),message);
 const STATE={type:"state",page:"ready",mode:"11",back:false,forward:false,window:false,popups:false,supportsPopups:true,shown:false};
+// Apps with full screen add these fields. STATE stands for the apps that do not.
+const FULLSCREEN={...STATE,supportsFullscreen:true,fullscreen:false};
+const NOTICES=["loading","ready","timeout","blocked","popup","unverified","unsupported","closed"];
+const WARNINGS=["timeout","blocked","popup","unverified","unsupported"];
+// The companion counts these keys and drops the connection if an older version sees another one.
+const OPEN_KEYS=["bar","confirmed","height","type","url","visible","width"];
+const place=page=>page.evaluate(()=>({text:document.getElementById("originText").textContent,
+  tip:document.getElementById("origin").title,title:document.title}));
+const placed=origin=>({text:origin,tip:origin,title:"CompatTab · "+new URL(origin).host});
 async function noAddress(page,address) {
   const found=await page.evaluate(()=>({sent:window.fake.sent,href:location.href,title:document.title,
     stored:JSON.stringify(localStorage)+JSON.stringify(sessionStorage),history:JSON.stringify(history.state),
@@ -281,6 +294,8 @@ async function perLocale(locale) {
     assert.deepEqual(await sent(page),[{type:"hello",locale}]);
     await noAddress(page,SITE);
     await localized(page,strings,[SITE]);
+    assert.doesNotMatch(await page.innerText("main"),/IPv?4|192\.168|10\.x/,"a private address example looks like a limit on sites");
+    assert.ok(strings.agreement.includes(strings.more),"the first-use notice must name the section it refers to");
     const labels=await page.evaluate(()=>[...document.querySelectorAll("[data-text]:not(#retry)")].map(el=>[el.dataset.text,el.textContent]));
     for (const [key,value] of labels) assert.equal(value,strings[key],key);
     const tips=await page.evaluate(()=>[...document.querySelectorAll("[data-tip]")].map(el=>[el.dataset.tip,el.title,el.dataset.text?el.title:el.getAttribute("aria-label")]));
@@ -288,7 +303,26 @@ async function perLocale(locale) {
     await page.click("summary");
     assert.equal(await page.innerText("#scope"),strings.originHint);
     assert.equal(await page.innerText("#addressInfo"),strings.addressInfo);
+    assert.equal(await page.innerText("#limits"),strings.limits);
+    assert.equal(await page.innerText("#privateInfo"),strings.privateInfo);
+    for (const range of ["10.x.x.x","172.16","192.168.x.x"]) assert.ok(strings.privateInfo.includes(range),range);
     assert.deepEqual(await layouts(page,"consent"),[]);
+  }));
+  await check(locale+" guidance for apps that ask about other sites",()=>visit({locale,address:SITE,reply:APPROVALS},async(page,strings)=>{
+    await until(async()=>(await view(page)).heading===strings.confirmTitle,"consent");
+    await page.click("summary");
+    assert.equal(await page.innerText("#scope"),strings.originHintApproved);
+    assert.equal(await page.innerText("#limits"),strings.limitsApproved);
+    await localized(page,strings,[SITE]);
+    assert.deepEqual(await layouts(page,"consent with approvals"),[]);
+    await check(locale+" details screenshot",()=>page.screenshot({path:path.join(shots,locale,"details.png"),fullPage:true,animations:"disabled"}));
+    await page.click("#open");
+    await emit(page,{...STATE,origin:SITE});
+    assert.equal(await page.getAttribute("#popups","title"),strings.popupHintApproved);
+    await emit(page,{...STATE,popups:true,origin:SITE});
+    assert.equal(await page.getAttribute("#popups","title"),strings.popupBlockHint);
+    await emit(page,{...STATE,page:"unverified",origin:"https://sign-in.example"});
+    await check(locale+" stopped screenshot",()=>page.screenshot({path:path.join(shots,locale,"unverified.png"),animations:"disabled"}));
   }));
   await check(locale+" setup screen",()=>visit({locale,address:SITE,reply:MISSING},async(page,strings)=>{
     await at(page,strings,"setup",SITE);
@@ -313,11 +347,19 @@ async function perLocale(locale) {
     await until(async()=>(await view(page)).heading===strings.confirmTitle,"consent");
     assert.deepEqual(await layouts(page,"long site name"),[]);
     await page.click("#open");
-    for (const name of ["loading","ready","timeout","blocked","popup","closed"]) {
+    for (const name of NOTICES) {
       await emit(page,{...STATE,page:name});
       const now=await view(page);
       assert.equal(now.status,"IE 11 · "+strings[name]);
-      assert.equal(now.warn,["timeout","blocked","popup"].includes(name),name+" warning colour");
+      assert.equal(now.warn,WARNINGS.includes(name),name+" warning colour");
+      assert.ok((await page.locator("header").boundingBox()).height<=48,name+" makes the desktop toolbar exceed 48 CSS pixels");
+    }
+    for (const name of ["unverified","unsupported"]) {
+      await emit(page,{...STATE,page:name});
+      assert.deepEqual(await layouts(page,name+" notice"),[]);
+      await page.setViewportSize({width:901,height:640});
+      assert.ok((await page.locator("#origin").boundingBox()).width>=150,"address lost behind controls on "+name);
+      await page.setViewportSize({width:1280,height:800});
     }
     await emit(page,{...STATE,page:"blocked"});
     await page.setViewportSize({width:901,height:640});
@@ -333,6 +375,39 @@ async function perLocale(locale) {
     assert.equal(await page.innerText("#sessionTitle"),strings.windowTitle);
     assert.deepEqual([await page.textContent("#popups"),await page.textContent("#detail")],[strings.popupOn,strings.windowInfo]);
     assert.deepEqual(await layouts(page,"separate window"),[]);
+  }));
+  await check(locale+" full screen button",()=>visit({locale,address:"https://"+"department-".repeat(5)+"name.intranet-portal.example/",reply:APPROVALS},async(page,strings)=>{
+    await until(async()=>(await view(page)).heading===strings.confirmTitle,"consent");
+    await page.click("#open");
+    for (const [active,key] of [[false,"fullscreen"],[true,"fullscreenExit"],[false,"fullscreen"]]) {
+      await emit(page,{...FULLSCREEN,fullscreen:active});
+      const button=page.locator("#fullscreen");
+      assert.deepEqual([await button.getAttribute("title"),await button.getAttribute("aria-label")],[strings[key],strings[key]]);
+      assert.deepEqual([await page.isVisible("#fullscreen .enter"),await page.isVisible("#fullscreen .exit")],[!active,active],"one icon for each state");
+      assert.deepEqual(await layouts(page,key),[]);
+      for (const [width,height] of SIZES) {
+        await page.setViewportSize({width,height});
+        const target=await button.boundingBox(), icon=await page.locator("#fullscreen svg").boundingBox();
+        assert.ok(target.width>=34 && target.height>=34,"the button is too small at "+width+"px");
+        assert.deepEqual([icon.width,icon.height],[18,18],"icon size at "+width+"px");
+      }
+      await page.setViewportSize({width:1280,height:800});
+    }
+    for (const name of NOTICES) {
+      await emit(page,{...FULLSCREEN,shown:true,page:name});
+      assert.deepEqual(await layouts(page,"full screen button with "+name),[]);
+      assert.ok((await page.locator("header").boundingBox()).height<=48,name+" makes the desktop toolbar exceed 48 CSS pixels");
+      await page.setViewportSize({width:901,height:640});
+      assert.ok((await page.locator("#origin").boundingBox()).width>=150,"address lost behind controls on "+name);
+      await page.setViewportSize({width:1280,height:800});
+    }
+    for (const [width,height] of [[1280,800],[901,640],[480,800],[320,600]]) {
+      await page.setViewportSize({width,height});
+      for (const active of [false,true]) {
+        await emit(page,{...FULLSCREEN,fullscreen:active});
+        await page.screenshot({path:path.join(shots,locale,"fullscreen-"+width+(active?"-on":"")+".png"),animations:"disabled"});
+      }
+    }
   }));
   if (locale==="en") return;
   await check(locale+" paragraphs fill their lines",()=>visit({locale,address:SITE,reply:MISSING},async(page,strings)=>{
@@ -439,6 +514,109 @@ async function consent() {
     assert.deepEqual(field,{describedby:"error",invalid:"true"});
     await page.fill("#url","https://intranet.example");
     assert.equal(await page.getAttribute("#url","aria-describedby"),null);
+  }));
+}
+
+async function approvals() {
+  const opened=async page=>(await sent(page)).filter(message=>message.type==="open").at(-1);
+  const keys=message=>Object.keys(message).sort();
+  for (const [label,answer] of [["1.1.0",HELLO],["1.1.4",hello("1.1.4")],["1.1.5 without the feature",hello("1.1.5")],
+    ...[0,2,true,"1",null,[1]].map(navigation=>["navigation "+JSON.stringify(navigation),{message:{...hello("1.1.5").message,navigation}}])]) {
+    await check("the open message stays unchanged for "+label,()=>visit({address:SECRET,reply:answer},async(page,strings)=>{
+      await at(page,strings,"confirm",SITE);
+      assert.equal(await page.textContent("#limits"),strings.limits);
+      await page.click("#open");
+      const open=await opened(page);
+      assert.deepEqual(keys(open),OPEN_KEYS);
+      assert.deepEqual([open.url,open.confirmed],[SECRET,true]);
+      for (const name of NOTICES) {
+        await emit(page,{...STATE,page:name});
+        assert.deepEqual(await place(page),placed(SITE),"an older app stays on the requested site");
+      }
+      assert.equal(await page.getAttribute("#popups","title"),strings.popupHint);
+    }));
+  }
+  await check("a newer app gets one extra field in the open message only",()=>visit({address:SECRET,reply:APPROVALS},async page=>{
+    await page.click("#open");
+    const open=await opened(page);
+    assert.deepEqual(keys(open),[...OPEN_KEYS,"navigation"].sort());
+    assert.deepEqual([open.url,open.confirmed,open.navigation],[SECRET,true,1]);
+    await emit(page,{...STATE,back:true,forward:true});
+    for (const id of ["back","forward","reload","popups","detach"]) await page.click("#"+id);
+    await page.setViewportSize({width:900,height:700});
+    await until(async()=>(await sent(page)).at(-1).width===900,"the resize message");
+    assert.ok((await sent(page)).filter(message=>message.type!=="open").every(message=>!("navigation" in message)));
+  }));
+  await check("a confirmed private address also negotiates",()=>visit({address:PRIVATE,reply:APPROVALS,accepted:true},async page=>{
+    await until(()=>opened(page),"the open message");
+    const open=await opened(page);
+    assert.deepEqual([open.url,open.confirmed,open.navigation],[PRIVATE,false,1]);
+  }));
+  await check("an outdated app cannot negotiate",()=>visit({address:SITE,reply:{message:{...hello("1.0.9").message,navigation:1}}},async(page,strings)=>{
+    await at(page,strings,"update",SITE);
+    assert.equal(await page.textContent("#limits"),strings.limits);
+    await noAddress(page,SITE);
+  }));
+  await check("each connection negotiates again",()=>visit({reply:APPROVALS},async(page,strings)=>{
+    for (const [negotiated,next] of [[true,hello("1.1.4")],[false,APPROVALS],[true,HELLO],[false,HELLO]]) {
+      await at(page,strings,"manual");
+      assert.equal(await page.textContent("#limits"),strings[negotiated?"limitsApproved":"limits"]);
+      await page.fill("#url",SITE);
+      await page.press("#url","Enter");
+      assert.deepEqual(keys(await opened(page)),negotiated?[...OPEN_KEYS,"navigation"].sort():OPEN_KEYS);
+      await emit(page,STATE);
+      assert.equal(await page.getAttribute("#popups","title"),strings[negotiated?"popupHintApproved":"popupHint"]);
+      await reply(page,next);
+      await page.click("#stop");
+    }
+  }));
+  await check("moving a tab to an older app withdraws the feature",()=>visit({address:SITE,reply:APPROVALS},async(page,strings)=>{
+    await until(async()=>await page.textContent("#scope")===strings.originHintApproved,"the new guidance");
+    await reply(page,hello("1.1.4"));
+    await page.evaluate(()=>window.fake.tabs.onAttached.emit(7,{newWindowId:5}));
+    await at(page,strings,"confirm",SITE);
+    await page.click("#open");
+    assert.deepEqual(keys(await opened(page)),OPEN_KEYS);
+  }));
+  await check("the header and title follow the main window",()=>visit({address:SECRET,reply:APPROVALS},async(page,strings)=>{
+    await page.click("#open");
+    assert.deepEqual(await place(page),placed(SITE));
+    for (const origin of ["https://sign-in.example","https://sign-in.example:8443","http://10.20.30.40:8080","http://[fd00::1]:8080",
+      "https://xn--bcher-kva.example","https://old_name.example",SITE]) {
+      await emit(page,{...STATE,origin});
+      assert.deepEqual(await place(page),placed(origin));
+      // An app may leave the field out, or send null before it has anything to report.
+      for (const message of [STATE,{...STATE,origin:null},{...STATE,page:"blocked"}]) {
+        await emit(page,message);
+        assert.deepEqual(await place(page),placed(origin));
+      }
+    }
+    await emit(page,{...STATE,origin:"https://sign-in.example"});
+    assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage)+location.href.includes("example")),
+      '{"confirmed.v1":"1"}{}false',"the current site must not be stored");
+    await page.click("#stop");
+    await at(page,strings,"manual");
+    assert.deepEqual(await place(page),{text:"",tip:"",title:"CompatTab"});
+    await page.fill("#url",SITE);
+    await page.press("#url","Enter");
+    assert.deepEqual(await place(page),placed(SITE),"a new session starts from its own address");
+  }));
+  await check("anything but a canonical origin is ignored",()=>visit({address:SITE,reply:APPROVALS},async page=>{
+    await page.click("#open");
+    const current="https://sign-in.example";
+    await emit(page,{...STATE,origin:current});
+    for (const origin of ["https://evil.example/","https://evil.example/path","https://evil.example?token=demo-secret","https://evil.example#demo-secret",
+      "https://user:demo-secret@evil.example","https://user@evil.example","https://@evil.example","HTTPS://evil.example","https://EVIL.example",
+      "https://evil.example:443","http://evil.example:80","https://evil.example:","https:evil.example","https:\\\\evil.example"," https://evil.example",
+      "https://evil.example\n","https://bücher-evil.example","http://10.1","http://[fd00:0:0:0:0:0:0:1]","//evil.example","evil.example","ftp://evil.example",
+      "file://evil.example","javascript:alert(1)","data:text/html,evil","chrome-extension://evil","about:blank","null","",
+      "https://"+"evil.".repeat(900)+"example",0,1,true,{},["https://evil.example"],{href:"https://evil.example"}]) {
+      await emit(page,{...STATE,origin});
+      assert.deepEqual(await place(page),placed(current),JSON.stringify(origin).slice(0,80));
+      const markup=await page.evaluate(()=>document.documentElement.outerHTML);
+      assert.ok(!markup.includes("evil") && !markup.includes("demo-secret"),"the page repeats a rejected value");
+    }
+    assert.equal((await view(page)).status,"IE 11 · Open","the rest of the message still applies");
   }));
 }
 
@@ -559,7 +737,8 @@ async function session() {
     await page.evaluate(()=>window.fake.tabs.onActivated.emit({tabId:8,windowId:5}));
     assert.equal((await sent(page)).at(-1).visible,false);
     await page.evaluate(()=>window.fake.tabs.onAttached.emit(7,{newWindowId:6}));
-    assert.deepEqual((await sent(page)).at(-1),{type:"detach"});
+    // The header observer may send its size at any time, also just after this command.
+    assert.deepEqual((await sent(page)).filter(m=>m.type!=="layout").at(-1),{type:"detach"});
     assert.equal((await sent(page)).filter(m=>m.type==="open").length,1);
   }));
   await check("restoring a cached tab never replays the site or reuses the old port",()=>visit({address:SECRET,reply:HELLO},async(page,strings)=>{
@@ -627,6 +806,77 @@ async function session() {
     await emit(page,{...STATE,shown:true,window:true});
     assert.equal(await page.isVisible("main"),true);
   }));
+  await check("full screen is offered only in the tab and only by apps that support it",()=>visit({address:SITE,reply:APPROVALS},async(page,strings)=>{
+    const shown=()=>page.isVisible("#fullscreen");
+    await until(async()=>(await view(page)).heading===strings.confirmTitle,"consent");
+    assert.equal(await shown(),false,"before a session");
+    await page.click("#open");
+    assert.equal(await shown(),false,"before the app reports its features");
+    await emit(page,FULLSCREEN);
+    assert.equal(await shown(),true);
+    for (const value of [undefined,null,false,0,1,"true",{}]) {
+      await emit(page,{...FULLSCREEN,supportsFullscreen:value});
+      assert.equal(await shown(),false,"supportsFullscreen "+JSON.stringify(value));
+    }
+    await emit(page,{...STATE,fullscreen:true});
+    assert.equal(await shown(),false,"an app that leaves the feature out");
+    await emit(page,{...FULLSCREEN,window:true});
+    assert.deepEqual([await shown(),await page.isVisible("#focus")],[false,true],"separate window");
+    await emit(page,{...FULLSCREEN,fullscreen:true});
+    assert.equal(await shown(),true);
+    await page.click("#stop");
+    await until(async()=>(await view(page)).heading===strings.heading,"the start screen");
+    assert.equal(await shown(),false,"after the session");
+    await page.fill("#url",SITE);
+    await page.press("#url","Enter");
+    assert.equal(await shown(),false,"a new session waits for its own app");
+    await emit(page,FULLSCREEN);
+    assert.equal(await page.getAttribute("#fullscreen","title"),strings.fullscreen,"the previous state must not carry over");
+  }));
+  await check("the full screen button sends one command and waits for the app",()=>visit({address:SITE,reply:APPROVALS},async(page,strings)=>{
+    await page.click("#open");
+    await emit(page,FULLSCREEN);
+    const commands=async()=>(await sent(page)).filter(message=>!["hello","open","layout"].includes(message.type));
+    await page.click("#fullscreen");
+    assert.deepEqual(await commands(),[{type:"fullscreen"}]);
+    assert.equal(await page.getAttribute("#fullscreen","title"),strings.fullscreen,"the label follows the app");
+    assert.equal(await page.evaluate(()=>document.fullscreenElement),null,"Chrome itself must not enter full screen");
+    await emit(page,{...FULLSCREEN,fullscreen:true});
+    assert.equal(await page.getAttribute("#fullscreen","title"),strings.fullscreenExit);
+      await page.evaluate(()=>{
+        Object.defineProperty(document,"hidden",{configurable:true,value:true});
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      const visible=async()=>(await sent(page)).filter(m=>m.type==="layout" || m.type==="open").at(-1).visible;
+      assert.equal(await visible(),true,"covering Chrome is not a tab switch");
+      await page.evaluate(()=>window.fake.tabs.onActivated.emit({tabId:8,windowId:3}));
+      assert.equal(await visible(),false,"a different tab hides the viewer");
+      await page.evaluate(()=>{
+        window.fake.tabs.onActivated.emit({tabId:7,windowId:3});
+        delete document.hidden;
+      });
+      assert.equal(await visible(),true);
+    await page.focus("#fullscreen");
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await commands(),[{type:"fullscreen"},{type:"fullscreen"}]);
+    // The app can also leave full screen by itself.
+    await emit(page,FULLSCREEN);
+    assert.equal(await page.getAttribute("#fullscreen","title"),strings.fullscreen);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"fullscreen","a state change keeps keyboard focus");
+    await emit(page,{...FULLSCREEN,window:true});
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"focus","keyboard focus moves to a visible control");
+  }));
+  await check("F11 and Esc stay with Chrome",()=>visit({address:SITE,reply:APPROVALS},async page=>{
+    await page.click("#open");
+    for (const fullscreen of [false,true]) {
+      await emit(page,{...FULLSCREEN,fullscreen});
+      const before=(await sent(page)).length;
+      const untouched=await page.evaluate(()=>["F11","Escape"].flatMap(key=>["header","#fullscreen","body"].flatMap(target=>["keydown","keyup"].map(type=>
+        document.querySelector(target).dispatchEvent(new KeyboardEvent(type,{key,code:key,bubbles:true,cancelable:true}))))));
+      assert.ok(untouched.every(Boolean),"the page cancels a browser shortcut");
+      assert.deepEqual((await sent(page)).slice(before),[],"a browser shortcut sends a command");
+    }
+  }));
   for (const [label,finish] of [["End session",page=>page.click("#stop")],["closing the viewer",page=>emit(page,{type:"close"})]]) {
     await check(label+" returns to a clean start",()=>visit({address:SITE,reply:HELLO},async(page,strings)=>{
       await at(page,strings,"confirm",SITE);
@@ -661,6 +911,7 @@ async function main() {
   await files();
   for (const locale of LOCALES) await perLocale(locale);
   await consent();
+  await approvals();
   await connection();
   await session();
   for (const note of notes) console.log("NOTE "+note);

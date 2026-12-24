@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Orders</title>
+<!-- Sample ordering page for the store screenshots. It runs in IE11, loads nothing else and names no real company. -->
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{position:relative;overflow:auto;background:#fff;color:#26332d;font:14px/1.4 "Segoe UI",sans-serif}
+:lang(ko) body{font-family:"Segoe UI","Malgun Gothic",sans-serif}
+:lang(ja) body{font-family:"Segoe UI","Yu Gothic UI",sans-serif}
+:lang(zh-CN) body{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+:lang(zh-TW) body{font-family:"Segoe UI","Microsoft JhengHei UI",sans-serif}
+h1,h2,p,dl,dd,ol{margin:0;padding:0}
+button,input,select{font:inherit;color:inherit}
+#top{height:58px;padding:0 32px;background:#1d5745;color:#fff;display:flex;align-items:center}
+#top svg{width:28px;height:28px;margin-right:10px}
+#site{font-size:18px;font-weight:600;margin-right:40px}
+#top a{color:#cfe2d8;text-decoration:none;height:58px;line-height:58px;margin-right:30px;font-size:15px}
+#top a.on{color:#fff;font-weight:600;border-bottom:4px solid #f2bd4a;line-height:62px}
+#team{margin-left:auto;color:#cfe2d8}
+#list{position:absolute;left:0;right:356px;top:58px;padding:22px 28px 0 32px}
+#head{display:flex;align-items:center;height:42px}
+h1{font-size:25px;font-weight:600;line-height:1.3;margin-right:auto}
+#head input,#head select{height:36px;margin-left:8px;border:1px solid #a9b4ad;background:#fff;padding:0 10px}
+#head input{width:180px}
+#head select{width:160px;padding:0 4px}
+#head select::-ms-expand{border:0;background:transparent;color:#26332d}
+#head input:-ms-input-placeholder{color:#6c7a72}
+#new{height:36px;margin-left:8px;padding:0 18px;border:0;background:#f2bd4a;font-weight:600}
+#filters{height:46px;padding-top:12px;border-bottom:1px solid #d5dbd6}
+#filters span{display:inline-block;height:34px;line-height:28px;margin-right:26px;color:#56655d}
+#filters b{font-weight:400;margin-left:5px;color:#7b8981}
+#filters .on{color:#1d5745;font-weight:600;border-bottom:3px solid #1d5745}
+#filters .on b{color:#1d5745;font-weight:600}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{height:36px;padding:0 8px;text-align:left;font-size:13px;font-weight:400;color:#63716a}
+td{height:61px;padding:0 8px;border-top:1px solid #e6eae7;white-space:nowrap}
+th.n,td.n{text-align:right}
+tr.on td{background:#eef5ef}
+.item{display:flex;align-items:center}
+.item svg{width:40px;height:40px;margin-right:12px;flex:none}
+.item strong{display:block;font-size:15px;font-weight:600}
+.item small{display:block;font-size:12.5px;color:#63716a}
+.state:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#a3aea7}
+.moving:before{background:#e09a17}
+.done:before{background:#2b8262}
+.moving{font-weight:600}
+#sum{height:46px;border-top:2px solid #26332d;padding:0 8px;display:flex;align-items:center}
+#sum b{font-size:17px;font-weight:600;margin-left:12px}
+#sum span:first-child{margin-right:auto;color:#63716a}
+#order{position:absolute;right:0;top:58px;bottom:0;width:356px;min-height:660px;padding:22px 32px 0 28px;background:#f6f3ea;border-left:1px solid #e2dccb}
+#order .number{color:#6d6a5a;font-size:13px}
+#picture{height:166px;margin:10px 0 14px;background:#e9e2cf;text-align:center}
+#picture svg{width:142px;height:142px;margin-top:12px}
+h2{font-size:21px;font-weight:600;line-height:1.35}
+#order .spec{color:#6d6a5a}
+#steps{list-style:none;margin:18px 0 16px}
+#steps li{position:relative;height:34px;padding-left:26px;display:flex}
+#steps li:before{content:"";position:absolute;left:1px;top:4px;width:12px;height:12px;border-radius:50%;background:#1d5745}
+#steps li:after{content:"";position:absolute;left:6px;top:16px;width:2px;height:22px;background:#1d5745}
+#steps li.now{font-weight:600}
+#steps li.now:before{background:#e09a17}
+#steps li.now:after{background:#cbc4b0}
+#steps li.next{color:#6d6a5a}
+#steps li.next:before{width:8px;height:8px;background:#f6f3ea;border:2px solid #a8a28f}
+#steps li.next:after{display:none}
+#steps span{margin-left:auto}
+dl{border-top:1px solid #dcd5c2;padding-top:12px}
+dl div{display:flex;height:29px}
+dt{color:#6d6a5a}
+dd{margin-left:auto;font-weight:600}
+#actions{display:flex;margin-top:16px}
+#actions button{height:40px;border:1px solid #1d5745;background:#1d5745;color:#fff;font-weight:600;width:188px}
+#actions button+button{width:98px;margin-left:10px;background:transparent;color:#1d5745}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<symbol id="crate" viewBox="0 0 28 28"><path fill="#f2bd4a" d="M3 9h22v15H3z"/><path fill="#ffe09a" d="M6 3h16l3 6H3z"/><path fill="#1d5745" d="M11 9h6v6l-3-2-3 2z"/></symbol>
+<symbol id="coffee" viewBox="0 0 48 48"><path fill="#7b4c31" d="M13 13h22l3 30H10z"/><path fill="#5f3823" d="M13 5h22v9H13z"/><path fill="#8f5d3e" d="M13 13h5l-2 30h-6z"/><circle cx="24.500" cy="28" r="8" fill="#f6e7cb"/><ellipse cx="24.500" cy="28" rx="3.600" ry="5.200" fill="#7b4c31" transform="rotate(28 24.500 28)"/><path fill="none" stroke="#f6e7cb" stroke-width="1.200" d="M26.600 23.700c-3.600 2.600-.6 5.600-4.200 8.600"/></symbol>
+<symbol id="paper" viewBox="0 0 48 48"><path fill="#c9d6d0" d="M6 34h36v7H6z"/><path fill="#e6eeea" d="M6 27h36v7H6z"/><path fill="#c9d6d0" d="M6 20h36v7H6z"/><path fill="#f4f8f6" stroke="#a9bab2" d="M11 9h26l5 11H6z"/><path fill="#2b8262" d="M18 20h12v21H18z"/><path fill="#5aa587" d="M19.400 9h9.200l1.400 11H18z"/></symbol>
+<symbol id="notes" viewBox="0 0 48 48"><path fill="#f0a93b" d="M9 14 35 8l6 26-26 6z"/><path fill="#ffd968" d="M7 10h28v20l-8 8H7z"/><path fill="#e5b43c" d="M35 30h-8v8z"/><path stroke="#b5872a" stroke-width="2" d="M12 18h17M12 24h12"/></symbol>
+<symbol id="cups" viewBox="0 0 48 48"><path fill="#fff" stroke="#b9c4be" d="M11 10h26l-4 32H15z"/><path fill="#cf6a4a" d="M12.500 19h23l-1.600 13H14.100z"/><path fill="#fff" stroke="#b9c4be" d="M9 6h30v5H9z"/></symbol>
+<symbol id="soap" viewBox="0 0 48 48"><path fill="#4f7f94" d="M21 9h6v8h-6z"/><path fill="#4f7f94" d="M12 5h16v5H12z"/><path fill="#8fc0cf" d="M14 17h20l3 6v20H11V23z"/><path fill="#fff" d="M15 26h18v11H15z"/><path fill="#4f7f94" d="M24 27.500c3 3.600 3.600 7.500 0 7.500s-3-3.900 0-7.500z"/></symbol>
+<symbol id="pens" viewBox="0 0 48 48"><g transform="rotate(38 24 24)"><path fill="#33434c" d="M15 8h6v26h-6z"/><path fill="#d8dfe2" d="M15 34h6l-3 8z"/><path fill="#7c8d96" d="M15 5h6v5h-6z"/><path fill="#1d5745" d="M27 8h6v26h-6z"/><path fill="#d8dfe2" d="M27 34h6l-3 8z"/><path fill="#5aa587" d="M27 5h6v5h-6z"/></g></symbol>
+<symbol id="folders" viewBox="0 0 48 48"><path fill="#c98432" d="M6 10h14l4 5h18v25H6z"/><path fill="#fff" d="M10 17h28v14H10z"/><path fill="#edb35f" d="M6 21h36v20H6z"/><path fill="#fff" d="M16 28h16v5H16z"/></symbol>
+<symbol id="tape" viewBox="0 0 48 48"><path fill="#c9a26b" d="M23 33h21v9H23z"/><circle cx="22" cy="24" r="18" fill="#e0c08d"/><circle cx="22" cy="24" r="11" fill="#a67c47"/><circle cx="22" cy="24" r="8.500" fill="#fff"/></symbol>
+</svg>
+<div id="top"><svg><use xlink:href="#crate"></use></svg><span id="site"></span><span id="nav"></span><span id="team"></span></div>
+<div id="list">
+<div id="head"><h1></h1><input type="text" id="find"><select id="dept"></select><button type="button" id="new"></button></div>
+<div id="filters"></div>
+<table><colgroup><col><col style="width:126px"><col style="width:86px"><col style="width:96px"><col style="width:104px"><col style="width:132px"></colgroup><thead></thead><tbody></tbody></table>
+<div id="sum"></div>
+</div>
+<div id="order"></div>
+<script>
+window.onerror=function(message){document.documentElement.setAttribute("data-error",message);};
+(function(){
+var words={
+en:{site:"Supply Room",nav:["Orders","Catalog","Deliveries"],title:"December orders",find:"Find an item",all:"All departments",add:"New order",
+ filters:["All","On the way","Preparing","Delivered"],cols:["Item","Department","Quantity","Arrives","Total","Status"],
+ depts:["Office team","Front desk","Planning","Facilities","Accounting","Shipping"],
+ items:[["Coffee beans","Medium roast, 1 kg","4 bags"],["Copy paper","A4, 500 sheets","10 packs"],["Sticky notes","Yellow, 12 pads","6 packs"],["Paper cups","200 ml, 100 cups","8 packs"],["Hand soap","Refill, 500 ml","12 bottles"],["Ballpoint pens","Black, box of 12","5 boxes"],["File folders","A4, pack of 10","15 packs"],["Packing tape","Clear, 48 mm","24 rolls"]],
+ count:"8 orders",sample:"Sample data",total:"Total",number:"Order 2048",steps:["Ordered","Packed","On the way","Arrives"],
+ facts:["Quantity","Unit price","Total","Deliver to"],place:"Break room, 2nd floor",again:"Order again",print:"Print"},
+ko:{site:"비품 주문",nav:["주문 내역","품목","배송 일정"],title:"12월 주문 내역",find:"품목 검색",all:"모든 부서",add:"새 주문",
+ filters:["전체","배송 중","준비 중","배송 완료"],cols:["품목","부서","수량","도착일","금액","상태"],
+ depts:["총무팀","안내데스크","기획팀","시설관리팀","회계팀","물류팀"],
+ items:[["커피 원두","미디엄 로스트 1kg","4봉"],["복사용지","A4 500매","10권"],["메모지","노란색 12개입","6묶음"],["종이컵","200ml 100개입","8묶음"],["핸드워시","리필용 500ml","12개"],["볼펜","검은색 12자루","5상자"],["서류 파일","A4 10개입","15묶음"],["포장 테이프","투명 48mm","24개"]],
+ count:"주문 8건",sample:"예시 데이터",total:"합계",number:"주문 번호 2048",steps:["주문 접수","포장 완료","배송 중","도착 예정"],
+ facts:["수량","단가","합계","배송 장소"],place:"2층 탕비실",again:"다시 주문",print:"인쇄"},
+ja:{site:"備品注文",nav:["注文一覧","商品一覧","配送予定"],title:"12月の注文",find:"商品を検索",all:"すべての部署",add:"新規注文",
+ filters:["すべて","配送中","準備中","配達済み"],cols:["商品","部署","数量","お届け日","金額","状況"],
+ depts:["総務部","受付","企画部","施設管理部","経理部","物流部"],
+ items:[["コーヒー豆","中煎り 1kg","4袋"],["コピー用紙","A4 500枚","10冊"],["付箋","黄色 12冊入り","6セット"],["紙コップ","200ml 100個入り","8袋"],["ハンドソープ","詰め替え用 500ml","12個"],["ボールペン","黒 12本入り","5箱"],["書類フォルダー","A4 10枚入り","15セット"],["梱包テープ","透明 48mm","24巻"]],
+ count:"注文 8件",sample:"サンプルデータ",total:"合計",number:"注文番号 2048",steps:["注文受付","梱包完了","配送中","お届け予定"],
+ facts:["数量","単価","合計","お届け先"],place:"2階 給湯室",again:"もう一度注文",print:"印刷"},
+zh_CN:{site:"办公用品订购",nav:["订单","商品","配送安排"],title:"12月订单",find:"搜索商品",all:"所有部门",add:"新建订单",
+ filters:["全部","配送中","准备中","已送达"],cols:["商品","部门","数量","送达日期","金额","状态"],
+ depts:["行政部","前台","策划部","设施管理部","财务部","物流部"],
+ items:[["咖啡豆","中度烘焙 1千克","4袋"],["复印纸","A4 500张","10包"],["便利贴","黄色 12本装","6套"],["纸杯","200毫升 100只装","8包"],["洗手液","补充装 500毫升","12瓶"],["圆珠笔","黑色 12支装","5盒"],["文件夹","A4 10个装","15包"],["封箱胶带","透明 48毫米","24卷"]],
+ count:"共 8 笔订单",sample:"示例数据",total:"合计",number:"订单号 2048",steps:["已下单","已打包","配送中","预计送达"],
+ facts:["数量","单价","合计","送货地点"],place:"2楼 茶水间",again:"再次订购",print:"打印"},
+zh_TW:{site:"辦公用品訂購",nav:["訂單","商品","配送安排"],title:"12月訂單",find:"搜尋商品",all:"所有部門",add:"新增訂單",
+ filters:["全部","配送中","準備中","已送達"],cols:["商品","部門","數量","送達日期","金額","狀態"],
+ depts:["總務部","櫃檯","企劃部","設施管理部","會計部","物流部"],
+ items:[["咖啡豆","中焙 1公斤","4包"],["影印紙","A4 500張","10包"],["便利貼","黃色 12本裝","6組"],["紙杯","200毫升 100個裝","8包"],["洗手乳","補充包 500毫升","12包"],["原子筆","黑色 12支裝","5盒"],["資料夾","A4 10個裝","15包"],["封箱膠帶","透明 48公釐","24捲"]],
+ count:"共 8 筆訂單",sample:"範例資料",total:"合計",number:"訂單編號 2048",steps:["已下單","已包裝","配送中","預計送達"],
+ facts:["數量","單價","合計","送貨地點"],place:"2樓 茶水間",again:"再次訂購",print:"列印"}
+};
+// Picture, department, quantity, day of arrival and state. State 1 is on the way, 2 is preparing and 3 is delivered.
+var orders=[["coffee",0,4,8,1],["paper",1,10,8,1],["notes",2,6,9,2],["cups",0,8,9,2],["soap",3,12,10,2],["pens",1,5,3,3],["folders",4,15,2,3],["tape",5,24,1,3]];
+var prices={en:[16.5,5.8,9.4,6.2,4.9,7.5,3.6,2.1],ko:[22000,6500,9800,5400,4200,7200,4500,1800],ja:[2400,620,980,580,450,860,520,240],
+ zh_CN:[88,24,32,18,15,22,19,8],zh_TW:[420,115,160,95,79,120,99,45]};
+var name=(/[?&]lang=(\w+)/.exec(location.search)||[])[1];
+if(!words[name])name="en";
+var t=words[name],price=prices[name],$=function(id){return document.getElementById(id);};
+document.documentElement.lang=name.replace("_","-");
+document.title=t.site;
+function money(value){
+ var parts=(name==="en"?value.toFixed(2):String(value)).split(".");
+ parts[0]=parts[0].replace(/\B(?=(\d{3})+$)/g,",");
+ value=parts.join(".");
+ return {en:"$"+value,ko:value+"원",ja:value+"円",zh_CN:"¥"+value,zh_TW:"NT$"+value}[name];
+}
+function day(value){return {en:"Dec "+value,ko:"12월 "+value+"일"}[name]||"12月"+value+"日";}
+function art(id){return '<svg><use xlink:href="#'+id+'"></use></svg>';}
+function each(list,run){var out="",i;for(i=0;i<list.length;i++)out+=run(list[i],i);return out;}
+var sum=0,counts=[orders.length,0,0,0];
+each(orders,function(order,i){sum+=order[2]*price[i]*100;counts[order[4]]++;});
+$("site").innerHTML=t.site;
+$("team").innerHTML=t.depts[0];
+$("nav").innerHTML=each(t.nav,function(word,i){return '<a href="#"'+(i?"":' class="on"')+' style="display:inline-block">'+word+"</a>";});
+document.getElementsByTagName("h1")[0].innerHTML=t.title;
+$("find").placeholder=t.find;
+$("dept").innerHTML=each([t.all].concat(t.depts),function(word){return "<option>"+word+"</option>";});
+$("new").innerHTML=t.add;
+$("filters").innerHTML=each(t.filters,function(word,i){return "<span"+(i?"":' class="on"')+">"+word+"<b>"+counts[i]+"</b></span>";});
+document.getElementsByTagName("thead")[0].innerHTML="<tr>"+each(t.cols,function(word,i){return "<th"+(i===2||i===4?' class="n"':i===3||i===5?' style="padding-left:24px"':"")+">"+word+"</th>";})+"</tr>";
+document.getElementsByTagName("tbody")[0].innerHTML=each(orders,function(order,i){
+ var item=t.items[i];
+ return "<tr"+(i?"":' class="on"')+'><td><div class="item">'+art(order[0])+"<div><strong>"+item[0]+"</strong><small>"+item[1]+"</small></div></div></td><td>"+
+  t.depts[order[1]]+'</td><td class="n">'+item[2]+'</td><td style="padding-left:24px">'+day(order[3])+'</td><td class="n">'+money(Math.round(order[2]*price[i]*100)/100)+
+  '</td><td style="padding-left:24px"><span class="state '+["","moving","","done"][order[4]]+'">'+t.filters[order[4]]+"</span></td></tr>";
+});
+$("sum").innerHTML="<span>"+t.count+" · "+t.sample+"</span><span>"+t.total+"</span><b>"+money(Math.round(sum)/100)+"</b>";
+var first=t.items[0],facts=[first[2],money(price[0]),money(orders[0][2]*price[0]),t.place];
+$("order").innerHTML='<p class="number">'+t.number+'</p><div id="picture">'+art("coffee")+"</div><h2>"+first[0]+'</h2><p class="spec">'+first[1]+'</p><ol id="steps">'+
+ each(t.steps,function(word,i){return '<li class="'+["","","now","next"][i]+'">'+word+"<span>"+day([4,6,7,8][i])+"</span></li>";})+"</ol><dl>"+
+ each(t.facts,function(word,i){return "<div><dt>"+word+"</dt><dd>"+facts[i]+"</dd></div>";})+'</dl><div id="actions"><button type="button">'+t.again+'</button><button type="button">'+t.print+"</button></div>";
+document.documentElement.setAttribute("data-ready",name);
+})();
+</script>
+</body></html>

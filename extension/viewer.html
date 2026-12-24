@@ -20,6 +20,7 @@
   <span id="status" role="status"></span>
   <div id="buttons" hidden>
     <button id="popups" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6M4 7v13h13v-5M13 4h8v8h-8z"/><path class="slash" d="m3 3 18 18"/></svg><span id="popupLabel"></span></button>
+    <button id="fullscreen" data-tip="fullscreen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="detach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H4v15h15v-6M13 4h7v7m0-7-10 10"/></svg><span data-text="detach"></span></button>
     <button id="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17V4h14v13zM3 8v13h14M7 8h14"/></svg><span data-text="focus"></span></button>
     <button id="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span data-text="stop"></span></button>
@@ -63,9 +64,10 @@
         <summary><span data-text="more"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div id="info">
           <p id="scope" data-text="originHint"></p>
+          <p id="limits" data-text="limits"></p>
+          <p id="privateInfo" data-text="privateInfo"></p>
           <p id="addressInfo" data-text="addressInfo"></p>
           <p id="controlInfo" data-text="notice"></p>
-          <p data-text="limits"></p>
           <div id="upgrade"><strong data-text="oldTitle"></strong><p data-text="oldInfo"></p></div>
           <p class="platform"><span id="platformLabel"></span> · <span data-text="unofficial"></span></p>
         </div>

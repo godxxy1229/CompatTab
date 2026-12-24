@@ -68,19 +68,81 @@ namespace CompatTab
         // Detached window
         internal static string Back { get { return Pick("Back","뒤로","戻る","后退","上一頁"); } }
         internal static string Forward { get { return Pick("Forward","앞으로","進む","前进","下一頁"); } }
+        internal static string Fullscreen { get { return Pick(
+            "Full screen (F11)","전체 화면 (F11)","全画面 (F11)","全屏 (F11)","全螢幕 (F11)"); } }
+        internal static string ExitFullscreen { get { return Pick(
+            "Exit full screen (Esc)","전체 화면 종료 (Esc)","全画面を終了 (Esc)","退出全屏 (Esc)","結束全螢幕 (Esc)"); } }
         internal static string Reload { get { return Pick(
             "Starting address (F5)","처음 주소 (F5)","最初のアドレス (F5)","初始地址 (F5)","起始網址 (F5)"); } }
+        internal static string NewSession { get { return Pick(
+            "Close this viewer and open the original site again.",
+            "뷰어를 닫고 처음 사이트를 다시 여세요.",
+            "ビューアーを閉じて、最初のサイトをもう一度開いてください。",
+            "请关闭查看器并重新打开最初的网站。",
+            "請關閉檢視器並重新開啟最初的網站。"); } }
+        internal static string RetryHome { get { return Pick(
+            "Use the toolbar to reopen the starting address.",
+            "도구 모음에서 처음 주소를 다시 여세요.",
+            "ツールバーから最初のアドレスを開き直してください。",
+            "请在工具栏中重新打开初始地址。",
+            "請從工具列重新開啟起始網址。"); } }
         internal static string PopupsOff { get { return Pick(
             "Pop-ups blocked","팝업 차단","ポップアップをブロック中","弹出窗口：阻止","快顯視窗：封鎖"); } }
         internal static string PopupsOn { get { return Pick(
             "Pop-ups allowed","팝업 허용 중","ポップアップを許可中","弹出窗口：允许","快顯視窗：允許"); } }
-        internal static string PopupsHint { get { return Pick(
+        internal static string LocalPopupsHint { get { return Pick(
             "Allow pop-ups from this site for this session only",
             "이번에만 이 사이트의 팝업을 허용합니다",
             "このセッションに限り、同じオリジンのポップアップを許可します",
             "仅在此会话中允许同源弹出窗口",
             "僅在此工作階段允許相同來源的快顯視窗"); } }
+        internal static string PopupsHint { get { return Pick(
+            "Allow pop-ups for this session. Other HTTPS sites still need your approval.",
+            "이번 세션에 팝업을 허용합니다. 다른 HTTPS 사이트는 따로 허용해야 합니다.",
+            "このセッション中はポップアップを許可します。別の HTTPS サイトは個別に許可が必要です。",
+            "在本次会话中允许弹出窗口。其他 HTTPS 网站仍需您单独允许。",
+            "在這個工作階段允許快顯視窗。其他 HTTPS 網站仍需您個別允許。"); } }
         internal static string Popup { get { return Pick("Pop-up","팝업","ポップアップ","弹出窗口","快顯視窗"); } }
+
+        internal static string ScriptWarning { get { return Pick(
+            "Some features may not work","일부 기능이 작동하지 않을 수 있습니다",
+            "一部の機能が使えない場合があります","部分功能可能无法使用","部分功能可能無法使用"); } }
+
+        // Question before opening another site
+        internal static string SiteTitle(bool popup)
+        {
+            return popup ? Pick("Open another site in a pop-up?","팝업에서 다른 사이트를 열까요?",
+                    "ポップアップで別のサイトを開きますか？","要在弹出窗口中打开其他网站吗？","要在快顯視窗中開啟其他網站嗎？")
+                : Pick("Go to another site?","다른 사이트로 이동할까요?",
+                    "別のサイトに移動しますか？","要前往其他网站吗？","要前往其他網站嗎？");
+        }
+        internal static string SiteFirst { get { return Pick(
+            "First site opened","처음 연 사이트","最初に開いたサイト","最初打开的网站","最初開啟的網站"); } }
+        internal static string SiteFrom { get { return Pick(
+            "Current site","현재 사이트","現在のサイト","当前网站","目前的網站"); } }
+        internal static string SiteTo { get { return Pick(
+            "Destination site","이동할 사이트","移動先のサイト","目标网站","要前往的網站"); } }
+        internal static string SiteLong { get { return Pick(
+            "This address is long. Check all of it, including the end.",
+            "주소가 깁니다. 끝부분까지 모두 확인하세요.",
+            "長いアドレスです。末尾まですべて確認してください。",
+            "此地址较长。请完整核对，包括末尾部分。",
+            "此網址較長。請完整核對，包括結尾部分。"); } }
+        internal static string SiteScope { get { return Pick(
+            "Allows every page on this site until you close this viewer. If you turn on pop-ups, it applies to them too.",
+            "이 뷰어를 닫을 때까지 이 사이트의 모든 페이지를 허용합니다. 팝업 허용을 켜면 팝업에도 적용됩니다.",
+            "このビューアーを閉じるまで、このサイトのすべてのページを許可します。ポップアップの許可をオンにすると、ポップアップにも適用されます。",
+            "在您关闭此查看器之前，允许此网站的所有页面。如果开启弹出窗口，也适用于弹出窗口。",
+            "在您關閉這個檢視器之前，允許此網站的所有網頁。如果開啟快顯視窗，也適用於快顯視窗。"); } }
+        internal static string SiteWarning { get { return Pick(
+            "Approved pages run in the IE engine and may run ActiveX controls. Only allow sites you trust.",
+            "허용한 페이지는 IE 엔진에서 열리며 ActiveX가 실행될 수 있습니다. 신뢰하는 사이트만 허용하세요.",
+            "許可したページは IE エンジンで開き、ActiveX が実行される場合があります。信頼できるサイトだけを許可してください。",
+            "允许的页面会在 IE 引擎中打开，并可能运行 ActiveX 控件。请仅允许您信任的网站。",
+            "允許的網頁會在 IE 引擎中開啟，並可能執行 ActiveX 控制項。請只允許您信任的網站。"); } }
+        internal static string SiteAllow { get { return Pick(
+            "Allow this site","이 사이트 허용","このサイトを許可","允许此网站","允許這個網站"); } }
+        internal static string Cancel { get { return Pick("Cancel","취소","キャンセル","取消","取消"); } }
 
         internal static string Status(string page)
         {
@@ -93,6 +155,10 @@ namespace CompatTab
                     "已阻止弹出窗口","已封鎖快顯視窗");
                 case "timeout": return Pick("The site is slow to respond","응답이 지연됩니다",
                     "応答が遅れています","网站响应缓慢","網站回應緩慢");
+                case "unverified": return Pick("Stopped, destination not confirmed","이동할 사이트를 확인하지 못해 중지됨",
+                    "移動先を確認できないため停止しました","无法确认目标网站，已停止","無法確認目標網站，已停止");
+                case "unsupported": return Pick("Stopped, navigation not supported","지원하지 않는 이동이라 중지됨",
+                    "対応していない移動のため停止しました","不支持此导航方式，已停止","不支援此導覽方式，已停止");
                 default: return Pick("Open","열림","表示中","已打开","已開啟");
             }
         }

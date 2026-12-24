@@ -35,6 +35,12 @@
   "focus": {
     "message": "顯示視窗"
   },
+  "fullscreen": {
+    "message": "全螢幕"
+  },
+  "fullscreenExit": {
+    "message": "結束全螢幕"
+  },
   "windowTitle": {
     "message": "已在獨立視窗中開啟"
   },
@@ -87,7 +93,7 @@
     "message": "完整網址會傳給這台電腦上的配套應用程式。不會傳送 Chrome 的 Cookie 或密碼。"
   },
   "agreement": {
-    "message": "首次確認後，按一下 CompatTab 按鈕即可直接開啟內部 IP 位址（例如 192.168.x.x）。"
+    "message": "公開網站和內部網站都可以開啟。下次不需確認即可開啟的網址，請見「使用須知」。"
   },
   "more": {
     "message": "使用須知"
@@ -198,9 +204,27 @@
     "message": "檢視器未顯示"
   },
   "popupBlockHint": {
-    "message": "封鎖這個網站的彈出式視窗"
+    "message": "封鎖彈出式視窗"
   },
   "addressInfo": {
     "message": "完整網址中，網站名稱後面可能包含搜尋字詞或登入碼。"
+  },
+  "unverified": {
+    "message": "無法確認目標網站，已停止"
+  },
+  "unsupported": {
+    "message": "不支援此導覽方式，已停止"
+  },
+  "originHintApproved": {
+    "message": "可以瀏覽此網站以及您允許的其他 HTTPS 網站。"
+  },
+  "limitsApproved": {
+    "message": "可允許開啟其他 HTTPS 網站，直到關閉這個檢視器。其他 HTTP 網站和未經確認的重新導向會遭到封鎖。部分登入可能失敗。"
+  },
+  "popupHintApproved": {
+    "message": "在這個工作階段允許彈出式視窗。其他 HTTPS 網站仍需您個別允許。"
+  },
+  "privateInfo": {
+    "message": "開啟過一次網站後，在私人 IPv4 位址（10.x.x.x、172.16～31.x.x、192.168.x.x）的網頁上按一下 CompatTab 按鈕會直接開啟。其他網站每次都會先確認。"
   }
 }

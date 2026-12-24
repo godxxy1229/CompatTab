@@ -2,7 +2,7 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-Effective 2026-12-23 for extension versions 1.1.2 through 1.1.4 and Windows companion versions 1.1.0, 1.1.3 and 1.1.4. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
+Effective 2026-12-24 for version 1.1.5 of the extension and the Windows app. This notice also covers extension versions 1.1.2 through 1.1.4 and Windows app versions 1.1.0, 1.1.3 and 1.1.4. Current site and site approval handling applies only when both parts are 1.1.5. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
 
 ## 한국어
 
@@ -12,9 +12,11 @@ CompatTab은 사용자가 고른 웹사이트를 열기 위해 그 주소를 같
 
 - **웹사이트 주소.** 사용자가 CompatTab 버튼을 누르거나 주소를 직접 입력할 때 사용합니다. 경로, 쿼리, 프래그먼트까지 포함한 전체 주소이므로 주소 안에 개인정보나 인증 코드가 있으면 함께 전달됩니다. 확장은 주소를 Windows 프로그램에 전달하거나 요청을 취소할 때까지만 메모리에 두고, Windows 뷰어는 세션이 끝날 때까지 메모리에서 사용합니다. CompatTab은 주소를 파일이나 확장 저장소에 기록하지 않습니다. 세션 중에는 도구 모음에 사이트 출처가, 탭 제목에 호스트 이름이 표시됩니다.
 - **뷰어 제어 정보.** 화면 크기와 위치, 탭 표시 여부, 이동, 팝업, 창 분리 요청을 Windows 프로그램에 전달합니다. 프로그램은 버전, 문서 모드, 화면 상태를 확장에 알려 줍니다.
+- **현재 사이트.** 확장과 Windows 프로그램이 모두 1.1.5이면 프로그램이 뷰어 본 화면의 프로토콜, 호스트, 포트를 확장에 알려 현재 사이트를 표시합니다. 이동한 페이지의 전체 주소, 경로, 쿼리와 팝업 주소는 보내지 않습니다. 확장은 이 정보를 세션이 끝날 때까지 메모리에만 둡니다.
+- **사이트 허용.** 둘 다 1.1.5이면 링크나 스크립트가 다른 HTTPS 사이트를 열기 전에 Windows 프로그램이 묻습니다. 허용 기록은 해당 뷰어의 메모리에만 있고 파일로 저장하지 않습니다.
 - **첫 확인 여부.** **CompatTab으로 열기**를 누르면 확장의 로컬 저장소(localStorage)에 `confirmed.v1`이라는 이름으로 값 `1`만 저장합니다. 이후 사설 IPv4 주소를 바로 여는 데 사용합니다. 웹사이트 주소, 시각, 사용자 식별 정보는 들어 있지 않고 외부로 전송하지 않습니다. Chrome에서 확장을 삭제하면 함께 지워집니다.
 
-연결 프로그램의 설치 여부와 버전을 확인할 때는 주소를 보내지 않습니다. 확인이 끝나면 주소 사용 안내와 **CompatTab으로 열기** 버튼을 함께 표시하고, 처음에는 이 버튼을 눌러야 주소를 전달합니다. 그 뒤로 사설 IPv4 주소는 확장 버튼을 누르면 바로 전달하고, 다른 주소는 매번 **CompatTab으로 열기**를 누를 때 전달합니다. Chrome의 쿠키, 비밀번호, 방문 기록, 폼 내용, 페이지 내용은 읽거나 옮기지 않습니다.
+연결 프로그램의 설치 여부와 버전을 확인할 때는 확장의 표시 언어만 보내고 주소는 보내지 않습니다. 확인이 끝나면 주소 사용 안내와 **CompatTab으로 열기** 버튼을 함께 표시하고, 처음에는 이 버튼을 눌러야 주소를 전달합니다. 그 뒤로 사설 IPv4 주소는 확장 버튼을 누르면 바로 전달하고, 다른 주소는 매번 **CompatTab으로 열기**를 누를 때 전달합니다. Chrome의 쿠키, 비밀번호, 방문 기록, 폼 내용, 페이지 내용은 읽거나 옮기지 않습니다.
 
 ### 권한
 
@@ -24,6 +26,8 @@ CompatTab은 사용자가 고른 웹사이트를 열기 위해 그 주소를 같
 ### 웹사이트, Windows, ActiveX
 
 웹사이트 접속은 Windows의 IE 구성 요소가 담당합니다. 사이트는 IP 주소처럼 일반적인 접속 정보를 받습니다. 사이트, Windows, ActiveX 컨트롤, 네트워크 관리자가 쿠키, 캐시, 접속 기록을 따로 보관할 수 있으며 CompatTab을 제거해도 이 정보는 지워지지 않습니다.
+
+이동한 사이트는 이전 페이지가 주소나 폼에 담아 보낸 내용도 받습니다. 리디렉션은 CompatTab이 확인하거나 멈추기 전에 다른 서버에 연결될 수 있습니다. 사이트 허용은 페이지 리소스나 ActiveX 컨트롤의 통신을 제한하지 않습니다.
 
 ### PC에 저장되는 항목
 
@@ -36,7 +40,7 @@ Windows 설정이나 설치 프로그램에서 제거하면 이 설치 프로그
 
 ### 다운로드와 업데이트
 
-CompatTab은 원격 서버에서 버전을 확인하지 않습니다. 확장은 Chrome이 업데이트합니다. 사용자가 설치 파일 다운로드를 누르면 파일을 제공하는 웹사이트가 IP 주소 등 일반적인 접속 정보를 받습니다.
+CompatTab은 원격 서버에서 버전을 확인하지 않습니다. Chrome 웹 스토어에서 설치한 확장은 Chrome이 업데이트합니다. 사용자가 설치 파일 다운로드를 누르면 파일을 제공하는 웹사이트가 IP 주소 등 일반적인 접속 정보를 받습니다.
 
 ### 공유와 이용 제한
 
@@ -50,9 +54,11 @@ CompatTab passes the address of a website you choose to its Windows app on the s
 
 - **Website address.** Used when you click the CompatTab button or type an address. This is the full address, including its path, query and fragment, so any personal information or sign-in code inside it is passed along too. The extension keeps it in memory only until it is passed to the Windows app or you cancel the request. The Windows viewer uses it in memory until the session ends. CompatTab does not write it to a file or extension storage. During a session, the toolbar shows the site's origin and the tab title shows its host name.
 - **Viewer controls.** The extension sends the Windows app the viewer size and position, tab visibility, and navigation, pop-up and window requests. The app returns its version, the document mode and display status.
+- **Current site.** When the extension and the Windows app are both 1.1.5, the app tells the extension the protocol, host and port of the main page so the tab can show the current site. It does not send the full address, path or query of pages you move to, or any pop-up address. The extension keeps this in memory only until the session ends.
+- **Site approval.** When both are 1.1.5, the Windows app asks before a link or script opens another HTTPS site. Your approval stays in that viewer's memory and is not saved to a file.
 - **First confirmation.** When you click **Open with CompatTab**, the extension saves only the value `1` under the name `confirmed.v1` in its local storage (localStorage). It is used to open private IPv4 addresses directly from then on. It contains no website address, time or user identifier, and it is not sent anywhere. Removing the extension from Chrome deletes it.
 
-Checking whether the Windows app is installed and compatible does not send an address. After that check, CompatTab shows how the address is used next to the **Open with CompatTab** button. The first address is passed only when you click that button. From then on, private IPv4 addresses are passed when you click the extension button. Other addresses are passed only when you click **Open with CompatTab** each time. CompatTab does not read or transfer Chrome cookies, passwords, browsing history, form entries or page content.
+Checking whether the Windows app is installed and compatible sends only the extension's display language and no address. After that check, CompatTab shows how the address is used next to the **Open with CompatTab** button. The first address is passed only when you click that button. From then on, private IPv4 addresses are passed when you click the extension button. Other addresses are passed only when you click **Open with CompatTab** each time. CompatTab does not read or transfer Chrome cookies, passwords, browsing history, form entries or page content.
 
 ### Permissions
 
@@ -62,6 +68,8 @@ Checking whether the Windows app is installed and compatible does not send an ad
 ### Websites, Windows and ActiveX
 
 The Windows IE components connect to the website. The site receives normal connection information such as your IP address. Websites, Windows, ActiveX controls and network administrators may keep their own cookies, cache and access records. Removing CompatTab does not erase them.
+
+A site you move to also receives anything the previous page sends in the address or a form. A redirect may reach another server before CompatTab can check or stop it. Site approval does not limit connections made by page resources or ActiveX controls.
 
 ### Items stored on your PC
 
@@ -74,7 +82,7 @@ Removing the app from Windows Settings or with its installer deletes the items t
 
 ### Downloads and updates
 
-CompatTab does not check a remote server for new versions. Chrome updates the extension. If you click to download the installer, the website hosting the file receives normal connection information such as your IP address.
+CompatTab does not check a remote server for new versions. Chrome updates an extension installed from the Chrome Web Store. If you click to download the installer, the website hosting the file receives normal connection information such as your IP address.
 
 ### Sharing and limited use
 
@@ -88,9 +96,11 @@ CompatTab は、ユーザーが選んだウェブサイトを開くため、そ�
 
 - **ウェブサイトのアドレス。** CompatTab ボタンをクリックしたとき、またはアドレスを入力したときに使用します。パス、クエリ、フラグメントを含む完全なアドレスのため、その中に個人情報や認証コードがあれば一緒に渡されます。拡張機能は、アドレスを Windows アプリに渡すか、要求が取り消されるまでの間だけメモリに保持します。Windows ビューアはセッションが終わるまでメモリ内で使用します。CompatTab がファイルや拡張機能のストレージに記録することはありません。セッション中は、ツールバーにサイトのオリジン、タブのタイトルにホスト名が表示されます。
 - **ビューアの制御情報。** 表示サイズと位置、タブの表示状態、移動、ポップアップ、ウィンドウ分離の要求を Windows アプリに渡します。アプリはバージョン、ドキュメントモード、表示状態を拡張機能に返します。
+- **現在のサイト。** 拡張機能と Windows アプリの両方が 1.1.5 の場合、アプリは現在のサイトを表示するため、メインページのプロトコル、ホスト、ポートを拡張機能に伝えます。移動先の完全なアドレス、パス、クエリ、ポップアップのアドレスは送りません。拡張機能はこの情報をセッションが終わるまでメモリにのみ保持します。
+- **サイトの許可。** 両方が 1.1.5 の場合、リンクやスクリプトが別の HTTPS サイトを開く前に、Windows アプリが確認します。許可の記録はそのビューアのメモリにのみ保持され、ファイルには保存されません。
 - **初回の確認。** **CompatTab で開く**をクリックすると、拡張機能のローカルストレージ（localStorage）に `confirmed.v1` という名前で値 `1` だけを保存します。以後、プライベート IPv4 アドレスを直接開くために使用します。ウェブサイトのアドレス、日時、ユーザーを識別する情報は含まれず、外部に送信することもありません。Chrome から拡張機能を削除すると消去されます。
 
-Windows アプリのインストール状況とバージョンを確認するときは、アドレスを送信しません。確認が終わると、アドレスの取り扱いに関する説明と**CompatTab で開く**ボタンを表示します。最初のアドレスは、このボタンをクリックしたときにだけ渡されます。以後、プライベート IPv4 アドレスは拡張機能のボタンをクリックした時点で渡され、その他のアドレスは毎回**CompatTab で開く**をクリックしたときに渡されます。Chrome の Cookie、パスワード、閲覧履歴、フォームの入力内容、ページの内容を読み取ったり移したりすることはありません。
+Windows アプリのインストール状況とバージョンを確認するときは、拡張機能の表示言語だけを送り、アドレスは送信しません。確認が終わると、アドレスの取り扱いに関する説明と**CompatTab で開く**ボタンを表示します。最初のアドレスは、このボタンをクリックしたときにだけ渡されます。以後、プライベート IPv4 アドレスは拡張機能のボタンをクリックした時点で渡され、その他のアドレスは毎回**CompatTab で開く**をクリックしたときに渡されます。Chrome の Cookie、パスワード、閲覧履歴、フォームの入力内容、ページの内容を読み取ったり移したりすることはありません。
 
 ### 権限
 
@@ -100,6 +110,8 @@ Windows アプリのインストール状況とバージョンを確認すると
 ### ウェブサイト、Windows、ActiveX
 
 ウェブサイトへの接続は Windows の IE コンポーネントが行います。サイトは IP アドレスなどの一般的な接続情報を受け取ります。サイト、Windows、ActiveX コントロール、ネットワーク管理者が、Cookie、キャッシュ、アクセス記録を独自に保持する場合があります。CompatTab を削除しても、これらは消去されません。
+
+移動先のサイトは、前のページがアドレスやフォームで送る内容も受け取ります。リダイレクトは、CompatTab が確認または停止する前に別のサーバーへ接続することがあります。サイトの許可は、ページのリソースや ActiveX コントロールの通信を制限しません。
 
 ### PC に保存される項目
 
@@ -112,7 +124,7 @@ Windows の設定またはインストーラーからアプリを削除すると
 
 ### ダウンロードと更新
 
-CompatTab は、リモートサーバーで新しいバージョンを確認しません。拡張機能は Chrome が更新します。インストーラーのダウンロードをクリックすると、ファイルを提供するウェブサイトが IP アドレスなどの一般的な接続情報を受け取ります。
+CompatTab は、リモートサーバーで新しいバージョンを確認しません。Chrome ウェブストアからインストールした拡張機能は Chrome が更新します。インストーラーのダウンロードをクリックすると、ファイルを提供するウェブサイトが IP アドレスなどの一般的な接続情報を受け取ります。
 
 ### 共有と利用の制限
 
@@ -126,9 +138,11 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 
 - **网址。** 在您点击 CompatTab 按钮或手动输入地址时使用。传送的是包含路径、查询参数和片段的完整网址，因此其中如有个人信息或登录验证码，也会一并传送。扩展程序仅在将网址传给 Windows 应用或您取消请求之前将其保存在内存中，Windows 查看器则在会话结束前于内存中使用。CompatTab 不会将网址写入文件或扩展程序存储空间。会话期间，工具栏会显示网站的源，标签页标题会显示主机名。
 - **查看器控制信息。** 扩展程序会向 Windows 应用传送查看器的大小和位置、标签页是否可见，以及导航、弹出窗口和窗口分离请求。应用会返回版本、文档模式和显示状态。
+- **当前网站。** 扩展程序和 Windows 应用均为 1.1.5 时，应用会将主页面的协议、主机和端口告知扩展程序，用于显示当前网站。不会发送所前往页面的完整网址、路径、查询参数或弹出窗口的网址。扩展程序仅在会话结束前将此信息保存在内存中。
+- **网站授权。** 两者均为 1.1.5 时，链接或脚本打开其他 HTTPS 网站之前，Windows 应用会询问您。授权记录只保存在该查看器的内存中，不会写入文件。
 - **首次确认。** 点击**使用 CompatTab 打开**时，扩展程序只会在其本地存储（localStorage）中以 `confirmed.v1` 为名保存数值 `1`，用于以后直接打开私有 IPv4 地址。其中不包含网址、时间或用户标识信息，也不会发送到任何地方。从 Chrome 中移除扩展程序时会一并删除。
 
-检查 Windows 应用是否已安装及其版本时不会发送网址。检查完成后，CompatTab 会同时显示网址使用说明和**使用 CompatTab 打开**按钮。首次使用时，只有点击该按钮才会传送网址。此后，点击扩展程序按钮即会传送私有 IPv4 地址，其他地址则每次都要点击**使用 CompatTab 打开**后才会传送。CompatTab 不会读取或转移 Chrome 的 Cookie、密码、浏览记录、表单内容或网页内容。
+检查 Windows 应用是否已安装及其版本时，只会发送扩展程序的显示语言，不会发送网址。检查完成后，CompatTab 会同时显示网址使用说明和**使用 CompatTab 打开**按钮。首次使用时，只有点击该按钮才会传送网址。此后，点击扩展程序按钮即会传送私有 IPv4 地址，其他地址则每次都要点击**使用 CompatTab 打开**后才会传送。CompatTab 不会读取或转移 Chrome 的 Cookie、密码、浏览记录、表单内容或网页内容。
 
 ### 权限
 
@@ -138,6 +152,8 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 ### 网站、Windows 和 ActiveX
 
 网站连接由 Windows 的 IE 组件完成。网站会收到 IP 地址等常规连接信息。网站、Windows、ActiveX 控件和网络管理员可能会各自保存 Cookie、缓存和访问记录。移除 CompatTab 不会清除这些信息。
+
+您前往的网站还会收到上一页面通过网址或表单发送的内容。重定向可能在 CompatTab 检查或停止之前就已连接其他服务器。网站授权不会限制页面资源或 ActiveX 控件的通信。
 
 ### 保存在电脑上的项目
 
@@ -150,7 +166,7 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 
 ### 下载和更新
 
-CompatTab 不会通过远程服务器检查新版本。扩展程序由 Chrome 更新。如果您点击下载安装程序，提供该文件的网站会收到 IP 地址等常规连接信息。
+CompatTab 不会通过远程服务器检查新版本。从 Chrome 应用商店安装的扩展程序由 Chrome 更新。如果您点击下载安装程序，提供该文件的网站会收到 IP 地址等常规连接信息。
 
 ### 共享与使用限制
 
@@ -164,9 +180,11 @@ CompatTab 不会通过远程服务器检查新版本。扩展程序由 Chrome �
 
 - **網址。** 在您按一下 CompatTab 按鈕或自行輸入網址時使用。傳送的是包含路徑、查詢參數和片段的完整網址，因此其中如有個人資訊或登入驗證碼，也會一併傳送。擴充功能只會在將網址傳給 Windows 應用程式或您取消要求之前，將其保留在記憶體中。Windows 檢視器則會在工作階段結束前於記憶體中使用。CompatTab 不會將網址寫入檔案或擴充功能儲存空間。工作階段期間，工具列會顯示網站來源，分頁標題會顯示主機名稱。
 - **檢視器控制資訊。** 擴充功能會向 Windows 應用程式傳送檢視器的大小和位置、分頁是否可見，以及瀏覽、彈出式視窗和視窗分離要求。應用程式會傳回版本、文件模式和顯示狀態。
+- **目前網站。** 擴充功能和 Windows 應用程式都是 1.1.5 時，應用程式會將主頁面的通訊協定、主機和連接埠告知擴充功能，用於顯示目前網站。不會傳送所前往頁面的完整網址、路徑、查詢參數或彈出式視窗的網址。擴充功能只會在工作階段結束前將此資訊保留在記憶體中。
+- **網站授權。** 兩者都是 1.1.5 時，連結或指令碼開啟其他 HTTPS 網站之前，Windows 應用程式會詢問您。授權紀錄只保留在該檢視器的記憶體中，不會寫入檔案。
 - **首次確認。** 按一下**使用 CompatTab 開啟**時，擴充功能只會在其本機儲存空間（localStorage）中以 `confirmed.v1` 為名儲存數值 `1`，用於之後直接開啟私人 IPv4 位址。其中不包含網址、時間或使用者識別資訊，也不會傳送到任何地方。從 Chrome 移除擴充功能時會一併刪除。
 
-檢查 Windows 應用程式是否已安裝及其版本時不會傳送網址。檢查完成後，CompatTab 會同時顯示網址使用說明和**使用 CompatTab 開啟**按鈕。第一次使用時，只有按下該按鈕才會傳送網址。此後，按一下擴充功能按鈕即會傳送私人 IPv4 位址，其他網址則每次都要按下**使用 CompatTab 開啟**後才會傳送。CompatTab 不會讀取或轉移 Chrome 的 Cookie、密碼、瀏覽紀錄、表單內容或網頁內容。
+檢查 Windows 應用程式是否已安裝及其版本時，只會傳送擴充功能的顯示語言，不會傳送網址。檢查完成後，CompatTab 會同時顯示網址使用說明和**使用 CompatTab 開啟**按鈕。第一次使用時，只有按下該按鈕才會傳送網址。此後，按一下擴充功能按鈕即會傳送私人 IPv4 位址，其他網址則每次都要按下**使用 CompatTab 開啟**後才會傳送。CompatTab 不會讀取或轉移 Chrome 的 Cookie、密碼、瀏覽紀錄、表單內容或網頁內容。
 
 ### 權限
 
@@ -176,6 +194,8 @@ CompatTab 不会通过远程服务器检查新版本。扩展程序由 Chrome �
 ### 網站、Windows 和 ActiveX
 
 網站連線由 Windows 的 IE 元件執行。網站會收到 IP 位址等一般連線資訊。網站、Windows、ActiveX 控制項和網路管理員可能會各自保留 Cookie、快取和存取紀錄。移除 CompatTab 不會清除這些資訊。
+
+您前往的網站還會收到上一個頁面透過網址或表單傳送的內容。重新導向可能在 CompatTab 檢查或停止之前就已連線至其他伺服器。網站授權不會限制頁面資源或 ActiveX 控制項的通訊。
 
 ### 儲存在電腦上的項目
 
@@ -188,7 +208,7 @@ CompatTab 不会通过远程服务器检查新版本。扩展程序由 Chrome �
 
 ### 下載和更新
 
-CompatTab 不會透過遠端伺服器檢查新版本。擴充功能由 Chrome 更新。如果您按一下下載安裝程式，提供該檔案的網站會收到 IP 位址等一般連線資訊。
+CompatTab 不會透過遠端伺服器檢查新版本。從 Chrome 線上應用程式商店安裝的擴充功能由 Chrome 更新。如果您按一下下載安裝程式，提供該檔案的網站會收到 IP 位址等一般連線資訊。
 
 ### 分享與使用限制
 

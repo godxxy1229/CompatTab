@@ -106,6 +106,9 @@ header button[aria-pressed=true] .slash {display:none}
 }
 #buttons {gap:2px}
 #buttons svg {width:16px;height:16px}
+#fullscreen {width:34px;padding:0;flex:none}
+#fullscreen svg {width:18px;height:18px}
+#fullscreen[data-active=true] .enter,#fullscreen:not([data-active=true]) .exit {display:none}
 #stop {margin-left:6px;border-left-color:#c5cfde;border-radius:0}
 #stop:hover {color:#9e2517;background:#fce9e8}
 [data-overlay=false] #detach:enabled {color:var(--accent);font-weight:600}
@@ -117,6 +120,10 @@ header button[aria-pressed=true] .slash {display:none}
   [data-screen=viewing] .brand span {display:none}
   [data-screen=viewing] header {gap:8px;padding-inline:10px}
   header button {padding-inline:7px}
+}
+@media(width > 900px) and (width <= 960px){
+  /* The full screen button takes this space. The buttons after it keep their labels. */
+  #fullscreen:not([hidden])~button svg {display:none}
 }
 @media(max-width:900px){
   #launcher {grid-template-columns:148px minmax(0,1fr);gap:36px}
@@ -145,6 +152,7 @@ header button[aria-pressed=true] .slash {display:none}
   #buttons button {font-size:12px;padding-inline:5px}
   #stop {margin-left:0}
   #buttons svg {display:none}
+  #fullscreen svg {display:block}
 }
 @media(max-width:440px){
   main {padding-inline:18px}

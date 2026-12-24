@@ -11,7 +11,7 @@ namespace CompatTab
             // Follow the Windows message font, including its accessibility text size.
             using (var font=new Font(SystemFonts.MessageBoxFont.FontFamily,Math.Max(10f,SystemFonts.MessageBoxFont.SizeInPoints)))
             using (var f = new Form {
-                Text="CompatTab", StartPosition=FormStartPosition.CenterScreen, Font=font,
+                Text="CompatTab", Icon=AppIcon.Shared, StartPosition=FormStartPosition.CenterScreen, Font=font,
                 FormBorderStyle=FormBorderStyle.FixedDialog, MinimizeBox=false, MaximizeBox=false,
                 AutoScaleMode=AutoScaleMode.None, AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink
             })

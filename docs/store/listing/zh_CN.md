@@ -1,6 +1,6 @@
 # 商店文案 · 简体中文 (zh_CN)
 
-> 正式发布用草稿。请在商店 ID 确定并提供已签名的安装程序之后使用。标题和摘要取自 `extension/_locales/zh_CN/messages.json`，修改时请同步更新两处。将下方文本块直接粘贴到详细说明栏。
+> 本文案用于 1.1.5。请在公开已签名的 1.1.5 Windows 安装程序之后填写。标题和摘要取自 `extension/_locales/zh_CN/messages.json`，修改时请同步更新两处。
 
 ## 标题
 
@@ -13,23 +13,29 @@ CompatTab – 旧版网站查看器
 ## 详细说明
 
 ```text
-从 Chrome 打开需要 Internet Explorer 或 32 位 ActiveX 的旧版网站。支持公共网站、企业内网和设备管理页面，无需预先登记网站。
+这是一款仅适用于 Windows 的扩展程序，可从 Chrome 打开需要 Internet Explorer 或 32 位 ActiveX 的旧版网站。需要另行安装一次免费的配套应用。
 
-仅适用于 Windows。安装一次免费配套应用后，在目标网页上点击 CompatTab。如出现确认提示，请核对网址并点击“使用 CompatTab 打开”。
+在目标网页上点击 CompatTab。如出现确认提示，请核对网址并点击“使用 CompatTab 打开”。无需预先登记，即可打开公共网站、企业内网和设备管理页面。
 
-请仅打开可信网站。不支持跨域登录。实际效果可能与 Microsoft Edge 的 IE 模式不同。
+前往其他网站
+• 页面要前往其他 HTTPS 网站时，Windows 应用会先询问您。授权在关闭该查看器之前有效。
+• 网站在同一主机的标准端口上从 HTTP 切换到 HTTPS 时，CompatTab 会继续打开。它不会强制使用 HTTPS，也不会从 HTTPS 返回 HTTP。
+• 以上两项功能要求扩展程序和 Windows 应用均为 1.1.5。如果任意一方是较早版本，则只能在最初打开的网站内浏览。
+• 部分重定向会直接停止，不再询问。此时服务器可能已经收到请求。
+• 在您为本次会话允许之前，弹出窗口会一直被阻止。最多可同时打开 4 个。
 
-完整网址会传给此电脑上的 Windows 查看器。扩展程序仅记录是否已完成首次确认。不会复制 Chrome 的 Cookie 或密码，也不会将网址发送给开发者。
+请仅打开可信网站。部分网站、ActiveX 控件以及需要经过多个网站的登录可能无法使用。实际效果可能与 Microsoft Edge 的 IE 模式不同。
 
-本工具免费开源，采用 MIT 许可证。它是独立的非官方工具，与 Microsoft 和 Google 无关。
+隐私
+您打开的完整网址会传给此电脑上的 Windows 查看器。为了显示当前网站，查看器只会将主页面的协议、主机和端口告知扩展程序。扩展程序仅记录您已完成首次确认。不会复制 Chrome 的 Cookie 或密码，也不会将网址发送给开发者。
+
+CompatTab 是免费的非官方工具，采用 MIT 许可证开源，与 Microsoft 和 Google 无关。
 
 Microsoft、ActiveX、Internet Explorer、Microsoft Edge 和 Windows 是 Microsoft 集团的商标。
 ```
 
 ## 截图说明
 
-1. 使用 CompatTab 打开当前页面
-2. 在 Chrome 标签页中使用 IE 查看器并查看文档模式
-3. 打开前确认网站地址
-4. 允许同源弹出窗口或使用独立窗口
-5. 只需安装一次 Windows 配套应用
+1. 在 Chrome 标签页中查看旧版网站，并在工具栏中查看当前网站和 IE 文档模式
+2. 打开前确认网站地址
+3. 免费的 Windows 配套应用只需安装一次

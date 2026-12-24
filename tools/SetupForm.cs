@@ -130,6 +130,9 @@ namespace CompatTab
             }
             catch (ArgumentException) { }       // A network path has no associated icon.
             catch (IOException) { }
+            // The associated icon has one size. The resource also has a sharp one for the title bar.
+            using (Stream file = Assembly.GetExecutingAssembly().GetManifestResourceStream("CompatTab.ico"))
+                if (file != null) Icon = new Icon(file);
         }
 
         void ChangeLanguage(int language)

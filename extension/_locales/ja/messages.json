@@ -35,6 +35,12 @@
   "focus": {
     "message": "ウィンドウを表示"
   },
+  "fullscreen": {
+    "message": "全画面表示"
+  },
+  "fullscreenExit": {
+    "message": "全画面表示を終了"
+  },
   "windowTitle": {
     "message": "別ウィンドウで表示中"
   },
@@ -87,7 +93,7 @@
     "message": "アドレス全体をこの PC の連携アプリに渡します。Chrome の Cookie やパスワードは渡しません。"
   },
   "agreement": {
-    "message": "初回の確認後、プライベート IP（192.168.x.x など）は CompatTab ボタンですぐに開きます。"
+    "message": "公開サイトも社内サイトも開けます。確認なしで開く条件は「ご利用上の注意」をご覧ください。"
   },
   "more": {
     "message": "ご利用上の注意"
@@ -198,9 +204,27 @@
     "message": "ビューアが表示されていません"
   },
   "popupBlockHint": {
-    "message": "このサイトのポップアップをブロック"
+    "message": "ポップアップをブロック"
   },
   "addressInfo": {
     "message": "アドレスには、サイト名の後に検索語句やログインコードが含まれる場合があります。"
+  },
+  "unverified": {
+    "message": "移動先を確認できないため停止しました"
+  },
+  "unsupported": {
+    "message": "対応していない移動のため停止しました"
+  },
+  "originHintApproved": {
+    "message": "このサイトと、許可した HTTPS サイトに移動できます。"
+  },
+  "limitsApproved": {
+    "message": "別の HTTPS サイトは、このビューアーを閉じるまで許可できます。別の HTTP サイトや確認できない転送先はブロックされます。一部のログインは失敗することがあります。"
+  },
+  "popupHintApproved": {
+    "message": "このセッション中はポップアップを許可します。別の HTTPS サイトは個別に許可が必要です。"
+  },
+  "privateInfo": {
+    "message": "一度サイトを開いた後は、プライベート IPv4 アドレス（10.x.x.x、172.16～31.x.x、192.168.x.x）のページで CompatTab ボタンを押すとすぐに開きます。ほかのサイトでは毎回確認します。"
   }
 }

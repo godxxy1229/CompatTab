@@ -20,7 +20,7 @@ namespace CompatTab
                 {
                     if (first.type != "hello") return 2;
                     Strings.SetLanguage(first.locale);
-                    Protocol.Send(new { type = "hello", version = ReleaseInfo.Version, protocol = ReleaseInfo.Protocol });
+                    Protocol.Send(new { type = "hello", version = ReleaseInfo.Version, protocol = ReleaseInfo.Protocol, navigation = 1 });
                     try { first = Protocol.Read(input); }
                     catch (EndOfStreamException) { return 0; }
                     if (first.type != "open") return 2;

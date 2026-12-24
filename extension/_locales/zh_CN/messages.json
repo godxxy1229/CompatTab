@@ -35,6 +35,12 @@
   "focus": {
     "message": "显示窗口"
   },
+  "fullscreen": {
+    "message": "全屏"
+  },
+  "fullscreenExit": {
+    "message": "退出全屏"
+  },
   "windowTitle": {
     "message": "已在独立窗口中打开"
   },
@@ -87,7 +93,7 @@
     "message": "完整网址会传给这台电脑上的配套应用。不会传送 Chrome 的 Cookie 或密码。"
   },
   "agreement": {
-    "message": "首次确认后，点击 CompatTab 按钮即可直接打开内网 IP 地址（如 192.168.x.x）。"
+    "message": "公网和内网网站都可以打开。下次无需确认即可打开的地址，请见“使用须知”。"
   },
   "more": {
     "message": "使用须知"
@@ -198,9 +204,27 @@
     "message": "查看器未显示"
   },
   "popupBlockHint": {
-    "message": "阻止此网站的弹出窗口"
+    "message": "阻止弹出窗口"
   },
   "addressInfo": {
     "message": "完整网址中，网站名称后面可能包含搜索词或登录码。"
+  },
+  "unverified": {
+    "message": "无法确认目标网站，已停止"
+  },
+  "unsupported": {
+    "message": "不支持此导航方式，已停止"
+  },
+  "originHintApproved": {
+    "message": "可以浏览此网站以及您允许的其他 HTTPS 网站。"
+  },
+  "limitsApproved": {
+    "message": "可允许访问其他 HTTPS 网站，直到关闭此查看器。其他 HTTP 网站和未经确认的重定向会被阻止。部分登录可能失败。"
+  },
+  "popupHintApproved": {
+    "message": "在本次会话中允许弹出窗口。其他 HTTPS 网站仍需您单独允许。"
+  },
+  "privateInfo": {
+    "message": "打开过一次网站后，在私有 IPv4 地址（10.x.x.x、172.16～31.x.x、192.168.x.x）的页面上点击 CompatTab 按钮会直接打开。其他网站每次都会先确认。"
   }
 }

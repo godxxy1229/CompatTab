@@ -12,7 +12,10 @@ for (const el of document.querySelectorAll("[data-tip]")) {
 }
 if (CONFIG.download) $("download").href=CONFIG.download;
 let identity, selected=false, pending=null, port=null, state="", timer, lastLayout, allowPopups=false;
-const stages=new Set(["loading","ready","timeout","blocked","popup","closed"]);
+// Set for one connection when the app asks before it opens another site. Older apps never do.
+let approvals=false;
+const warnings=new Set(["timeout","blocked","popup","unverified","unsupported"]);
+const stages=new Set(["loading","ready","closed",...warnings]);
 function status(text,warn=false) {
   $("status").textContent=text;
   $("status").classList.toggle("warn",warn);
@@ -22,6 +25,7 @@ function disconnect() {
   clearTimeout(resumeTimer);
   const previous=port;
   port=null;
+  approvals=false;
   previous?.disconnect();
 }
 function screen(next,version) {
@@ -43,7 +47,9 @@ function screen(next,version) {
   $("description").textContent=form ? t("intro") : t(next==="stopped"?"failureOpen":next+"Info");
   $("description").hidden=confirming;
   $("scope").hidden=!confirming;
-  $("addressInfo").hidden=!form;
+  $("scope").textContent=t(approvals?"originHintApproved":"originHint");
+  $("limits").textContent=t(approvals?"limitsApproved":"limits");
+  $("addressInfo").hidden=$("privateInfo").hidden=!form;
   $("agreement").hidden=!form || accepted();
   $("site").textContent=pending?.origin||"";
   $("requested").hidden=!pending;
@@ -67,7 +73,10 @@ function screen(next,version) {
   else $("heading").focus({preventScroll:true});
 }
 function geometry() {
-  return {type:"layout", visible:selected && !document.hidden,
+  // On Windows a full-screen viewer completely covers Chrome. Chrome then
+  // reports document.hidden even though this tab is still selected. The tabs
+  // API tracks real tab changes, and the host checks minimization separately.
+  return {type:"layout", visible:selected,
     width:Math.round(innerWidth*devicePixelRatio),height:Math.round(innerHeight*devicePixelRatio),
     bar:Math.ceil(document.querySelector("header").getBoundingClientRect().height*devicePixelRatio)};
 }
@@ -84,20 +93,41 @@ function layout() {
 function popupState(allowed) {
   allowPopups=allowed;
   $("popups").setAttribute("aria-pressed",String(allowed));
-  $("popups").title=t(allowed?"popupBlockHint":"popupHint");
+  $("popups").title=t(allowed?"popupBlockHint":approvals?"popupHintApproved":"popupHint");
   $("popupLabel").textContent=t(allowed?"popupOn":"popupOff");
 }
+// Older apps leave supportsFullscreen out and reject the command. F11 and Esc belong to Chrome and the app.
+function fullscreenState(available,active) {
+  const button=$("fullscreen");
+  button.hidden=!available;
+  button.dataset.active=String(active);
+  button.title=t(active?"fullscreenExit":"fullscreen");
+  button.setAttribute("aria-label",button.title);
+}
+// The app reports where the main window is now. Accept only a bare canonical origin, so that
+// a path, a query or a sign-in name can never reach the header or the tab title.
+function showOrigin(value) {
+  if (typeof value!=="string" || value.length>4096) return;
+  try {
+    const url=new URL(value);
+    if (!/^https?:$/.test(url.protocol) || url.origin!==value) return;
+    $("originText").textContent=$("origin").title=value;
+    document.title="CompatTab · "+url.host;
+  } catch {} // Keep the last confirmed site.
+}
 function showState(msg) {
-  const switchingWindow=document.activeElement===$("detach") && msg.window;
+  const switchingWindow=["detach","fullscreen"].includes(document.activeElement?.id) && msg.window;
+  showOrigin(msg.origin);
   $("back").disabled=!msg.back;
   $("forward").disabled=!msg.forward;
   $("detach").hidden=!!msg.window;
   $("focus").hidden=!msg.window;
+  fullscreenState(msg.supportsFullscreen===true && !msg.window,msg.fullscreen===true);
   if (switchingWindow) $("focus").focus({preventScroll:true});
   $("popups").disabled=!msg.supportsPopups;
   popupState(!!msg.popups);
   status((msg.mode?"IE "+msg.mode+" · ":"")+t(stages.has(msg.page)?msg.page:"loading"),
-    ["timeout","blocked","popup"].includes(msg.page));
+    warnings.has(msg.page));
   document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
   $("sessionTitle").textContent=t(msg.window?"windowTitle":msg.page==="loading"?"loading":"hiddenTitle");
   $("detail").textContent=msg.window?t("windowInfo"):msg.page==="loading"?"":t("hiddenInfo");
@@ -113,18 +143,21 @@ function start(target) {
   $("actions").hidden=$("buttons").hidden=$("session").hidden=false;
   $("back").disabled=$("forward").disabled=$("popups").disabled=$("focus").hidden=true;
   $("detach").hidden=false;
+  fullscreenState(false,false);
   popupState(false);
   $("sessionTitle").textContent=t("loading");
   $("detail").textContent="";
-  $("originText").textContent=$("origin").title=target.origin;
-  document.title="CompatTab · "+new URL(target.href).host;
+  showOrigin(target.origin);
   status(t("loading"));
   // Leave Enter unbound while the user is still releasing the Open key.
   document.querySelector("header").focus({preventScroll:true});
   const first=geometry();
   lastLayout=JSON.stringify(first);
   timer=setTimeout(()=>screen("stopped"),15000);
-  send({...first,type:"open",url:target.href,confirmed:!target.local});
+  const open={...first,type:"open",url:target.href,confirmed:!target.local};
+  // Older apps reject an open message with any extra field.
+  if (approvals) open.navigation=1;
+  send(open);
 }
 function accepted() {
   try { return localStorage.getItem("confirmed.v1")==="1"; } catch { return false; }
@@ -148,6 +181,7 @@ function check(shortcut=false) {
       clearTimeout(timer);
       if (state==="checking") {
         const result=compatibility(msg);
+        approvals=result==="ready" && msg.navigation===1;
         screen(result,result==="update"?msg.version:"");
         if (result==="ready" && shortcut && pending?.local && accepted()) start(pending);
       } else if (state==="viewing" && msg?.type==="state") showState(msg);
@@ -184,7 +218,7 @@ $("cancel").onclick=()=>{
   else screen(state,$("current").textContent);
 };
 $("retry").onclick=()=>check();
-for (const type of ["back","forward","reload","detach","focus"]) $(type).onclick=()=>send({type});
+for (const type of ["back","forward","reload","fullscreen","detach","focus"]) $(type).onclick=()=>send({type});
 $("popups").onclick=()=>send({type:allowPopups?"denyPopups":"allowPopups"});
 $("stop").onclick=()=>check();
 chrome.tabs.onActivated.addListener(event=>{

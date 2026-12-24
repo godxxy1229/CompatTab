@@ -35,6 +35,12 @@
   "focus": {
     "message": "창 표시"
   },
+  "fullscreen": {
+    "message": "전체 화면"
+  },
+  "fullscreenExit": {
+    "message": "전체 화면 종료"
+  },
   "windowTitle": {
     "message": "별도 창에서 열렸습니다"
   },
@@ -87,7 +93,7 @@
     "message": "전체 주소를 이 PC의 앱에 보냅니다. Chrome 쿠키와 비밀번호는 보내지 않습니다."
   },
   "agreement": {
-    "message": "다음부터 내부 IP 주소(192.168.0.1 등)는 버튼 한 번으로 열립니다."
+    "message": "공개 사이트와 내부 사이트를 모두 열 수 있습니다. 다음부터 확인 없이 열리는 주소는 ‘자세히 알아보기’에서 볼 수 있습니다."
   },
   "more": {
     "message": "자세히 알아보기"
@@ -198,9 +204,27 @@
     "message": "뷰어가 보이지 않나요?"
   },
   "popupBlockHint": {
-    "message": "이 사이트의 팝업 차단"
+    "message": "팝업 차단"
   },
   "addressInfo": {
     "message": "전체 주소에는 사이트 이름 뒤에 붙은 검색어나 로그인 코드도 포함될 수 있습니다."
+  },
+  "unverified": {
+    "message": "이동할 사이트를 확인하지 못해 중지됨"
+  },
+  "unsupported": {
+    "message": "지원하지 않는 이동이라 중지됨"
+  },
+  "originHintApproved": {
+    "message": "이 사이트와 직접 허용한 HTTPS 사이트로 이동할 수 있습니다."
+  },
+  "limitsApproved": {
+    "message": "다른 HTTPS 사이트는 이 뷰어를 닫을 때까지 허용할 수 있습니다. 다른 HTTP 사이트나 미리 확인할 수 없는 이동은 차단됩니다. 일부 로그인은 실패할 수 있습니다."
+  },
+  "popupHintApproved": {
+    "message": "이번 세션에 팝업을 허용합니다. 다른 HTTPS 사이트는 따로 허용해야 합니다."
+  },
+  "privateInfo": {
+    "message": "사이트를 한 번 연 뒤에는 사설 IPv4 주소(10.x.x.x, 172.16~31.x.x, 192.168.x.x)에서 CompatTab 버튼을 누르면 바로 열립니다. 다른 사이트는 매번 확인합니다."
   }
 }

@@ -10,7 +10,7 @@ namespace CompatTab
     {
         public string type, locale;
         public Uri target;
-        public bool visible;
+        public bool visible, navigation;
         public int width, height, bar;
     }
 
@@ -52,7 +52,13 @@ namespace CompatTab
                     }
                     break;
                 case "open":
-                    if (obj.Count != 7) throw new InvalidDataException();
+                    // Only opt in when both sides support showing the actual current origin.
+                    if (obj.ContainsKey("navigation"))
+                    {
+                        if (!Object.Equals(obj["navigation"],1)) throw new InvalidDataException();
+                        cmd.navigation=true;
+                    }
+                    if (obj.Count != (cmd.navigation ? 8 : 7)) throw new InvalidDataException();
                     cmd.target = Target.Parse(obj["url"] as string, (bool)obj["confirmed"]);
                     if (cmd.target == null) throw new UriFormatException();
                     goto case "layout";
@@ -66,7 +72,7 @@ namespace CompatTab
                         cmd.height > 32768 || cmd.bar < 1 || cmd.bar > 4096) throw new InvalidDataException();
                     break;
                 case "back": case "forward": case "reload": case "detach": case "focus":
-                case "allowPopups": case "denyPopups":
+                case "allowPopups": case "denyPopups": case "fullscreen":
                     if (obj.Count != 1) throw new InvalidDataException();
                     break;
                 default: throw new InvalidDataException();

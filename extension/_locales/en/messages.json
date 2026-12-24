@@ -35,6 +35,12 @@
   "focus": {
     "message": "Show window"
   },
+  "fullscreen": {
+    "message": "Full screen"
+  },
+  "fullscreenExit": {
+    "message": "Exit full screen"
+  },
   "windowTitle": {
     "message": "Open in a separate window"
   },
@@ -87,7 +93,7 @@
     "message": "The app on this PC receives the full address. Chrome cookies and passwords stay in Chrome."
   },
   "agreement": {
-    "message": "After this first check, one click opens private IPv4 addresses such as 192.168.0.1."
+    "message": "You can open public or internal sites. See “How it works” for addresses that open without asking next time."
   },
   "more": {
     "message": "How it works"
@@ -198,9 +204,27 @@
     "message": "Viewer hidden"
   },
   "popupBlockHint": {
-    "message": "Block pop-ups from this site"
+    "message": "Block pop-ups"
   },
   "addressInfo": {
     "message": "The full address may include search terms or sign-in codes after the site name."
+  },
+  "unverified": {
+    "message": "Stopped, destination not confirmed"
+  },
+  "unsupported": {
+    "message": "Stopped, navigation not supported"
+  },
+  "originHintApproved": {
+    "message": "You can visit this site and other HTTPS sites that you approve."
+  },
+  "limitsApproved": {
+    "message": "You can allow other HTTPS sites until this viewer closes. Other HTTP sites and unconfirmed redirects are blocked. Some sign-ins may fail."
+  },
+  "popupHintApproved": {
+    "message": "Allow pop-ups for this session. Other HTTPS sites still need your approval."
+  },
+  "privateInfo": {
+    "message": "After you open your first site, the CompatTab button opens private IPv4 addresses (10.x.x.x, 172.16–31.x.x, 192.168.x.x) right away. It asks before opening any other site."
   }
 }

@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const manifest=require("../extension/manifest.json");
 const {CONFIG}=require("../extension/config.js");
-const version="1.1.4"; // Companion version. Browser-only changes can ship independently.
+const version="1.1.5"; // Companion version. Browser-only changes can ship independently.
 const key=Buffer.from(manifest.key,"base64");
 const id=crypto.createHash("sha256").update(key).digest("hex").slice(0,32).replace(/./g,x=>String.fromCharCode(97+parseInt(x,16)));
 const storeId="bhekndcladimmpioiinnpjlcofeoeiio";
