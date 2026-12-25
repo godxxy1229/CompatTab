@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -11,6 +12,18 @@ namespace CompatTab
 {
     internal sealed class SetupForm : Form
     {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern bool SystemParametersInfo(uint action, uint param, out int value, uint flags);
+        internal static bool ScreenReaderPresent
+        {
+            get
+            {
+                const uint GetScreenReader = 0x0046;
+                int enabled;
+                return SystemParametersInfo(GetScreenReader, 0, out enabled, 0) && enabled != 0;
+            }
+        }
+
         static readonly bool Contrast = SystemInformation.HighContrast;
         static readonly Color Page = Contrast ? SystemColors.Window : Color.White;
         static readonly Color Bar = Contrast ? SystemColors.Window : Color.FromArgb(247, 249, 252);
@@ -35,14 +48,16 @@ namespace CompatTab
         readonly Label title, subtitle, stateTitle, stateDetail, ieHint, footer;
         readonly ComboBox languages;
         readonly CheckBox ieOption;
-        readonly Button primary, remove, close;
+        readonly Button primary, remove, close, options;
+        readonly Timer autoClose = new Timer { Interval = 2200 };
         Font body, bold, large;
         SetupText text;
         SetupStatus status;
         Mark mark;
         LastAction lastAction;
         SetupResult lastResult;
-        bool busy;
+        bool busy, expanded;
+        bool? ieChoice;
 
         internal SetupForm(Installer installer, int language, bool askToRemove)
         {
@@ -66,7 +81,7 @@ namespace CompatTab
             title = MakeLabel(Ink, Page);
             title.Text = "CompatTab";
             subtitle = MakeLabel(Muted, Page);
-            languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, TabIndex = 4 };
+            languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             languages.Items.AddRange(SetupText.LanguageNames);
             header.Controls.AddRange(new Control[] { logo, title, subtitle, languages });
 
@@ -75,29 +90,40 @@ namespace CompatTab
             stateTitle = MakeLabel(Ink, Page);
             stateDetail = MakeLabel(Muted, Page);
 
-            ieOption = new CheckBox { TabIndex = 0, UseMnemonic = false };
+            options = MakeButton(1);
+            options.FlatAppearance.BorderSize = 0;
+            options.ForeColor = Contrast ? SystemColors.WindowText : Primary;
+            options.Click += (sender, args) => { expanded = !expanded; ShowStatus(); };
+            ieOption = new CheckBox { TabIndex = 2, UseMnemonic = false };
             ieOption.Paint += (sender, args) => { if (Contrast && !ieOption.Enabled) DrawDisabledOption(args.Graphics); };
             ieHint = MakeLabel(Muted, Page);
-            primary = MakeButton(1);
+            primary = MakeButton(0);
             primary.Click += (sender, args) => Run(true);
-            remove = MakeButton(2);
+            remove = MakeButton(3);
             remove.Click += (sender, args) => ConfirmAndRemove();
-            close = MakeButton(3);
+            close = MakeButton(4);
             close.Click += (sender, args) => Close();
             line = new Panel { BackColor = Line };
             footer = MakeLabel(Muted, Page);
             barLine = new Panel { BackColor = Line };
             Controls.AddRange(new Control[]
             {
-                ieOption, primary, remove, close, header, headerLine, stateMark, stateTitle, stateDetail, ieHint, line, footer, barLine
+                options, ieOption, primary, remove, close, header, headerLine, stateMark, stateTitle, stateDetail, ieHint, line, footer, barLine
             });
-            header.TabIndex = 4;
+            header.TabIndex = 5;
+            autoClose.Tick += (sender, args) =>
+            {
+                autoClose.Stop();
+                RefreshStatus();
+                if (lastAction == LastAction.Installed) Close();
+            };
             AcceptButton = primary;
             CancelButton = close;
             ShowApplicationIcon();
 
-            status = installer.GetStatus();
-            ieOption.Checked = status.State == SetupState.NotInstalled || status.HasIeMode;
+            status = ReadStatus();
+            ieOption.Checked = status.DefaultIe11;
+            ieOption.CheckedChanged += (sender, args) => ieChoice = ieOption.Checked;
             languages.SelectedIndex = language;
             languages.SelectedIndexChanged += (sender, args) => ChangeLanguage(languages.SelectedIndex);
             ChangeLanguage(language);
@@ -149,12 +175,34 @@ namespace CompatTab
             ShowStatus();
         }
 
+        SetupStatus ReadStatus()
+        {
+            try { return installer.GetStatus(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (System.Security.SecurityException) { }
+            catch (ObjectDisposedException) { }
+            return new SetupStatus { State = SetupState.Unavailable };
+        }
+
+        void FollowDefault()
+        {
+            ieOption.Checked = status.DefaultIe11;
+            ieChoice = null;
+        }
+
         void RefreshStatus()
         {
             if (busy) return;
-            SetupStatus current = installer.GetStatus();
-            if (current.State != status.State) lastAction = LastAction.None;
+            SetupStatus current = ReadStatus();
+            if (current.State != status.State)
+            {
+                autoClose.Stop();
+                lastAction = LastAction.None;
+                ieChoice = null;
+            }
             status = current;
+            if (!ieChoice.HasValue) FollowDefault();
             ShowStatus();
         }
 
@@ -164,6 +212,7 @@ namespace CompatTab
             Text = text[SetupMessage.WindowTitle];
             subtitle.Text = text[SetupMessage.Subtitle];
             languages.AccessibleName = text[SetupMessage.Language];
+            options.Text = (expanded ? "−  " : "+  ") + text[SetupMessage.Options];
             ieOption.Text = text[SetupMessage.IeOption];
             ieHint.Text = text[SetupMessage.IeHint];
             footer.Text = text[SetupMessage.Footer] + "\n" + installer.Folder;
@@ -175,6 +224,10 @@ namespace CompatTab
             mark = Mark.Ready;
             switch (status.State)
             {
+                case SetupState.Unavailable:
+                    ShowState(text[SetupMessage.CheckFailed], text[SetupMessage.CheckAgain]);
+                    mark = Mark.Attention;
+                    break;
                 case SetupState.Installed:
                     ShowState(text.Format(SetupMessage.InstalledTitle, installed), text[SetupMessage.InstalledDetail]);
                     action = SetupMessage.Reinstall;
@@ -201,25 +254,35 @@ namespace CompatTab
                     ShowState(text.Format(SetupMessage.ReadyTitle, ReleaseInfo.Version), text[SetupMessage.ReadyDetail]);
                     break;
             }
-            if (lastAction != LastAction.None)
+            bool done = lastAction == LastAction.Installed && status.State == SetupState.Installed;
+            if (done || lastAction == LastAction.Removed)
             {
                 bool removed = lastAction == LastAction.Removed;
                 string notes = text.Notes(lastResult);
-                ShowState(removed ? text[SetupMessage.RemovedTitle] : stateTitle.Text,
+                ShowState(text[removed ? SetupMessage.RemovedTitle : SetupMessage.DoneTitle],
                     text[removed ? SetupMessage.RemovedDetail : SetupMessage.DoneDetail] + (notes.Length > 0 ? "\n" + notes : ""));
                 mark = Mark.Done;
             }
             stateMark.Invalidate();
 
             bool other = status.State == SetupState.OtherLocation, newer = status.State == SetupState.NewerInstalled;
+            bool editable = !done && !newer && status.State != SetupState.Unavailable;
+            bool canInstall = editable && !other;
+            bool canRemove = editable && status.State != SetupState.NotInstalled && (!other || status.HasOwnItems);
             primary.Text = text[busy ? SetupMessage.Working : action];
-            SetEnabled(primary, !busy && !other && !newer);
-            remove.Visible = status.State != SetupState.NotInstalled;
-            SetEnabled(remove, !busy && !newer && status.State != SetupState.NotInstalled && (!other || status.HasOwnItems));
+            primary.Visible = canInstall;
+            SetEnabled(primary, !busy && canInstall);
+            remove.Visible = canRemove;
+            SetEnabled(remove, !busy && canRemove);
             SetEnabled(close, !busy);
-            ieOption.Enabled = !busy && !other && !newer;
+            close.AccessibleDescription = done ? stateTitle.Text + " " + stateDetail.Text : null;
+            AcceptButton = canInstall ? primary : close;
+            options.Visible = canInstall;
+            options.Enabled = !busy && canInstall;
+            line.Visible = ieOption.Visible = ieHint.Visible = footer.Visible = canInstall && expanded;
+            ieOption.Enabled = !busy && canInstall;
             languages.Enabled = !busy;
-            Arrange();
+            Arrange(canInstall);
             ResumeLayout(true);
         }
 
@@ -281,13 +344,14 @@ namespace CompatTab
 
         // Text length differs by language, so positions follow the measured height of each block.
         // Marks and the check box start at the margin. All text of the page shares one column beside them.
-        void Arrange()
+        void Arrange(bool canInstall)
         {
-            int margin = S(24), right = ClientSize.Width - margin, hairline = Math.Max(1, S(1));
+            if (AutoScroll) AutoScrollPosition = Point.Empty;
+            int pageWidth = S(580), margin = S(24), right = pageWidth - margin, hairline = Math.Max(1, S(1));
 
             // Windows supplies the icon at 32 px per 96 DPI. The same size here keeps it sharp.
-            header.SetBounds(0, 0, ClientSize.Width, S(80));
-            headerLine.SetBounds(0, header.Bottom, ClientSize.Width, hairline);
+            header.SetBounds(0, 0, pageWidth, S(80));
+            headerLine.SetBounds(0, header.Bottom, pageWidth, hairline);
             logo.SetBounds(margin, S(24), S(32), S(32));
             int languageWidth = S(126), left = logo.Right + S(14);
             title.SetBounds(left - TextInset(title), S(14), right - languageWidth - S(12) - left, S(30));
@@ -297,22 +361,46 @@ namespace CompatTab
             int column = margin + S(20), width = right - column;
             int y = PlaceText(stateTitle, column, headerLine.Bottom + S(20), width) + S(4);
             stateMark.SetBounds(margin, stateTitle.Top + (stateTitle.Font.Height - S(14)) / 2, S(14), S(14));
-            y = PlaceText(stateDetail, column, y, width) + S(18);
-            line.SetBounds(margin, y, right - margin, hairline);
+            y = PlaceText(stateDetail, column, y, width) + S(12);
+            if (canInstall)
+            {
+                options.SetBounds(column - S(8), y, TextRenderer.MeasureText(options.Text, body).Width + S(16), S(28));
+                y = options.Bottom + S(10);
+                if (expanded)
+                {
+                    line.SetBounds(margin, y, right - margin, hairline);
+                    ieOption.SetBounds(margin, line.Bottom + S(14), right - margin, S(24));
+                    y = PlaceText(ieHint, column, ieOption.Bottom + S(1), width) + S(14);
+                    y = PlaceText(footer, column, y, width) + S(20);
+                }
+            }
+            else y += S(12);
 
-            ieOption.SetBounds(margin, line.Bottom + S(14), right - margin, S(24));
-            y = PlaceText(ieHint, column, ieOption.Bottom + S(1), width) + S(14);
-            y = PlaceText(footer, column, y, width) + S(20);
-
-            barLine.SetBounds(0, y, ClientSize.Width, hairline);
+            barLine.SetBounds(0, y, pageWidth, hairline);
             y = barLine.Bottom + S(14);
             int height = S(32), gap = S(8);
             primary.SetBounds(margin, y, ButtonWidth(primary, 124), height);
-            remove.SetBounds(primary.Right + gap, y, ButtonWidth(remove, 92), height);
+            remove.SetBounds(canInstall ? primary.Right + gap : margin, y, ButtonWidth(remove, 92), height);
             int closeWidth = ButtonWidth(close, 92);
             close.SetBounds(right - closeWidth, y, closeWidth, height);
-            ClientSize = new Size(ClientSize.Width, primary.Bottom + S(14));
+            FitPage(new Size(pageWidth, primary.Bottom + S(14)));
             Invalidate();
+        }
+
+        // Opening Options can push the buttons below the taskbar at high display scales.
+        void FitPage(Size page)
+        {
+            Rectangle work = Screen.FromControl(this).WorkingArea;
+            Size frame = SizeFromClientSize(page);
+            bool scroll = frame.Width > work.Width || frame.Height > work.Height;
+            AutoScrollMinSize = scroll ? page : Size.Empty;
+            AutoScroll = scroll;
+            if (frame.Height > work.Height) frame.Width += SystemInformation.VerticalScrollBarWidth;
+            if (frame.Width > work.Width) frame.Height += SystemInformation.HorizontalScrollBarHeight;
+            Size = new Size(Math.Min(frame.Width, work.Width), Math.Min(frame.Height, work.Height));
+            if (Visible && TopLevel)
+                Location = new Point(Math.Max(work.Left, Math.Min(Left, work.Right - Width)),
+                    Math.Max(work.Top, Math.Min(Top, work.Bottom - Height)));
         }
 
         static int PlaceText(Label label, int x, int y, int width)
@@ -334,8 +422,8 @@ namespace CompatTab
 
         async void Run(bool installing)
         {
-            if (busy) return;
-            bool useIe11 = ieOption.Checked;
+            if (busy || lastAction == LastAction.Installed || status.State == SetupState.Unavailable) return;
+            bool? useIe11 = ieChoice;
             SetupException failure;
             do
             {
@@ -352,13 +440,26 @@ namespace CompatTab
                     failure = error;
                     lastAction = LastAction.None;
                 }
-                status = installer.GetStatus();
-                SetBusy(false);
+                finally
+                {
+                    try
+                    {
+                        status = ReadStatus();
+                        if (status.State == SetupState.Unavailable ||
+                            (lastAction == LastAction.Installed && status.State != SetupState.Installed))
+                            lastAction = LastAction.None;
+                        if (lastAction == LastAction.Removed) expanded = false;
+                        if (failure == null || !ieChoice.HasValue) FollowDefault();
+                    }
+                    finally { SetBusy(false); }
+                }
                 // Disabling the pressed button moved the keyboard focus to the language list.
                 Button next = failure == null ? close : installing ? primary : remove;
                 (next.Enabled ? next : close).Focus();
+                if (lastAction == LastAction.Installed && text.Notes(lastResult).Length == 0 && !ScreenReaderPresent)
+                    autoClose.Start();
             }
-            while (failure != null && ShowFailure(failure) == DialogResult.Retry);
+            while (failure != null && ShowFailure(failure) == DialogResult.Retry && status.State != SetupState.Unavailable);
         }
 
         DialogResult ShowFailure(SetupException failure)
@@ -408,6 +509,7 @@ namespace CompatTab
         {
             base.Dispose(disposing);
             if (!disposing) return;
+            autoClose.Dispose();
             if (logo.Image != null) logo.Image.Dispose();
             foreach (Font font in new[] { body, bold, large }) if (font != null) font.Dispose();
         }

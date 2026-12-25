@@ -45,6 +45,7 @@ namespace CompatTab
                 WindowFinder.GetContentRect(parent.Handle,layout,out area),"test parent and geometry");
             viewer.Receive(layout);
             Until(()=>viewer.Visible,"attached viewer");
+            Check(viewer.ScreenWatchEnabled,"visible tab watches for full screen");
             var before=viewer.Bounds;
             object document=control.Document.DomDocument;
             IntPtr handle=control.Handle;
@@ -86,7 +87,9 @@ namespace CompatTab
             Check(Key(viewer,control,Keys.F11) && viewer.Fullscreen,"F11");
             viewer.Receive(new Command {type="layout",visible=false});
             Check(!viewer.Visible && !viewer.Fullscreen,"tab switch");
+            Check(!viewer.ScreenWatchEnabled,"hidden tab stops full-screen polling");
             viewer.Receive(layout);
+            Check(viewer.ScreenWatchEnabled,"restored tab resumes full-screen polling");
             Check(viewer.Visible && viewer.Bounds==before && control.Handle==handle &&
                 Object.ReferenceEquals(document,control.Document.DomDocument),"attached page intact");
             viewer.Receive(new Command {type="detach"});
@@ -210,6 +213,7 @@ namespace CompatTab
                         viewer.Start(new Command { type="open",navigation=true,visible=false });
                         Until(()=>messages.Count>0 && control.ReadyState==WebBrowserReadyState.Complete,"hidden viewer");
                         Check(!viewer.Visible && !control.Covered && control.Hooked,"hidden host");
+                        Check(!viewer.ScreenWatchEnabled,"background tab starts without full-screen polling");
                         viewer.Receive(new Command {type="fullscreen"});
                         Check(!viewer.Fullscreen && !viewer.Visible,"background viewer cannot enter full screen");
                         const string form="Content-Type: application/x-www-form-urlencoded\r\n";

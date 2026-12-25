@@ -3,7 +3,7 @@
     "message": "CompatTab – 舊版網站檢視器"
   },
   "extDescription": {
-    "message": "開啟需要 Internet Explorer 引擎或 32 位元 ActiveX 控制項的網站。須另外安裝免費的 Windows 配套應用程式。"
+    "message": "從 Chrome 開啟需要 Internet Explorer 或 ActiveX 的網站。僅適用於 Windows，首次使用需另行安裝免費的配套應用程式。"
   },
   "actionTitle": {
     "message": "使用 CompatTab 開啟這個網頁"

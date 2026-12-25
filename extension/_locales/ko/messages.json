@@ -3,7 +3,7 @@
     "message": "CompatTab – 구형 웹사이트 뷰어"
   },
   "extDescription": {
-    "message": "Internet Explorer 엔진이나 32비트 ActiveX 컨트롤이 필요한 사이트를 엽니다. 무료 Windows 연결 프로그램을 별도로 설치해야 합니다."
+    "message": "Internet Explorer나 ActiveX가 필요한 사이트를 Chrome에서 열어 보세요. Windows 전용이며 무료 연결 프로그램을 한 번 설치해야 합니다."
   },
   "actionTitle": {
     "message": "이 페이지를 CompatTab으로 열기"

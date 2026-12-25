@@ -136,14 +136,14 @@ namespace CompatTab
                 {
                     Load(browser,mode,html);
                     string before=browser.Document.GetElementsByTagName("html")[0].OuterHtml;
-                    Same("fake",JavaSupport.Detect(browser.Document,()=>"fake"),"IE "+mode+" applet "+html);
+                    Same("fake",JavaSupport.Detect(browser.Document,required=>"fake"),"IE "+mode+" applet "+html);
                     Check(before==browser.Document.GetElementsByTagName("html")[0].OuterHtml,"IE "+mode+" page unchanged");
                 }
                 foreach (string html in others)
                 {
                     Load(browser,mode,html);
                     bool asked=false;
-                    Same(null,JavaSupport.Detect(browser.Document,()=>{asked=true;return "fake";}),"IE "+mode+" other "+html);
+                    Same(null,JavaSupport.Detect(browser.Document,required=>{asked=true;return "fake";}),"IE "+mode+" other "+html);
                     Check(!asked,"IE "+mode+" registry is not read without an applet");
                 }
                 Same(mode,Mode(browser.Document).ToString(),"document mode");
@@ -168,49 +168,77 @@ namespace CompatTab
             }
         }
 
+        static void VersionedObject(InertBrowser browser)
+        {
+            const string version="CAFEEFAC-0018-0000-0000-ABCDEFFEDCBA";
+            string exact="{"+version+"}";
+            string markup=Object("classid='CLSID:{"+version.ToLowerInvariant()+"}'");
+            Load(browser,"11","<applet code='Main.class'></applet>"+markup);
+            int reads=0;
+            Same("missing",JavaSupport.Detect(browser.Document,required=>JavaSupport.Registration(id=>{
+                reads++;
+                Same(exact,id,"only the requested Java class is checked");
+                return id==exact ? null : "generic.dll";
+            },path=>true,required)),"generic registration cannot satisfy a pinned version");
+            Check(reads==1,"one versioned registration lookup");
+            Load(browser,"8",Object("classid='clsid:"+version+"'"));
+            Same("registered",JavaSupport.Detect(browser.Document,required=>JavaSupport.Registration(
+                id=>id==exact ? "exact.dll" : null,path=>true,required)),"exact registration alone");
+            Same("unknown",JavaSupport.Detect(browser.Document,required=>JavaSupport.Registration(
+                id=>{throw new SecurityException();},path=>true,required)),"unreadable versioned registration");
+            foreach (string generic in new[]{Dynamic,Latest})
+            {
+                Load(browser,"11",Object("classid='clsid:"+generic+"'"));
+                Same("generic",JavaSupport.Detect(browser.Document,required=>required.HasValue ? "specific" : "generic"),
+                    "shared lookup for "+generic);
+            }
+            Load(browser,"11",Object("classid='clsid:"+version+@"\Other'"));
+            Same(null,JavaSupport.Detect(browser.Document,required=>"unexpected"),"no lookup for a class with a path");
+        }
+
         static void Limits(InertBrowser browser)
         {
             const string applet="<applet code='Main.class'></applet>", frame="<iframe></iframe>";
             Load(browser,"11",frame+frame);
-            Same(null,JavaSupport.Detect(browser.Document,()=>"fake"),"empty frames");
+            Same(null,JavaSupport.Detect(browser.Document,required=>"fake"),"empty frames");
             Fill(browser.Document,1,applet);
-            Same("fake",JavaSupport.Detect(browser.Document,()=>"fake"),"applet in second frame");
+            Same("fake",JavaSupport.Detect(browser.Document,required=>"fake"),"applet in second frame");
             Load(browser,"5","<frame><frame>","frameset cols='*,*'");
             Fill(browser.Document,1,applet);
-            Same("fake",JavaSupport.Detect(browser.Document,()=>"fake"),"applet in frameset");
+            Same("fake",JavaSupport.Detect(browser.Document,required=>"fake"),"applet in frameset");
 
             foreach (int depth in new[]{JavaSupport.MaxDepth,JavaSupport.MaxDepth+1})
             {
                 Load(browser,"11",frame);
                 HtmlDocument inner=browser.Document;
                 for (int i=1;i<=depth;i++) inner=Fill(inner,0,i==depth ? applet : frame);
-                Same(depth>JavaSupport.MaxDepth ? null : "fake",JavaSupport.Detect(browser.Document,()=>"fake"),"frame depth "+depth);
+                Same(depth>JavaSupport.MaxDepth ? null : "fake",JavaSupport.Detect(browser.Document,required=>"fake"),"frame depth "+depth);
             }
             foreach (int index in new[]{JavaSupport.MaxFrames-1,JavaSupport.MaxFrames})
             {
                 Load(browser,"11",Repeat(frame,JavaSupport.MaxFrames+1));
                 Fill(browser.Document,index,applet);
-                Same(index<JavaSupport.MaxFrames ? "fake" : null,JavaSupport.Detect(browser.Document,()=>"fake"),"frame number "+(index+1));
+                Same(index<JavaSupport.MaxFrames ? "fake" : null,JavaSupport.Detect(browser.Document,required=>"fake"),"frame number "+(index+1));
             }
             string filler=Object("type='application/pdf'"), java=Object("type='application/x-java-applet'");
             Load(browser,"11",Repeat(filler,JavaSupport.MaxElements-1)+java);
-            Same("fake",JavaSupport.Detect(browser.Document,()=>"fake"),"last element within the limit");
+            Same("fake",JavaSupport.Detect(browser.Document,required=>"fake"),"last element within the limit");
             Load(browser,"11",Repeat(filler,3000)+java);
             var watch=Stopwatch.StartNew();
-            Same(null,JavaSupport.Detect(browser.Document,()=>"fake"),"element limit");
+            Same(null,JavaSupport.Detect(browser.Document,required=>"fake"),"element limit");
             Console.WriteLine("PASS stage: frames and limits, 3001 objects scanned to the limit in {0} ms",watch.ElapsedMilliseconds);
 
             Load(browser,"11",Object("classid='clsid:"+Dynamic+new string('0',100000)+"'")+Object("type='"+new string('x',100000)+"'"));
-            Same(null,JavaSupport.Detect(browser.Document,()=>"fake"),"oversized attributes");
+            Same(null,JavaSupport.Detect(browser.Document,required=>"fake"),"oversized attributes");
             Load(browser,"11",applet);
-            Same("unknown",JavaSupport.Detect(browser.Document,()=>{throw new SecurityException("private detail");}),"failure stays inside");
+            Same("unknown",JavaSupport.Detect(browser.Document,required=>{throw new SecurityException("private detail");}),"failure stays inside");
             string real=JavaSupport.Detect(browser.Document);
             Check(real=="missing" || real=="registered" || real=="unknown","public result");
             Console.WriteLine("INFO this PC, read-only: "+real);
             Same(null,JavaSupport.Detect(null),"no document");
             HtmlDocument stale=browser.Document;
             browser.Dispose();
-            string late=JavaSupport.Detect(stale,()=>"fake");
+            string late=JavaSupport.Detect(stale,required=>"fake");
             Check(late==null || late=="fake","document of a closed browser");
         }
 
@@ -319,6 +347,7 @@ namespace CompatTab
                     parent.Controls.Add(browser);
                     IntPtr handle=parent.Handle;
                     Markup(browser);
+                    VersionedObject(browser);
                     Limits(browser);
                 }
             }

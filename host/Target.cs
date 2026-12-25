@@ -13,6 +13,16 @@ namespace CompatTab
                 (ip[0]=="172" && Int32.Parse(ip[1])>=16 && Int32.Parse(ip[1])<=31);
         }
 
+        // Match Chrome manual entry. A login return URL inside a query is not the scheme.
+        internal static Uri ParseManual(string value)
+        {
+            if (String.IsNullOrWhiteSpace(value)) return null;
+            value=value.Trim();
+            if (value.Length>4096) return null;
+            if (!Regex.IsMatch(value,@"^[A-Za-z][A-Za-z0-9+.\-]*://")) value="http://"+value;
+            return Parse(value,true);
+        }
+
         public static Uri Parse(string value, bool confirmed)
         {
             Uri u;

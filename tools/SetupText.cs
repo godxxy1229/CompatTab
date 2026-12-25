@@ -12,7 +12,8 @@ namespace CompatTab
         IeOption, IeHint, Footer,
         Install, Update, Reinstall, Repair, Remove, Close, Working, ConfirmRemove,
         KeptIeMode, KeptFolder,
-        Failed, RollbackIncomplete, PackageDamaged, AppRunning, SetupBusy, FileConflict
+        Failed, RollbackIncomplete, PackageDamaged, AppRunning, SetupBusy, FileConflict,
+        Options, DoneTitle, CheckFailed, CheckAgain
     }
 
     internal sealed class SetupText
@@ -86,22 +87,22 @@ namespace CompatTab
 
             add(SetupMessage.WindowTitle, "CompatTab Setup", "CompatTab 설치", "CompatTab セットアップ", "CompatTab 安装程序", "CompatTab 安裝程式");
             add(SetupMessage.Subtitle,
-                "Opens older websites from Chrome with the Windows IE engine.",
-                "Chrome에서 구형 웹사이트를 열 수 있게 해 줍니다.",
-                "Chrome から Windows の IE エンジンで古いサイトを開きます。",
-                "可从 Chrome 使用 Windows IE 引擎打开旧版网站。",
-                "可從 Chrome 使用 Windows IE 引擎開啟舊版網站。");
+                "Open older websites from Chrome.",
+                "Chrome에서 구형 웹사이트를 열 수 있습니다.",
+                "Chrome から古いサイトを開けます。",
+                "可从 Chrome 打开旧版网站。",
+                "可從 Chrome 開啟舊版網站。");
             add(SetupMessage.Language, "Language", "언어", "言語", "语言", "語言");
 
             add(SetupMessage.ReadyTitle,
-                "CompatTab {0} is ready to install", "CompatTab {0} 설치 준비 완료", "CompatTab {0} をインストールできます",
-                "可以安装 CompatTab {0}", "可以安裝 CompatTab {0}");
+                "Install the Windows app ({0})", "Windows 연결 프로그램 설치 ({0})", "Windows 連携アプリのインストール ({0})",
+                "安装 Windows 配套应用 ({0})", "安裝 Windows 配套應用程式 ({0})");
             add(SetupMessage.ReadyDetail,
-                "Select Install to connect CompatTab to Chrome.",
-                "설치를 누르면 CompatTab이 Chrome에 연결됩니다.",
-                "［インストール］を選択すると、CompatTab が Chrome に接続されます。",
-                "选择“安装”，即可将 CompatTab 连接到 Chrome。",
-                "選取「安裝」，即可將 CompatTab 連接到 Chrome。");
+                "Connects to Chrome for your Windows account only. No admin rights needed.",
+                "현재 계정에서만 Chrome에 연결합니다. 관리자 권한은 필요 없습니다.",
+                "現在の Windows アカウントでのみ、このアプリを Chrome に接続します。管理者権限は不要です。",
+                "仅为当前 Windows 用户将此应用连接到 Chrome，无需管理员权限。",
+                "僅為目前的 Windows 使用者將此應用程式連接到 Chrome，無需系統管理員權限。");
             add(SetupMessage.InstalledTitle,
                 "CompatTab {0} is installed", "CompatTab {0} 버전이 설치되어 있습니다", "CompatTab {0} はインストール済みです",
                 "已安装 CompatTab {0}", "已安裝 CompatTab {0}");
@@ -115,11 +116,17 @@ namespace CompatTab
                 "CompatTab {0} can be updated to {1}", "CompatTab {0} 버전을 {1} 버전으로 업데이트할 수 있습니다", "CompatTab {0} を {1} に更新できます",
                 "可以将 CompatTab {0} 更新到 {1}", "可以將 CompatTab {0} 更新至 {1}");
             add(SetupMessage.OlderDetail,
-                "Close all CompatTab tabs and windows before updating.",
-                "업데이트하기 전에 CompatTab 탭과 창을 모두 닫으세요.",
-                "更新する前に、CompatTab のタブとウィンドウをすべて閉じてください。",
-                "更新前，请关闭所有 CompatTab 标签页和窗口。",
-                "更新前，請關閉所有 CompatTab 分頁和視窗。");
+                "Keep the update instructions open. Close other CompatTab tabs and windows.",
+                "업데이트 안내 탭은 그대로 두고 다른 CompatTab 탭과 창을 닫으세요.",
+                "更新案内のタブは残し、他の CompatTab タブとウィンドウを閉じてください。",
+                "保留更新提示页，关闭其他 CompatTab 标签页和窗口。",
+                "保留更新說明分頁，關閉其他 CompatTab 分頁和視窗。");
+            add(SetupMessage.CheckFailed,
+                "Couldn’t check the installation", "설치 상태를 확인할 수 없습니다", "インストール状況を確認できません",
+                "无法检查安装状态", "無法檢查安裝狀態");
+            add(SetupMessage.CheckAgain,
+                "Close this window and run setup again.", "이 창을 닫고 설치 파일을 다시 실행하세요.",
+                "この画面を閉じ、セットアップを再度実行してください。", "请关闭此窗口并重新运行安装程序。", "請關閉此視窗，再次執行安裝程式。");
             add(SetupMessage.NewerTitle,
                 "A newer version, CompatTab {0}, is installed", "더 새로운 CompatTab {0} 버전이 설치되어 있습니다", "より新しい CompatTab {0} がインストールされています",
                 "已安装较新版本的 CompatTab {0}", "已安裝較新版本的 CompatTab {0}");
@@ -146,12 +153,13 @@ namespace CompatTab
                 "先にその登録を削除してから、このセットアップをもう一度実行してください。\n{0}",
                 "请先移除该注册，然后重新运行此安装程序。\n{0}",
                 "請先移除該註冊，然後重新執行此安裝程式。\n{0}");
+            add(SetupMessage.DoneTitle, "Installation complete", "설치 완료", "インストール完了", "安装完成", "安裝完成");
             add(SetupMessage.DoneDetail,
-                "Setup is complete. Return to the CompatTab tab in Chrome. If it is not open, click the CompatTab icon on the page you want.",
-                "설치를 마쳤습니다. Chrome 탭으로 돌아가거나 사이트에서 CompatTab 버튼을 누르세요.",
-                "セットアップが完了しました。Chrome の CompatTab タブに戻ってください。開いていない場合は、表示したいページで CompatTab アイコンをクリックしてください。",
-                "安装已完成。请返回 Chrome 中的 CompatTab 标签页。如果未打开，请在要查看的页面上点击 CompatTab 图标。",
-                "安裝已完成。請返回 Chrome 中的 CompatTab 分頁。如果未開啟，請在要檢視的頁面上按一下 CompatTab 圖示。");
+                "Return to the CompatTab tab in Chrome.",
+                "Chrome의 CompatTab 탭으로 돌아가세요.",
+                "Chrome の CompatTab タブに戻ってください。",
+                "请返回 Chrome 中的 CompatTab 标签页。",
+                "請返回 Chrome 中的 CompatTab 分頁。");
             add(SetupMessage.RemovedTitle, "CompatTab was removed", "CompatTab을 제거했습니다", "CompatTab を削除しました", "已卸载 CompatTab", "已移除 CompatTab");
             add(SetupMessage.RemovedDetail,
                 "If you no longer need the extension, remove it from Chrome too.",
@@ -160,6 +168,7 @@ namespace CompatTab
                 "如果不再需要扩展程序，请同时从 Chrome 中移除。",
                 "如果不再需要擴充功能，請一併從 Chrome 中移除。");
 
+            add(SetupMessage.Options, "Options", "설치 옵션", "インストール オプション", "安装选项", "安裝選項");
             add(SetupMessage.IeOption,
                 "Use IE11 by default (recommended)", "IE11을 기본으로 사용 (권장)", "既定で IE11 を使用 (推奨)", "默认使用 IE11（推荐）", "預設使用 IE11（建議）");
             add(SetupMessage.IeHint,
@@ -174,12 +183,7 @@ namespace CompatTab
                 "同名のファイルがあります。移動または名前を変更して再試行してください。",
                 "已保留同名文件。请将其移动或重命名后重试。",
                 "已保留同名檔案。請將其移動或重新命名後再試一次。");
-            add(SetupMessage.Footer,
-                "Installs only for your Windows account. No administrator rights needed.",
-                "현재 Windows 사용자에게만 설치됩니다. 관리자 권한은 필요 없습니다.",
-                "現在の Windows ユーザーのみにインストールします。管理者権限は不要です。",
-                "仅为当前 Windows 用户安装，无需管理员权限。",
-                "僅為目前的 Windows 使用者安裝，不需要系統管理員權限。");
+            add(SetupMessage.Footer, "Install location", "설치 위치", "インストール先", "安装位置", "安裝位置");
 
             add(SetupMessage.Install, "Install", "설치", "インストール", "安装", "安裝");
             add(SetupMessage.Update, "Update", "업데이트", "更新", "更新", "更新");
@@ -227,11 +231,11 @@ namespace CompatTab
                 "安装文件不完整或已损坏。请重新下载。",
                 "安裝檔不完整或已損毀。請重新下載。");
             add(SetupMessage.AppRunning,
-                "CompatTab is in use. Save your work, close all CompatTab tabs and windows, and try again.",
-                "CompatTab을 사용 중입니다. 작업을 저장하고 CompatTab 탭과 창을 모두 닫은 뒤 다시 시도하세요.",
-                "CompatTab は使用中です。作業を保存し、CompatTab のタブとウィンドウをすべて閉じてから、もう一度お試しください。",
-                "CompatTab 正在使用中。请保存工作并关闭所有 CompatTab 标签页和窗口，然后重试。",
-                "CompatTab 正在使用中。請儲存工作並關閉所有 CompatTab 分頁和視窗，然後再試一次。");
+                "Save your work, close the tabs and windows using the CompatTab viewer, and try again.",
+                "작업을 저장하고 CompatTab 뷰어가 열린 탭과 창을 닫은 뒤 다시 시도하세요.",
+                "作業を保存し、CompatTab ビューアーを使用中のタブとウィンドウを閉じてから、もう一度お試しください。",
+                "请保存工作，关闭正在使用 CompatTab 查看器的标签页和窗口，然后重试。",
+                "請儲存工作，關閉正在使用 CompatTab 檢視器的分頁和視窗，然後再試一次。");
             add(SetupMessage.SetupBusy,
                 "Another CompatTab setup is running. Wait for it to finish, then try again.",
                 "다른 CompatTab 설치 작업이 진행 중입니다. 끝난 뒤 다시 시도하세요.",

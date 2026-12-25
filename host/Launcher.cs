@@ -76,9 +76,7 @@ namespace CompatTab
 
                 Uri uri=null;
                 open.Click+=(s,e)=>{
-                    string value=url.Text.Trim();
-                    if (!value.Contains("://")) value="http://"+value;
-                    uri=Target.Parse(value,true);
+                    uri=Target.ParseManual(url.Text);
                     if (uri==null) {
                         invalid=true;
                         refresh();

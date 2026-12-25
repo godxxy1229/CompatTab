@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 namespace CompatTab
 {
-    internal enum SetupState { NotInstalled, Installed, OlderInstalled, NewerInstalled, NeedsRepair, OtherLocation }
+    internal enum SetupState { NotInstalled, Installed, OlderInstalled, NewerInstalled, NeedsRepair, OtherLocation, Unavailable }
 
     internal sealed class SetupException : Exception
     {
@@ -35,6 +35,7 @@ namespace CompatTab
         internal Version InstalledVersion;
         internal string RegisteredPath;
         internal bool HasOwnItems, HasIeMode;
+        internal bool DefaultIe11 { get { return State == SetupState.NotInstalled || HasIeMode; } }
     }
 
     internal sealed class SetupResult
@@ -164,13 +165,16 @@ namespace CompatTab
             {
                 // Versions before 1.2.0 have no IE profiles. An update adds them.
                 status.State = installed < CurrentVersion ? SetupState.OlderInstalled :
-                    AreProfilesComplete() ? SetupState.Installed : SetupState.NeedsRepair;
+                    HasContent(ManifestPath, CreateManifest(main), false) && AreProfilesComplete()
+                        ? SetupState.Installed : SetupState.NeedsRepair;
             }
             else status.State = Hosts.Any(IsRegistered) || status.HasOwnItems ? SetupState.NeedsRepair : SetupState.NotInstalled;
             return status;
         }
 
-        internal SetupResult Install(bool useIe11)
+        // An untouched option follows the current installation, even if another setup
+        // changed it after this window opened. Explicit choices and CLI flags take priority.
+        internal SetupResult Install(bool? useIe11)
         {
             return RunExclusively(() =>
             {
@@ -198,7 +202,7 @@ namespace CompatTab
                     change.WriteFile(AppPath, app);
                     change.WriteFile(SetupPath, target.SetupImage);
                     change.WriteFile(ManifestPath, CreateManifest(main));
-                    SetIeMode(change, main, useIe11);
+                    SetIeMode(change, main, useIe11 ?? status.DefaultIe11);
                     result.KeptIeMode = FindKeptIeMode();
                     AddToWindowsApps(change, app.Length * (1 + Profiles.Length) + target.SetupImage.Length);
                     // Last, so Chrome only sees the host after everything else is in place.

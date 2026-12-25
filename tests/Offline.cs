@@ -31,6 +31,11 @@ internal static class Offline
     static void CheckSites()
     {
         var start=new Uri("http://office:80/tasks?type=active#current");
+        Check(Target.ParseManual(" office:8080/login?next=https://office/home ").AbsoluteUri=="http://office:8080/login?next=https://office/home");
+        Check(Target.ParseManual("HTTPS://office:8443/").Scheme=="https");
+        Check(Target.ParseManual("ftp://office/home")==null);
+        Check(Target.ParseManual("wrong@office:8080/login?next=https://office/home")==null);
+        Check(Target.Parse("office:8080/login?next=https://office/home",true)==null);
         var secure=new Uri("https://office/");
         var other=new Uri("https://login.example.org:8443/authorize?user=demo#return");
         var back=new Uri("http://office/tasks");

@@ -1,6 +1,6 @@
 # Building CompatTab
 
-This source builds version 1.2.0 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+This source builds version 1.2.1 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
 
 ### Document modes and Java
 
@@ -30,7 +30,7 @@ Run from the repository root in PowerShell.
 
 Run `.\tests\Engine.ps1 -Fullscreen` for an optional visible test. It opens a local test page and checks the attached viewer, F11, Esc, tab switching and maximized window restoration. It does not use your Chrome profile or contact a device.
 
-The output in `bin` includes a standalone viewer and a single per-user installer with that viewer embedded. A local build is unsigned. Only run a build you made from trusted source. The installer offers IE11 document mode for CompatTab.exe. It leaves existing values in place.
+The output in `bin` includes a standalone viewer and a single per-user installer with that viewer embedded. A local build is unsigned. Only run a build you made from trusted source. Select **Install** or press Enter once. **Options** shows the installation folder and IE11 default for CompatTab.exe. A successful installation closes automatically unless a setting needs your attention. Existing user-managed values are preserved.
 
 For local testing, use a clean Windows test account and a disposable Chrome profile. On the Chrome extensions page enable Developer mode, choose Load unpacked and select the repository's `extension` directory. Open a test page, click the action, run `bin\CompatTab-Setup.exe`, then return to the waiting tab. Click **Open with CompatTab** only for sites you trust. The source viewer has no download link. The public key in this directory produces the same extension ID as the Chrome Web Store item. A profile can use only one copy with that ID.
 

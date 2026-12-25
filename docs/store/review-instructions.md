@@ -1,24 +1,24 @@
 # Review and test instructions
 
-For Chrome Web Store reviewers and release testers of extension 1.2.0 and Windows app 1.2.0.
+For Chrome Web Store reviewers and release testers of extension 1.2.1 and Windows app 1.2.1.
 
 ## Text for reviewers
 
 ```text
-CompatTab 1.2.0 requires a Windows PC and its free companion app. No account, payment or special hardware is needed.
+CompatTab 1.2.1 requires a Windows PC and its free companion app. No account, payment or special hardware is needed.
 
 Installer (digitally signed, with a timestamp)
-https://github.com/godxxy1229/CompatTab/releases/download/v1.2.0/CompatTab-Setup.exe
+https://github.com/godxxy1229/CompatTab/releases/download/v1.2.1/CompatTab-Setup.exe
 
 Installer SHA-256
-c677dd2c7248c9d457e6551c83a840f5c0ad5f2fb84494557755bfc612080278
+a8913b568be1a989c8b207593dfde5a194a7a06305627d3d44e44e9b3b4f3f8f
 
 Test page
-Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip and run node tests/demo.cjs in the extracted folder with Node.js 20 or newer. The page is available only on this PC. Press Ctrl+C to stop it.
+Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.1.zip and run node tests/demo.cjs in the extracted folder with Node.js 20 or newer. The page is available only on this PC. Press Ctrl+C to stop it.
 
 1. Install the extension and open the address shown by the script in Chrome.
 2. Click the CompatTab toolbar button. A new tab checks for the Windows app and shows the setup screen. No URL has been sent to the Windows app.
-3. Download CompatTab-Setup.exe and run it. It installs for the current Windows user.
+3. Run the signed CompatTab-Setup.exe and select Install once. It installs for the current Windows user and closes automatically on a clean installation. An existing 1.2.0 Windows app can stay installed.
 4. Return to the CompatTab tab. It checks the connection again automatically. If needed, click "Check connection".
 5. Check the requested site and click "Open with CompatTab". The page opens and the toolbar shows the current site and IE document mode. Click "Test MSXML 6.0" to see the result of the 32-bit ActiveX check. A Windows policy may block it.
 6. Click "Second page", then use Back and Forward.
@@ -36,7 +36,7 @@ Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.2.0.zip and
 For a dashboard field that cannot hold the full text. It stays under 500 characters.
 
 ```text
-Windows only. No account or Java installation needed. Click CompatTab on a website, install the signed companion app from the setup screen, return to the tab and click "Open with CompatTab". Choose IE 8 in the toolbar and confirm to reopen the original address. Pop-ups require approval. Full steps, installer hash and a local test page are at https://github.com/godxxy1229/CompatTab/blob/v1.2.0/docs/store/review-instructions.md
+Windows only. No account or Java installation needed. Click CompatTab on a website, install the signed companion app from the setup screen, return to the tab and click "Open with CompatTab". Choose IE 8 in the toolbar and confirm to reopen the original address. Pop-ups require approval. Full steps, installer hash and a local test page are at https://github.com/godxxy1229/CompatTab/blob/v1.2.1/docs/store/review-instructions.md
 ```
 
 ## Release tests
@@ -65,7 +65,7 @@ Use a clean Windows test account, a temporary Chrome profile and test pages you 
 | Frames | Load a page with a frame from another site | The app does not offer approval for the frame. Record which parts of the page work. |
 | Warnings and prompts | Test an invalid certificate and a server sign-in prompt | CompatTab does not bypass or answer them. Record the result. |
 | Site shown | Inspect messages from the app after a move to a URL with a path and query, and after a pop-up opens | The extension receives only the scheme, host and port of the main page. |
-| Mixed versions | Pair a 1.2.0 part with 1.1.5, then with 1.1.4, in both directions | Pages open without an update message. With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
+| Mixed versions | Pair a 1.2.1 part with 1.2.0, then with 1.1.5, then with 1.1.4, in both directions | Pages open without an update message. With 1.2.0 all document modes remain available. With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
 | Required update | Use an app below the minimum version, 1.1.0 | Installed and required versions are shown. No address is sent. |
 | Connection failures | Test a missing registration, Chrome policy block and an app that does not respond | Each state offers suitable recovery steps. |
 | Existing Local IE | Install CompatTab beside Local IE, then remove each one separately | The remaining product and its settings still work. |

@@ -3,7 +3,7 @@
     "message": "CompatTab – Legacy Web Viewer"
   },
   "extDescription": {
-    "message": "Open legacy sites that need Internet Explorer or 32-bit ActiveX controls. Requires a free Windows companion app."
+    "message": "Open sites that need Internet Explorer or ActiveX from Chrome. Windows only. Install the free companion app once."
   },
   "actionTitle": {
     "message": "Open this page with CompatTab"

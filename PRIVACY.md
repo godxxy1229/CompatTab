@@ -2,7 +2,7 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-Effective 2026-12-24 for version 1.2.0 of the extension and the Windows app. This notice also covers extension versions 1.1.2 through 1.1.6 and Windows app versions 1.1.0 and 1.1.3 through 1.1.6. Current site and site approval handling applies only when both parts are 1.1.5 or later. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
+Effective 2026-12-26 for versions 1.2.0 and 1.2.1 of the extension and the Windows app. This notice also covers extension versions 1.1.2 through 1.1.6 and Windows app versions 1.1.0 and 1.1.3 through 1.1.6. Current site and site approval handling applies only when both parts are 1.1.5 or later. [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
 
 ## 한국어
 
@@ -54,7 +54,7 @@ CompatTab passes the address of a website you choose to its Windows app on the s
 
 ### Information CompatTab handles
 
-- **Website address.** Used when you click the CompatTab button or type an address. This is the full address, including its path, query and fragment, so any personal information or sign-in code inside it is passed along too. The Windows viewer uses it in memory until the session ends. CompatTab does not write it to a file or extension storage. During a session, the toolbar shows the site's origin and the tab title shows its host name. In 1.2.0 the extension keeps the starting address in memory until cancellation or session end so it can send it to a new viewer when you confirm a mode change.
+- **Website address.** Used when you click the CompatTab button or type an address. This is the full address, including its path, query and fragment, so any personal information or sign-in code inside it is passed along too. The Windows viewer uses it in memory until the session ends. CompatTab does not write it to a file or extension storage. During a session, the toolbar shows the site's origin and the tab title shows its host name. Since 1.2.0 the extension keeps the starting address in memory until cancellation or session end so it can send it to a new viewer when you confirm a mode change.
 - **Viewer controls.** The extension sends the Windows app the viewer size and position, tab visibility, and navigation, pop-up and window requests. The app returns its version, the document mode and display status.
 - **Java (1.2.0)** The Windows viewer checks applet-related tags and attributes in its document. When detected, it checks the 32-bit Java plug-in registration and file locally. Only a status is returned to the extension.
 - **Current site.** When the extension and the Windows app are both 1.1.5 or later, the app tells the extension the protocol, host and port of the main page so the tab can show the current site. It does not send the full address, path or query of pages you move to, or any pop-up address. The extension keeps this in memory only until the session ends.

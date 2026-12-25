@@ -10,9 +10,31 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using FormsTimer = System.Windows.Forms.Timer;
 
 namespace CompatTab
 {
+    // Only the test executable compiles this type alongside SetupForm. Keep even the
+    // real error and removal paths in-process, without opening any modal windows.
+    static class MessageBox
+    {
+        internal static string Last;
+        internal static SetupForm ConfirmRemoval;
+
+        internal static DialogResult Show(SetupForm owner, string text, string caption, MessageBoxButtons buttons,
+            MessageBoxIcon icon, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.Button1)
+        {
+            Last = text;
+            if (buttons == MessageBoxButtons.YesNo) return owner == ConfirmRemoval ? DialogResult.Yes : DialogResult.No;
+            return buttons == MessageBoxButtons.OK ? DialogResult.OK : DialogResult.Cancel;
+        }
+
+        internal static DialogResult Show(string text, string caption, MessageBoxButtons buttons, MessageBoxIcon icon)
+        {
+            throw new InvalidOperationException(text);
+        }
+    }
+
     static class InstallerCheck
     {
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
@@ -155,8 +177,13 @@ namespace CompatTab
             if (error != 0) { Console.WriteLine("hive " + error); return 9; }
             hive = RegistryKey.FromHandle(handle);
             if (args.Length == 2 && args[0] == "--self") return SelfRemoval(args[1]);
-            if (args.Length == 1 && args[0] == "--shots") return Shots();
-            try { ProfileTests(); Tests(); }
+            try
+            {
+                if (args.Length == 1 && args[0] == "--shots") { RunForms(Shots); return 0; }
+                bool uxOnly = args.Length == 1 && args[0] == "--ux";
+                RunForms(SetupUxTests);
+                if (!uxOnly) { ProfileTests(); Tests(); }
+            }
             catch (Exception e) { failures++; Console.WriteLine(e.GetType() + " " + e.Message + "\n" + e.StackTrace); }
             Console.WriteLine((failures == 0 ? "PASS " : "FAILED " + failures + " of ") + count + " checks");
             return failures;
@@ -557,36 +584,279 @@ namespace CompatTab
             Console.WriteLine("left in work folder: " + string.Join(", ", Directory.GetFiles(t.WorkRoot, "*", SearchOption.AllDirectories).Select(Path.GetFileName)));
         }
 
-        static int Shots()
+        const int CloseDelay = 2200;
+        static readonly SetupText English = new SetupText(0);
+
+        static void RunForms(Action tests)
         {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Control.CheckForIllegalCrossThreadCalls = true;
+            // Keep the WinForms synchronization context installed between DoEvents
+            // calls so Run resumes and starts its timer on this STA thread.
+            EventHandler start = null;
+            start = (sender, args) =>
+            {
+                Application.Idle -= start;
+                try { tests(); }
+                finally { Application.ExitThread(); }
+            };
+            Application.Idle += start;
+            Application.Run();
+        }
+
+        static T Field<T>(SetupForm form, string name)
+        {
+            return (T)typeof(SetupForm).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
+        }
+
+        static SetupForm Offscreen(Installer installer, int language = 0)
+        {
+            // WinForms parks a child with no parent in a hidden window. This lets the
+            // controls handle clicks and timer ticks without activating a desktop window.
+            var form = new SetupForm(installer, language, false) { TopLevel = false, ShowInTaskbar = false };
+            form.Show();
+            Application.DoEvents();
+            return form;
+        }
+
+        static bool PumpUntil(Func<bool> ready, int timeout)
+        {
+            var clock = Stopwatch.StartNew();
+            while (true)
+            {
+                Application.DoEvents();
+                if (ready()) return true;
+                if (clock.ElapsedMilliseconds >= timeout) return false;
+                Thread.Sleep(10);
+            }
+        }
+
+        static void WaitForIdle(SetupForm form)
+        {
+            if (!PumpUntil(() => !Field<bool>(form, "busy"), 15000)) throw new TimeoutException("Setup did not finish");
+        }
+
+        static void Click(SetupForm form, string name)
+        {
+            MessageBox.Last = null;
+            if (name == "remove") MessageBox.ConfirmRemoval = form;
+            try { Field<Button>(form, name).PerformClick(); }
+            finally { MessageBox.ConfirmRemoval = null; }
+            WaitForIdle(form);
+        }
+
+        static void CheckDone(SetupForm form, string name, bool clean)
+        {
+            var close = Field<Button>(form, "close");
+            var timer = Field<FormsTimer>(form, "autoClose");
+            bool autoClose = clean && !SetupForm.ScreenReaderPresent;
+            Check(form.Visible && Field<Label>(form, "stateTitle").Text == English[SetupMessage.DoneTitle] &&
+                (!clean || Field<Label>(form, "stateDetail").Text == English[SetupMessage.DoneDetail]) &&
+                MessageBox.Last == null, name + " shows completion without a dialog");
+            Check(!Field<Button>(form, "primary").Visible && !Field<Button>(form, "remove").Visible &&
+                !Field<Button>(form, "options").Visible && !Field<CheckBox>(form, "ieOption").Visible &&
+                close.Visible && close.Enabled && form.AcceptButton == close, name + " leaves only Close");
+            Check(timer.Enabled == autoClose && (!autoClose || timer.Interval == CloseDelay), name + " close timer");
+        }
+
+        static Func<int> CountPayloadReads(SetupTarget target)
+        {
+            var open = target.OpenPayload;
+            int reads = 0;
+            target.OpenPayload = () => { Interlocked.Increment(ref reads); return open(); };
+            return () => reads;
+        }
+
+        static void OneClick(bool update)
+        {
+            string name = update ? "ux-update" : "ux-fresh";
+            var t = NewTarget(name); var i = new Installer(t);
+            if (update) PutOlder(t, i);
+            string before = Snapshot(t);
+            var reads = CountPayloadReads(t);
+            using (var form = Offscreen(i))
+            {
+                var primary = Field<Button>(form, "primary");
+                var option = Field<CheckBox>(form, "ieOption");
+                Check(primary.Visible && primary.Enabled && primary.Text == English[update ? SetupMessage.Update : SetupMessage.Install] &&
+                    form.AcceptButton == primary && !Field<bool>(form, "busy") && !Field<FormsTimer>(form, "autoClose").Enabled &&
+                    reads() == 0 && Snapshot(t) == before, name + " waits for explicit action");
+                Check(option.Checked && !option.Visible && Field<Button>(form, "options").Visible, name + " IE11 folded by default");
+
+                Click(form, "primary");
+                var elapsed = Stopwatch.StartNew();
+                CheckDone(form, name, true);
+                Check(i.GetStatus().State == SetupState.Installed &&
+                    Equals(Get(t, Installer.IeModeKey, Installer.AppName), 11001), name + " verified with IE11");
+                if (SetupForm.ScreenReaderPresent)
+                    Check(!PumpUntil(() => !form.Visible, CloseDelay + 500), name + " stays open for a screen reader");
+                else
+                    Check(PumpUntil(() => form.IsDisposed, CloseDelay + 3000) && elapsed.ElapsedMilliseconds >= 1500,
+                        name + " closes after a short delay without another click");
+                // ProfilesReady also reads the payload, so check the count first.
+                Check(reads() == 1 && ProfilesReady(t), name + " installs the profiles once");
+            }
+        }
+
+        static void InstallWithoutManifest(SetupForm form, SetupTarget t, Installer i)
+        {
+            // Let the worker finish, but hold back the UI continuation until the
+            // manifest is gone. A successful transaction alone must not count as done.
+            var open = t.OpenPayload;
+            using (var started = new ManualResetEventSlim())
+            using (var resume = new ManualResetEventSlim())
+            using (var mutex = new Mutex(false, t.LockName))
+            {
+                t.OpenPayload = () =>
+                {
+                    started.Set();
+                    if (!resume.Wait(15000)) throw new TimeoutException();
+                    return open();
+                };
+                MessageBox.Last = null;
+                Field<Button>(form, "primary").PerformClick();
+                resume.Set();
+                if (!started.Wait(15000) || !mutex.WaitOne(15000)) throw new TimeoutException("Install worker did not finish");
+                mutex.ReleaseMutex();
+                t.OpenPayload = open;
+                Check(i.GetStatus().State == SetupState.Installed, "worker installed before verification");
+                File.Delete(i.ManifestPath);
+            }
+            WaitForIdle(form);
+        }
+
+        static void Refresh(SetupForm form)
+        {
+            try { typeof(SetupForm).GetMethod("RefreshStatus", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, null); }
+            catch (TargetInvocationException e) { Check(false, "RefreshStatus threw " + e.InnerException); }
+        }
+
+        static void StaleForm()
+        {
+            var t = NewTarget("ux-stale"); var i = new Installer(t);
+            i.Install(true);
+            using (var ready = Offscreen(i))
+            using (var form = Offscreen(i))
+            {
+                var ie = Field<CheckBox>(form, "ieOption");
+                i.Install(false); // Another setup changed the preference without activating our form.
+                Check(ie.Checked && !i.GetStatus().HasIeMode, "untouched IE11 choice is stale");
+                Click(form, "primary");
+                CheckDone(form, "stale reinstall", true);
+                var status = i.GetStatus();
+                Check(status.State == SetupState.Installed && !status.HasIeMode && !ie.Checked, "reinstall follows latest IE11 opt-out");
+
+                // Check a read failure both with actions available and while waiting to close.
+                t.Root.Dispose();
+                foreach (var window in new[] { ready, form })
+                {
+                    Refresh(window);
+                    var close = Field<Button>(window, "close");
+                    Check(window.Visible && close.Visible && close.Enabled && !Field<FormsTimer>(window, "autoClose").Enabled &&
+                        Field<Label>(window, "stateTitle").Text == English[SetupMessage.CheckFailed] &&
+                        !Field<Button>(window, "primary").Enabled && !Field<Button>(window, "remove").Enabled &&
+                        !Field<Button>(window, "options").Enabled, "unreadable setup state leaves only Close enabled");
+                }
+            }
+        }
+
+        static void SetupUxTests()
+        {
+            OneClick(false);
+            OneClick(true);
+            StaleForm();
+
+            var removed = new Installer(NewTarget("ux-remove")); removed.Install(true);
+            var bad = NewTarget("ux-error"); var failed = new Installer(bad);
+            failed.Install(true);
+            bad.OpenPayload = () => null;
+            var kept = NewTarget("ux-notes"); var notes = new Installer(kept);
+            Put(kept, Installer.IeModeKey, Installer.AppName, 10001);
+            var missing = NewTarget("ux-incomplete"); var incomplete = new Installer(missing);
+            var chosen = NewTarget("ux-choice"); var choice = new Installer(chosen);
+
+            // Run each change separately, then observe all the open forms over the same delay.
+            using (var removal = Offscreen(removed))
+            using (var error = Offscreen(failed))
+            using (var note = Offscreen(notes))
+            using (var damaged = Offscreen(incomplete))
+            using (var advanced = Offscreen(choice))
+            {
+                Click(removal, "remove");
+                Check(MessageBox.Last == English[SetupMessage.ConfirmRemove] && removed.GetStatus().State == SetupState.NotInstalled &&
+                    Field<Label>(removal, "stateTitle").Text == English[SetupMessage.RemovedTitle], "uninstall completed");
+
+                Click(error, "primary");
+                Check(MessageBox.Last == English[SetupMessage.PackageDamaged] && failed.GetStatus().State == SetupState.Installed &&
+                    Field<Button>(error, "primary").Enabled, "failed reinstall is not a successful installation");
+
+                Click(note, "primary");
+                CheckDone(note, "install with notes", false);
+                Check(notes.GetStatus().State == SetupState.Installed && Equals(Get(kept, Installer.IeModeKey, Installer.AppName), 10001) &&
+                    Field<Label>(note, "stateDetail").Text.Contains(English.Format(SetupMessage.KeptIeMode, 10001)), "user IE setting kept and explained");
+
+                InstallWithoutManifest(damaged, missing, incomplete);
+                Check(MessageBox.Last == null && incomplete.GetStatus().State == SetupState.NeedsRepair &&
+                    Field<Button>(damaged, "primary").Visible && Field<Button>(damaged, "primary").Text == English[SetupMessage.Repair],
+                    "incomplete installation offers repair instead of completion");
+                foreach (var form in new[] { removal, error, note, damaged })
+                    Check(!Field<FormsTimer>(form, "autoClose").Enabled, Field<Label>(form, "stateTitle").Text + " does not start auto-close");
+
+                var ie = Field<CheckBox>(advanced, "ieOption");
+                Click(advanced, "options");
+                Check(ie.Visible && ie.Enabled && ie.Checked && Field<Label>(advanced, "ieHint").Visible, "options expose IE11 choice");
+                ie.Checked = false;
+                Click(advanced, "options");
+                Refresh(advanced);
+                Check(!ie.Visible && !ie.Checked && choice.GetStatus().State == SetupState.NotInstalled, "folding and refresh keep explicit opt-out");
+                Click(advanced, "primary");
+                CheckDone(advanced, "opt-out", true);
+                Check(choice.GetStatus().State == SetupState.Installed && !choice.GetStatus().HasIeMode && ProfilesReady(chosen), "opt-out honored");
+
+                // Deliver a queued action directly, even though the button is already hidden.
+                var reads = CountPayloadReads(chosen);
+                typeof(SetupForm).GetMethod("Run", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(advanced, new object[] { true });
+                WaitForIdle(advanced);
+                Check(reads() == 0, "completion rejects duplicate install");
+
+                File.WriteAllText(choice.ManifestPath, "{}");
+                if (SetupForm.ScreenReaderPresent) Refresh(advanced);
+                var forms = new[] { removal, error, note, damaged, advanced };
+                PumpUntil(() => forms.Any(f => f.IsDisposed), CloseDelay + 500);
+                foreach (var form in forms)
+                    Check(form.Visible && Field<Button>(form, "close").Enabled && !Field<FormsTimer>(form, "autoClose").Enabled,
+                        Field<Label>(form, "stateTitle").Text + " stays open");
+                Check(Field<Button>(advanced, "primary").Visible && Field<Button>(advanced, "primary").Text == English[SetupMessage.Repair],
+                    "corrupt main manifest detected before closing");
+            }
+        }
+
+        static void Shots()
+        {
             for (int l = 0; l < 5; l++)
             {
                 var t = NewTarget("shot" + l); var i = new Installer(t);
                 Shot(i, l, "ready" + l, null);
-                Shot(i, l, "done" + l, form => ((Button)Field(form, "primary")).PerformClick());
+                Shot(i, l, "options" + l, "options");
+                Shot(i, l, "done" + l, "primary");
                 Put(t, Installer.AppsKey, "DisplayVersion", "1.0.5"); Shot(i, l, "older" + l, null);
                 Put(t, Installer.AppsKey, "DisplayVersion", "2.0.0"); Shot(i, l, "newer" + l, null);
                 Put(t, Installer.AppsKey, "DisplayVersion", ReleaseInfo.Version); File.WriteAllText(Path.Combine(t.Folder, "mine.txt"), "keep");
-                Shot(i, l, "removed" + l, form => typeof(SetupForm).GetMethod("Run", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, new object[] { false }));
+                Shot(i, l, "removed" + l, "remove");
             }
-            return 0;
         }
 
-        static object Field(object form, string name) { return typeof(SetupForm).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form); }
-
-        static void Shot(Installer i, int language, string name, Action<SetupForm> act)
+        static void Shot(Installer i, int language, string name, string button)
         {
-            using (var form = new SetupForm(i, language, false))
+            using (var form = Offscreen(i, language))
             {
-                form.StartPosition = FormStartPosition.Manual;
-                form.Location = new Point(-4000, -4000);
-                form.ShowInTaskbar = false;
-                form.Show();
-                if (act != null) act(form);
-                var clock = Stopwatch.StartNew();
-                while (clock.ElapsedMilliseconds < (act == null ? 150 : 1500)) { Application.DoEvents(); Thread.Sleep(10); }
+                if (button != null) Click(form, button);
+                var languages = Field<ComboBox>(form, "languages");
+                // Native combo boxes may omit the selection when printed from a hidden parent.
+                if (languages.SelectedIndex != language || languages.Text != SetupText.LanguageNames[language])
+                    throw new InvalidOperationException("Wrong language for " + name);
                 using (var image = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size)); image.Save(Path.Combine(Base, name + ".png")); }
             }
         }

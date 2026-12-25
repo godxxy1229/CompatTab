@@ -51,7 +51,12 @@ namespace CompatTab
             [return: MarshalAs(UnmanagedType.Struct)] object GetValue();
         }
 
-        sealed class Budget { internal int Elements=MaxElements, Frames=MaxFrames; }
+        sealed class Budget
+        {
+            internal int Elements=MaxElements, Frames=MaxFrames;
+            internal bool Found;
+            internal Guid? Required;
+        }
 
         // Call on the browser's UI thread after the document has loaded.
         // Returns null without an applet, otherwise Missing, Registered or Unknown.
@@ -60,15 +65,20 @@ namespace CompatTab
             return Detect(document,Installed);
         }
 
-        internal static string Detect(HtmlDocument document,Func<string> installed)
+        internal static string Detect(HtmlDocument document,Func<Guid?,string> installed)
         {
-            try { if (document==null || !Scan(document,0,new Budget())) return null; }
-            catch (Exception) { return null; }
-            try { return installed(); }
+            if (document==null) return null;
+            var budget=new Budget();
+            try { Scan(document,0,budget); }
+            catch (Exception) { } // Keep earlier matches if a frame disappears.
+            if (!budget.Found) return null;
+            try { return installed(budget.Required); }
             catch (Exception) { return Unknown; }
         }
 
-        static bool Scan(HtmlDocument document,int depth,Budget budget)
+        // A generic applet can be fallback markup for a versioned object.
+        // Within the same traversal limits, prefer the first explicit version.
+        static void Scan(HtmlDocument document,int depth,Budget budget)
         {
             foreach (string tag in new[]{"applet","object","embed"})
             {
@@ -79,13 +89,17 @@ namespace CompatTab
                     int count=found.Count;
                     for (int i=0;i<count && budget.Elements-->0;i++)
                     {
-                        try { if (IsApplet(tag,found[i],budget)) return true; }
+                        try
+                        {
+                            if (IsApplet(tag,found[i],budget)) budget.Found=true;
+                            if (budget.Required.HasValue) return;
+                        }
                         catch (Exception) { }
                     }
                 }
                 catch (Exception) { }
             }
-            if (depth>=MaxDepth) return false;
+            if (depth>=MaxDepth) return;
             HtmlWindowCollection frames=document.Window.Frames;
             int total=frames.Count;
             for (int i=0;i<total && budget.Frames-->0;i++)
@@ -94,11 +108,11 @@ namespace CompatTab
                 try
                 {
                     HtmlDocument inner=frames[i].Document;
-                    if (inner!=null && Scan(inner,depth+1,budget)) return true;
+                    if (inner!=null) Scan(inner,depth+1,budget);
+                    if (budget.Required.HasValue) return;
                 }
                 catch (Exception) { }
             }
-            return false;
         }
 
         static bool IsApplet(string tag,HtmlElement element,Budget budget)
@@ -113,7 +127,17 @@ namespace CompatTab
                     if (AppletParam.IsMatch(Read(list[i],"name"))) return true;
                 return false;
             }
-            return IsApplet(tag=="object" ? Read(element,"classid") : "",Read(element,"type"));
+            string cls=tag=="object" ? Read(element,"classid") : "";
+            if (cls==null || !IsApplet(cls,Read(element,"type"))) return false;
+            // Only an allowlisted Java CLSID can become a registry key. Keep
+            // the two generic IDs on the existing shared registration path.
+            if (cls.StartsWith("clsid:",StringComparison.OrdinalIgnoreCase))
+            {
+                Guid id;
+                if (!Guid.TryParse(cls.Substring(6),out id)) return false;
+                if (Array.IndexOf(Plugins,id.ToString("B").ToUpperInvariant())<0) budget.Required=id;
+            }
+            return true;
         }
 
         // A class ID decides which control loads, whatever type the tag claims.
@@ -129,13 +153,15 @@ namespace CompatTab
             IAttribute node=((IElement)element.DomElement).GetAttributeNode(name);
             string value=node==null ? null : node.GetValue() as string;
             if (value==null) return "";
+            // A truncated class ID must never select a registry key.
+            if (name=="classid" && value.Length>MaxValue) return null;
             return (value.Length>MaxValue ? value.Substring(0,MaxValue) : value).Trim();
         }
 
-        static string Installed()
+        static string Installed(Guid? required)
         {
             using (RegistryKey classes=OpenClasses())
-                return Registration(id=>Server(classes,id),OnDisk);
+                return Registration(id=>Server(classes,id),OnDisk,required);
         }
 
         // The viewer is a 32-bit process, so a 64-bit Java installation cannot help it.
@@ -145,10 +171,10 @@ namespace CompatTab
             return RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot,RegistryView.Registry32);
         }
 
-        internal static string Registration(Func<string,string> server,Func<string,bool?> onDisk)
+        internal static string Registration(Func<string,string> server,Func<string,bool?> onDisk,Guid? required=null)
         {
             bool unclear=false;
-            foreach (string id in Plugins)
+            foreach (string id in required.HasValue ? new[]{required.Value.ToString("B").ToUpperInvariant()} : Plugins)
             {
                 try
                 {

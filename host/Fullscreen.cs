@@ -62,13 +62,27 @@ namespace CompatTab
         FormWindowState savedState;
         bool viewerFull, changingScreen, watching;
         internal bool Fullscreen { get { return viewerFull || videoWindow!=IntPtr.Zero; } }
+        internal bool ScreenWatchEnabled { get { return screenWatch.Enabled; } }
+
+        void UpdateScreenWatch()
+        {
+            // A plug-in can finish leaving full screen after its tab is hidden.
+            if (watching) screenWatch.Enabled=Visible || videoWindow!=IntPtr.Zero;
+        }
+
+        void SetVideoWindow(IntPtr window)
+        {
+            videoWindow=window;
+            UpdateScreenWatch();
+        }
 
         void StartFullscreenSupport()
         {
             watching=true;
             Application.AddMessageFilter(this);
             screenWatch.Tick+=(s,e)=>CheckScreen();
-            screenWatch.Start();
+            VisibleChanged+=(s,e)=>UpdateScreenWatch();
+            UpdateScreenWatch();
         }
 
         void StopFullscreen()
@@ -153,7 +167,7 @@ namespace CompatTab
                 }
                 // Restore the viewer even if a control finishes asynchronously.
                 // Keep an exit action available until its own window disappears.
-                if (videoWindow!=IntPtr.Zero && !IsVideoWindow(videoWindow)) videoWindow=IntPtr.Zero;
+                if (videoWindow!=IntPtr.Zero && !IsVideoWindow(videoWindow)) SetVideoWindow(IntPtr.Zero);
                 if (viewerFull) {
                     viewerFull=false;
                     if (detached) FormBorderStyle=FormBorderStyle.Sizable;
@@ -172,7 +186,7 @@ namespace CompatTab
         {
             if (!watching || changingScreen || closing) return;
             if (videoWindow!=IntPtr.Zero && !IsVideoWindow(videoWindow)) {
-                videoWindow=IntPtr.Zero;
+                SetVideoWindow(IntPtr.Zero);
                 CloseExitBar();
                 Report(page);
             }
@@ -185,7 +199,7 @@ namespace CompatTab
                     return false;
                 },IntPtr.Zero);
                 if (found!=IntPtr.Zero && ControlVideo(false) && IsVideoWindow(found)) {
-                    videoWindow=found;
+                    SetVideoWindow(found);
                     CloseExitBar();
                     Report(page);
                 }
