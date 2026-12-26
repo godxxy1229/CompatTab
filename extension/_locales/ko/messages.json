@@ -32,6 +32,12 @@
   "stop": {
     "message": "세션 종료"
   },
+  "stopConfirm": {
+    "message": "세션을 종료할까요? 뷰어와 팝업이 닫히고 저장하지 않은 내용은 사라질 수 있습니다."
+  },
+  "keepViewing": {
+    "message": "계속 사용"
+  },
   "focus": {
     "message": "창 표시"
   },
@@ -45,16 +51,19 @@
     "message": "별도 창에서 열렸습니다"
   },
   "windowInfo": {
-    "message": "이 탭을 닫으면 뷰어도 함께 닫힙니다."
+    "message": "뷰어가 보이지 않으면 ‘창 표시’를 누르세요. 이 탭을 닫으면 뷰어도 함께 닫힙니다."
   },
   "hiddenInfo": {
-    "message": "창을 넓히거나 사이드 패널을 닫으세요. ‘별도 창’으로 열 수도 있습니다."
+    "message": "Chrome 창을 키우거나 사이드 패널을 닫아 보세요. ‘별도 창’으로 열 수도 있습니다."
   },
   "loading": {
     "message": "연결 중"
   },
   "ready": {
     "message": "열림"
+  },
+  "smallWindow": {
+    "message": "뷰어 숨김"
   },
   "timeout": {
     "message": "응답 지연"
@@ -64,6 +73,12 @@
   },
   "popup": {
     "message": "팝업 차단됨"
+  },
+  "popupFailed": {
+    "message": "팝업을 열지 못함"
+  },
+  "popupsUnavailable": {
+    "message": "팝업 사용 불가"
   },
   "closed": {
     "message": "세션 종료됨"
@@ -78,7 +93,7 @@
     "message": "구형 사이트 열기"
   },
   "intro": {
-    "message": "주소를 입력하거나, 열려는 페이지에서 CompatTab 버튼을 누르세요."
+    "message": "주소를 입력하거나 원하는 탭에서 Chrome 도구 모음의 CompatTab을 누르세요."
   },
   "urlLabel": {
     "message": "웹사이트 주소"
@@ -93,7 +108,7 @@
     "message": "전체 주소를 이 PC의 앱에 보냅니다. Chrome 쿠키와 비밀번호는 보내지 않습니다."
   },
   "agreement": {
-    "message": "공개 사이트와 내부 사이트를 모두 열 수 있습니다. 다음부터 확인 없이 열리는 주소는 ‘자세히 알아보기’에서 볼 수 있습니다."
+    "message": "공개·내부 사이트를 열 수 있습니다. ‘자세히 알아보기’에서 다음부터 확인 없이 열리는 주소를 살펴보세요."
   },
   "more": {
     "message": "자세히 알아보기"
@@ -102,7 +117,7 @@
     "message": "다른 사이트로의 이동과 팝업은 제한됩니다. 여러 사이트를 거치는 로그인은 실패할 수 있습니다."
   },
   "invalid": {
-    "message": "주소를 확인하세요. HTTP와 HTTPS만 지원하며, 아이디나 비밀번호는 넣을 수 없습니다."
+    "message": "HTTP 또는 HTTPS 주소를 입력하세요. 공백, 아이디, 비밀번호는 넣지 마세요."
   },
   "confirmTitle": {
     "message": "이 사이트를 열까요?"
@@ -114,7 +129,7 @@
     "message": "사이트 주소는 아직 전송되지 않았습니다."
   },
   "setupTitle": {
-    "message": "Windows용 앱을 설치하세요"
+    "message": "Windows용 앱이 필요합니다"
   },
   "setupInfo": {
     "message": "무료 앱을 설치한 뒤 이 탭으로 돌아오세요."
@@ -126,7 +141,7 @@
     "message": "설치 프로그램 다운로드"
   },
   "preview": {
-    "message": "로컬 미리보기입니다. 제공된 패키지에서 CompatTab-Setup.exe를 실행하세요."
+    "message": "미리 보기에는 Windows 앱 설치 파일이 포함되지 않습니다."
   },
   "retry": {
     "message": "설치 후 다시 확인"
@@ -135,7 +150,7 @@
     "message": "요청한 사이트"
   },
   "updateTitle": {
-    "message": "업데이트가 필요합니다"
+    "message": "Windows 앱 업데이트가 필요합니다"
   },
   "updateInfo": {
     "message": "작업을 저장하고 뷰어 창을 닫은 뒤 새 앱을 설치하세요."
@@ -150,16 +165,16 @@
     "message": "접근이 거부되었습니다"
   },
   "deniedInfo": {
-    "message": "확장 프로그램 등록과 Chrome 정책을 관리자에게 확인하세요. 다시 설치해도 해결되지 않을 수 있습니다."
+    "message": "관리자에게 확장 프로그램이 등록되어 있는지, Chrome 정책이 앱 연결을 허용하는지 문의하세요. 다시 설치해도 해결되지 않을 수 있습니다."
   },
   "failureTitle": {
-    "message": "연결할 수 없습니다"
+    "message": "앱에 연결할 수 없습니다"
   },
   "failureInfo": {
-    "message": "설치 상태와 권한을 확인하고 다시 시도하세요. 주소는 전송되지 않았습니다."
+    "message": "Windows 앱이 설치되어 있고 실행 권한이 있는지 확인한 뒤 다시 시도하세요. 주소는 전송되지 않았습니다."
   },
   "failureOpen": {
-    "message": "뷰어가 중지되었습니다. Windows의 IE 구성 요소를 확인하고 다시 시도하세요."
+    "message": "뷰어가 중지되었습니다. ‘다시 시도’를 눌러 앱에 연결한 뒤 주소를 다시 입력하세요."
   },
   "oldTitle": {
     "message": "이전 ZIP 버전을 사용 중이신가요?"
@@ -177,7 +192,7 @@
     "message": "호환되지 않는 연결"
   },
   "mismatchInfo": {
-    "message": "확장 프로그램과 Windows 앱이 같은 배포판인지 확인하세요."
+    "message": "설치된 Windows 앱이 이 버전의 확장 프로그램과 호환되는지 확인하세요."
   },
   "cancel": {
     "message": "취소"
@@ -225,7 +240,7 @@
     "message": "이번 세션에 팝업을 허용합니다. 다른 HTTPS 사이트는 따로 허용해야 합니다."
   },
   "privateInfo": {
-    "message": "사이트를 한 번 연 뒤에는 사설 IPv4 주소(10.x.x.x, 172.16~31.x.x, 192.168.x.x)에서 CompatTab 버튼을 누르면 바로 열립니다. 다른 사이트는 매번 확인합니다."
+    "message": "처음 주소를 확인한 뒤에는 사설 IPv4 주소(10.x.x.x, 172.16~31.x.x, 192.168.x.x)에서 CompatTab 버튼을 누르면 사이트가 바로 열립니다. 다른 주소는 매번 확인합니다."
   },
   "modeLabel": {
     "message": "IE 모드"
@@ -234,10 +249,13 @@
     "message": "기본 모드"
   },
   "modeHint": {
-    "message": "기본 모드는 이 PC의 기존 설정을 따릅니다. 사이트에 필요할 때만 다른 모드를 선택하세요."
+    "message": "기본 모드는 이 PC의 설정을 따릅니다. 사이트에서 요구할 때만 바꾸세요."
   },
   "modeConfirm": {
     "message": "선택한 모드로 처음 주소를 다시 열까요? 저장하지 않은 입력은 사라지고, 다시 로그인해야 할 수 있습니다."
+  },
+  "modeConfirmPopups": {
+    "message": "선택한 모드로 처음 주소를 다시 열까요? 저장하지 않은 내용은 사라지고 팝업은 차단됩니다. 다시 로그인해야 할 수 있습니다."
   },
   "modeReopen": {
     "message": "다시 열기"
@@ -262,5 +280,56 @@
   },
   "javaUnknownInfo": {
     "message": "32비트 Java 8 브라우저 플러그인이 있는지 확인하지 못했습니다. 이 플러그인은 Java 애플릿이 있는 사이트에만 필요합니다."
+  },
+  "attach": {
+    "message": "이 탭으로 가져오기"
+  },
+  "attachFailed": {
+    "message": "별도 창은 열려 있습니다. 사이트 이동 확인 창이 있으면 닫으세요. 뷰어의 전체 화면을 종료하고 Chrome 창을 키운 뒤 다시 시도하세요."
+  },
+  "siteInfo": {
+    "message": "사이트 정보"
+  },
+  "currentSite": {
+    "message": "현재 사이트"
+  },
+  "copySite": {
+    "message": "사이트 주소 복사"
+  },
+  "copied": {
+    "message": "복사됨"
+  },
+  "copyHint": {
+    "message": "선택된 주소를 Ctrl+C로 복사하세요."
+  },
+  "newTab": {
+    "message": "새 탭에서 주소 입력"
+  },
+  "newTabFailed": {
+    "message": "새 탭을 열지 못했습니다."
+  },
+  "actualMode": {
+    "message": "적용된 모드"
+  },
+  "chosenMode": {
+    "message": "선택한 모드"
+  },
+  "popupHelp": {
+    "message": "팝업을 허용한 뒤 페이지에서 다시 시도하세요."
+  },
+  "popupLimitHelp": {
+    "message": "페이지에서 다시 시도하세요. 팝업이 4개 열려 있으면 먼저 하나를 닫으세요."
+  },
+  "popupsUnavailableHelp": {
+    "message": "현재 이 뷰어에서는 팝업을 열 수 없습니다. 관리자에게 문의하세요."
+  },
+  "timeoutHelp": {
+    "message": "조금 더 기다리거나 처음 주소를 다시 여세요."
+  },
+  "handoffFailed": {
+    "message": "탭의 주소를 불러오지 못했습니다. 여기에 주소를 입력하거나 원래 탭에서 다시 시도하세요."
+  },
+  "editAddress": {
+    "message": "다른 주소 입력"
   }
 }

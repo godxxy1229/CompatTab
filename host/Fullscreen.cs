@@ -17,6 +17,7 @@ namespace CompatTab
 
         const int ScreenInterval=350, EdgeInterval=100, ExitDelay=2000;
         readonly Timer screenWatch=new Timer { Interval=ScreenInterval };
+        int requestedInterval=ScreenInterval;
         int exitActivity;
         sealed class ExitWindow : Form
         {
@@ -64,10 +65,27 @@ namespace CompatTab
         internal bool Fullscreen { get { return viewerFull || videoWindow!=IntPtr.Zero; } }
         internal bool ScreenWatchEnabled { get { return screenWatch.Enabled; } }
 
+        // Hidden viewers only wait for an outstanding plug-in window to close.
+        // Keep the requested fade pace so showing the viewer restores it immediately.
+        internal static int ScreenWatchInterval(bool visible,bool hasVideo,int requested)
+        {
+            if (visible) return requested;
+            return hasVideo ? Math.Max(EdgeInterval,requested) : 0;
+        }
+
         void UpdateScreenWatch()
         {
-            // A plug-in can finish leaving full screen after its tab is hidden.
-            if (watching) screenWatch.Enabled=Visible || videoWindow!=IntPtr.Zero;
+            if (!watching) return;
+            int interval=ScreenWatchInterval(Visible,videoWindow!=IntPtr.Zero,requestedInterval);
+            if (interval>0 && screenWatch.Interval!=interval) screenWatch.Interval=interval;
+            screenWatch.Enabled=interval>0;
+        }
+
+        void SetScreenInterval(int interval)
+        {
+            if (requestedInterval==interval) return;
+            requestedInterval=interval;
+            UpdateScreenWatch();
         }
 
         void SetVideoWindow(IntPtr window)
@@ -94,12 +112,6 @@ namespace CompatTab
             CloseExitBar();
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) StopFullscreen();
-            base.Dispose(disposing);
-        }
-
         // Same-thread filter, before WebOC or a windowed control consumes the key.
         // Dialogs, pop-ups, other windows and modified key combinations are excluded.
         public bool PreFilterMessage(ref Message message)
@@ -111,7 +123,7 @@ namespace CompatTab
             IntPtr root=Native.GetAncestor(message.HWnd,Native.GA_ROOT);
             if (root==IntPtr.Zero) return false;
             if (root!=Handle && root!=videoWindow && !IsExitWindow(root)) {
-                if (WindowFinder.ClassOf(root)!="npPluginWindow") return false;
+                if (!WindowFinder.HasClass(root,"npPluginWindow")) return false;
                 CheckScreen();
                 if (root!=videoWindow) return false;
             }
@@ -172,7 +184,7 @@ namespace CompatTab
                     viewerFull=false;
                     if (detached) FormBorderStyle=FormBorderStyle.Sizable;
                     strip.Visible=detached;
-                    Bounds=savedBounds;
+                    Bounds=detached && !closing ? WindowFinder.DetachedBounds(this,savedBounds) : savedBounds;
                     if (savedState!=FormWindowState.Normal) WindowState=savedState;
                 }
                 if (!closing && videoWindow!=IntPtr.Zero) ShowExitBar(videoWindow);
@@ -185,7 +197,10 @@ namespace CompatTab
         void CheckScreen()
         {
             if (!watching || changingScreen || closing) return;
-            if (videoWindow!=IntPtr.Zero && !IsVideoWindow(videoWindow)) {
+            // Reuse only this tick's validation of an already tracked window.
+            IntPtr tracked=videoWindow;
+            Rectangle? screen=tracked==IntPtr.Zero ? null : VideoScreen(tracked);
+            if (tracked!=IntPtr.Zero && !screen.HasValue) {
                 SetVideoWindow(IntPtr.Zero);
                 CloseExitBar();
                 Report(page);
@@ -205,16 +220,23 @@ namespace CompatTab
                 }
             }
             if (!Fullscreen) return;
-            if (viewerFull && Bounds!=Screen.FromHandle(Handle).Bounds) Bounds=Screen.FromHandle(Handle).Bounds;
-            ShowExitBar(videoWindow!=IntPtr.Zero ? videoWindow : Handle);
+            IntPtr target=videoWindow!=IntPtr.Zero ? videoWindow : Handle;
+            ShowExitBar(target,target==tracked ? screen : null);
         }
 
         static bool IsVideoWindow(IntPtr window)
         {
+            return VideoScreen(window).HasValue;
+        }
+
+        static Rectangle? VideoScreen(IntPtr window)
+        {
             Native.RECT rect;
-            if (!Native.IsWindowVisible(window) || WindowFinder.ClassOf(window)!="npPluginWindow" ||
-                !GetWindowRect(window,out rect)) return false;
-            return Rectangle.FromLTRB(rect.Left,rect.Top,rect.Right,rect.Bottom)==Screen.FromHandle(window).Bounds;
+            if (!Native.IsWindowVisible(window) || !WindowFinder.HasClass(window,"npPluginWindow") ||
+                !GetWindowRect(window,out rect)) return null;
+            Rectangle screen=Screen.FromHandle(window).Bounds;
+            if (Rectangle.FromLTRB(rect.Left,rect.Top,rect.Right,rect.Bottom)!=screen) return null;
+            return screen;
         }
 
         // Verify both the document's object and the control's COM interface. No
@@ -247,7 +269,7 @@ namespace CompatTab
         {
             Form old=exitBar;
             exitBar=null;
-            if (watching) screenWatch.Interval=ScreenInterval;
+            SetScreenInterval(ScreenInterval);
             if (old!=null && !old.IsDisposed) old.Dispose();
         }
 
@@ -264,20 +286,26 @@ namespace CompatTab
 
         internal void UpdateExitBar(IntPtr target,int top,Point pointer,int now)
         {
-            if (exitBar==null || exitBar.IsDisposed) return;
-            if (RevealExit(exitBar.Bounds,top,pointer,exitBar.Visible)) exitActivity=now;
+            ExitWindow bar=exitBar;
+            if (bar==null || bar.IsDisposed) return;
+            if (RevealExit(bar.Bounds,top,pointer,bar.Visible)) exitActivity=now;
             // Only the full-screen window owns the button. It is never global
             // topmost and never counts against the website's pop-up limit.
             bool show=unchecked((uint)(now-exitActivity))<ExitDelay;
-            bool fading=exitBar.Transition(target,show,now);
-            int interval=fading ? 16 : EdgeInterval;
-            if (screenWatch.Interval!=interval) screenWatch.Interval=interval;
+            bool fading=bar.Transition(target,show,now);
+            if (exitBar==bar) SetScreenInterval(fading ? 16 : EdgeInterval);
         }
 
-        void ShowExitBar(IntPtr target)
+        void ShowExitBar(IntPtr target,Rectangle? verifiedScreen=null)
         {
             if (!Native.IsWindowVisible(target)) return;
-            Rectangle screen=Screen.FromHandle(target).Bounds;
+            Rectangle screen=verifiedScreen ?? Screen.FromHandle(target).Bounds;
+            if (viewerFull) {
+                // An ActiveX video may cover a full-screen viewer on another monitor.
+                Rectangle viewerScreen=target==Handle ? screen : Screen.FromHandle(Handle).Bounds;
+                if (Bounds!=viewerScreen) Bounds=viewerScreen;
+                if (closing || !Fullscreen) return;
+            }
             int gap=(int)(12*Native.Scale(target));
             if (exitBar==null || exitBar.IsDisposed) {
                 var button=new Button { Text=Strings.ExitFullscreen, Dock=DockStyle.Fill,
@@ -305,7 +333,7 @@ namespace CompatTab
                 };
                 exitBar=bar;
                 exitActivity=Environment.TickCount;
-                screenWatch.Interval=EdgeInterval;
+                SetScreenInterval(EdgeInterval);
             }
             Point position=new Point(screen.Left+(screen.Width-exitBar.Width)/2,screen.Top+gap);
             if (exitBar.Location!=position) exitBar.Location=position;

@@ -15,30 +15,44 @@
     <button id="back" data-tip="back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
     <button id="forward" data-tip="forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     <button id="reload" data-tip="reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
-    <div id="origin"><bdi id="originText" dir="ltr"></bdi></div>
+    <button id="origin" aria-controls="panel" aria-expanded="false"><bdi id="originText" dir="ltr"></bdi></button>
   </div>
-  <span id="status" role="status"></span>
+  <span id="status" role="status"><span id="statusText"></span><button id="statusAction" aria-controls="panel" aria-expanded="false" aria-describedby="siteHelp" hidden></button></span>
   <div id="tools" hidden>
     <select id="sessionMode" data-tip="modeLabel" autocomplete="off"></select>
     <button id="java" aria-controls="panel" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5m0-9v.4"/></svg><span>Java</span></button>
   </div>
   <div id="panel" hidden>
     <p id="panelText" role="alert"></p>
+    <section id="siteDetails" aria-labelledby="panelText" hidden>
+      <div class="siteSummary">
+        <div><span id="siteLabel"></span> <bdi id="siteAddress" dir="ltr"></bdi></div>
+        <div id="modeSummary">
+          <span id="chosenRow"><span data-text="chosenMode"></span> <b id="chosenMode"></b></span>
+          <span id="actualRow"><span data-text="actualMode"></span> <b id="actualMode"></b></span>
+        </div>
+        <p id="siteHelp" hidden></p>
+      </div>
+      <div class="siteActions">
+        <button id="copySite" data-text="copySite" hidden></button>
+        <button id="newTab" data-text="newTab"></button>
+        <span id="siteFeedback" role="status"></span>
+      </div>
+    </section>
     <div id="choices" role="group" aria-labelledby="panelText" hidden></div>
     <button id="reopen" class="primary" data-text="modeReopen"></button>
     <button id="dismiss"></button>
+    <button id="endNow" data-text="stop" aria-describedby="panelText" hidden></button>
   </div>
   <div id="buttons" hidden>
     <button id="popups" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6M4 7v13h13v-5M13 4h8v8h-8z"/><path class="slash" d="m3 3 18 18"/></svg><span id="popupLabel"></span></button>
     <button id="fullscreen" data-tip="fullscreen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="detach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H4v15h15v-6M13 4h7v7m0-7-10 10"/></svg><span data-text="detach"></span></button>
-    <button id="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17V4h14v13zM3 8v13h14M7 8h14"/></svg><span data-text="focus"></span></button>
-    <button id="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span data-text="stop"></span></button>
+    <button id="stop" aria-controls="panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg><span data-text="stop"></span></button>
   </div>
 </header>
 <main>
   <section id="launcher" hidden>
-    <img class="desktop" src="desktop.svg" width="192" height="164" alt="">
     <div class="content">
       <h1 id="heading" tabindex="-1"></h1>
       <p id="description"></p>
@@ -74,7 +88,7 @@
         <button id="open" form="addressForm" class="primary" type="submit" aria-describedby="site controlNotice" hidden><span data-text="open"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
         <a id="download" class="primary" target="_blank" rel="noreferrer noopener" aria-describedby="verified" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-text="download"></span></a>
         <button id="retry" data-text="retry" hidden></button>
-        <button id="cancel" data-text="cancel" hidden></button>
+        <button id="cancel" hidden></button>
       </div>
       <details>
         <summary><span data-text="more"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -91,7 +105,13 @@
     </div>
   </section>
   <section id="session" hidden>
+    <img class="desktop" src="desktop.svg" width="96" height="82" alt="">
     <h1 id="sessionTitle"></h1>
     <p id="detail"></p>
+    <div id="windowActions">
+      <button id="focus" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17V4h14v13zM3 8v13h14M7 8h14"/></svg><span data-text="focus"></span></button>
+      <button id="attach" class="primary" data-text="attach" hidden></button>
+    </div>
+    <p id="attachError" role="alert" data-text="attachFailed" hidden></p>
   </section>
 </main></body></html>

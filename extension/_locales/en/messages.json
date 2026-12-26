@@ -32,6 +32,12 @@
   "stop": {
     "message": "End session"
   },
+  "stopConfirm": {
+    "message": "End this session? The viewer and all pop-ups will close. You may lose unsaved changes."
+  },
+  "keepViewing": {
+    "message": "Keep viewing"
+  },
   "focus": {
     "message": "Show window"
   },
@@ -42,19 +48,22 @@
     "message": "Exit full screen"
   },
   "windowTitle": {
-    "message": "Open in a separate window"
+    "message": "The viewer is in a separate window"
   },
   "windowInfo": {
-    "message": "Closing this tab also closes the viewer."
+    "message": "Click “Show window” to bring the viewer to the front. Closing this tab also closes the viewer."
   },
   "hiddenInfo": {
-    "message": "Widen the window, close the side panel or choose Separate window."
+    "message": "Make the Chrome window larger, close the side panel or select “Separate window”."
   },
   "loading": {
     "message": "Connecting"
   },
   "ready": {
     "message": "Open"
+  },
+  "smallWindow": {
+    "message": "Viewer hidden"
   },
   "timeout": {
     "message": "Response delayed"
@@ -64,6 +73,12 @@
   },
   "popup": {
     "message": "Pop-up blocked"
+  },
+  "popupFailed": {
+    "message": "Couldn’t open pop-up"
+  },
+  "popupsUnavailable": {
+    "message": "Pop-ups unavailable"
   },
   "closed": {
     "message": "Session ended"
@@ -78,7 +93,7 @@
     "message": "Open a legacy site"
   },
   "intro": {
-    "message": "Enter a web address, or click the CompatTab button on the page you want to open."
+    "message": "Enter a web address, or switch to the tab you want and click CompatTab in Chrome’s toolbar."
   },
   "urlLabel": {
     "message": "Website address"
@@ -102,7 +117,7 @@
     "message": "Navigation and pop-ups to other sites are restricted. Sign-in that goes through several sites may fail."
   },
   "invalid": {
-    "message": "Check the address. Use HTTP or HTTPS, without a username or password."
+    "message": "Enter an HTTP or HTTPS address without spaces, a username or a password."
   },
   "confirmTitle": {
     "message": "Open this site?"
@@ -114,10 +129,10 @@
     "message": "The site address has not been sent yet."
   },
   "setupTitle": {
-    "message": "Install the Windows companion app"
+    "message": "Windows app required"
   },
   "setupInfo": {
-    "message": "CompatTab needs this free app to open sites. Install it, then return to this tab."
+    "message": "Install the free app, then return to this tab."
   },
   "publisher": {
     "message": "Before you run the installer, check that its digital signature is valid."
@@ -126,7 +141,7 @@
     "message": "Download Windows installer"
   },
   "preview": {
-    "message": "Local preview. Run CompatTab-Setup.exe from the supplied package."
+    "message": "This preview does not include the Windows installer."
   },
   "retry": {
     "message": "Check connection"
@@ -135,7 +150,7 @@
     "message": "Requested site"
   },
   "updateTitle": {
-    "message": "Update required"
+    "message": "Update the Windows app"
   },
   "updateInfo": {
     "message": "Save your work and close viewer windows. Then install the new Windows app."
@@ -150,16 +165,16 @@
     "message": "Access was denied"
   },
   "deniedInfo": {
-    "message": "Ask your administrator to check the extension registration and Chrome policies. Reinstalling may not help."
+    "message": "Ask your administrator if the extension is registered and Chrome policy allows it to connect to the app. Reinstalling may not help."
   },
   "failureTitle": {
-    "message": "Could not connect"
+    "message": "Can’t connect to the app"
   },
   "failureInfo": {
-    "message": "Check installation and permissions, then try again. No site address was sent."
+    "message": "Check that the Windows app is installed and allowed to run, then try again. No site address was sent."
   },
   "failureOpen": {
-    "message": "The viewer stopped. Check the Windows IE components and try again."
+    "message": "The viewer stopped. Click “Try again” to reconnect, then re-enter the address."
   },
   "oldTitle": {
     "message": "Using an older ZIP version?"
@@ -177,7 +192,7 @@
     "message": "Incompatible connection"
   },
   "mismatchInfo": {
-    "message": "Check that the extension and the Windows app come from the same release."
+    "message": "Check that the Windows app supports this version of the extension."
   },
   "cancel": {
     "message": "Cancel"
@@ -225,7 +240,7 @@
     "message": "Allow pop-ups for this session. Other HTTPS sites still need your approval."
   },
   "privateInfo": {
-    "message": "After you open your first site, the CompatTab button opens private IPv4 addresses (10.x.x.x, 172.16–31.x.x, 192.168.x.x) right away. It asks before opening any other site."
+    "message": "After you confirm an address for the first time, the CompatTab button opens private IPv4 addresses (10.x.x.x, 172.16–31.x.x, 192.168.x.x) without asking again. You’ll still need to confirm other addresses each time."
   },
   "modeLabel": {
     "message": "IE mode"
@@ -234,10 +249,13 @@
     "message": "Default mode"
   },
   "modeHint": {
-    "message": "Default mode uses the setting on this PC. Choose another mode only if the site needs it."
+    "message": "Default uses this PC’s settings. Switch only if the site requires it."
   },
   "modeConfirm": {
     "message": "Reopen the original address in this mode? Unsaved input will be lost, and you may need to sign in again."
+  },
+  "modeConfirmPopups": {
+    "message": "Reopen the original address? Unsaved input will be lost and pop-ups blocked. You may need to sign in again."
   },
   "modeReopen": {
     "message": "Reopen"
@@ -262,5 +280,56 @@
   },
   "javaUnknownInfo": {
     "message": "CompatTab could not check for the 32-bit Java 8 browser plug-in. Only sites with Java applets need it."
+  },
+  "attach": {
+    "message": "Return to tab"
+  },
+  "attachFailed": {
+    "message": "The viewer is still open. Close any site confirmation dialog and exit full screen in the viewer. Enlarge this Chrome window and try again."
+  },
+  "siteInfo": {
+    "message": "Site details"
+  },
+  "currentSite": {
+    "message": "Current site"
+  },
+  "copySite": {
+    "message": "Copy site address"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyHint": {
+    "message": "Press Ctrl+C to copy the selected address."
+  },
+  "newTab": {
+    "message": "Enter an address in a new tab"
+  },
+  "newTabFailed": {
+    "message": "Couldn’t open a new tab."
+  },
+  "actualMode": {
+    "message": "Mode in use"
+  },
+  "chosenMode": {
+    "message": "Selected mode"
+  },
+  "popupHelp": {
+    "message": "Allow pop-ups, then try again on the page."
+  },
+  "popupLimitHelp": {
+    "message": "Try again on the page. If four pop-ups are open, close one first."
+  },
+  "popupsUnavailableHelp": {
+    "message": "Pop-ups are unavailable in this viewer. Contact your administrator."
+  },
+  "timeoutHelp": {
+    "message": "You can wait, or reopen the starting address."
+  },
+  "handoffFailed": {
+    "message": "Couldn’t open the address from that tab. Enter a web address here or try again from the original tab."
+  },
+  "editAddress": {
+    "message": "Enter a different address"
   }
 }

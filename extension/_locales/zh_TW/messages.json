@@ -32,6 +32,12 @@
   "stop": {
     "message": "結束工作階段"
   },
+  "stopConfirm": {
+    "message": "要結束工作階段嗎？檢視器和所有彈出式視窗都會關閉，未儲存的內容可能會遺失。"
+  },
+  "keepViewing": {
+    "message": "繼續瀏覽"
+  },
   "focus": {
     "message": "顯示視窗"
   },
@@ -45,16 +51,19 @@
     "message": "已在獨立視窗中開啟"
   },
   "windowInfo": {
-    "message": "關閉這個分頁也會關閉檢視器。"
+    "message": "如果看不到檢視器，請按一下「顯示視窗」。關閉這個分頁也會關閉檢視器。"
   },
   "hiddenInfo": {
-    "message": "請加寬視窗、關閉側邊面板，或使用獨立視窗開啟。"
+    "message": "請放大 Chrome 視窗或關閉側邊面板，也可以按一下「獨立視窗」。"
   },
   "loading": {
     "message": "連線中"
   },
   "ready": {
     "message": "已開啟"
+  },
+  "smallWindow": {
+    "message": "檢視器未顯示"
   },
   "timeout": {
     "message": "回應延遲"
@@ -64,6 +73,12 @@
   },
   "popup": {
     "message": "已封鎖彈出式視窗"
+  },
+  "popupFailed": {
+    "message": "未能開啟彈出式視窗"
+  },
+  "popupsUnavailable": {
+    "message": "無法使用彈出式視窗"
   },
   "closed": {
     "message": "工作階段已結束"
@@ -78,7 +93,7 @@
     "message": "開啟舊版網站"
   },
   "intro": {
-    "message": "請輸入網址，或在要開啟的網頁上按一下 CompatTab 按鈕。"
+    "message": "請輸入網址，或切換到要開啟的網頁，再按一下 Chrome 工具列上的 CompatTab。"
   },
   "urlLabel": {
     "message": "網址"
@@ -102,7 +117,7 @@
     "message": "前往其他網站的重新導向和彈出式視窗會受到限制。需要經過多個網站的登入可能會失敗。"
   },
   "invalid": {
-    "message": "請檢查網址。僅支援 HTTP 和 HTTPS，且不能包含使用者名稱或密碼。"
+    "message": "請輸入 HTTP 或 HTTPS 網址。網址中不能有空格、使用者名稱或密碼。"
   },
   "confirmTitle": {
     "message": "要開啟這個網站嗎？"
@@ -114,10 +129,10 @@
     "message": "網址尚未傳送。"
   },
   "setupTitle": {
-    "message": "安裝 Windows 配套應用程式"
+    "message": "需要 Windows 配套應用程式"
   },
   "setupInfo": {
-    "message": "開啟舊版網站需要這個免費應用程式。安裝後，請返回這個分頁。"
+    "message": "安裝免費應用程式後，請返回這個分頁。"
   },
   "publisher": {
     "message": "執行前，請確認安裝程式的數位簽章有效。"
@@ -126,7 +141,7 @@
     "message": "下載 Windows 安裝程式"
   },
   "preview": {
-    "message": "這是本機預覽版。請執行所提供套件中的 CompatTab-Setup.exe。"
+    "message": "此預覽版不含 Windows 應用程式的安裝檔。"
   },
   "retry": {
     "message": "檢查連線"
@@ -135,7 +150,7 @@
     "message": "要求開啟的網站"
   },
   "updateTitle": {
-    "message": "需要更新"
+    "message": "需要更新 Windows 配套應用程式"
   },
   "updateInfo": {
     "message": "請先儲存工作並關閉檢視器視窗，然後安裝新版配套應用程式。"
@@ -150,16 +165,16 @@
     "message": "存取遭拒"
   },
   "deniedInfo": {
-    "message": "請洽詢管理員，檢查擴充功能註冊和 Chrome 政策。重新安裝可能無效。"
+    "message": "請向管理員確認擴充功能是否已註冊，以及 Chrome 政策是否允許連線至配套應用程式。重新安裝可能無效。"
   },
   "failureTitle": {
-    "message": "無法連線"
+    "message": "無法連線至配套應用程式"
   },
   "failureInfo": {
-    "message": "請檢查安裝狀態和權限，然後再試一次。網址尚未傳送。"
+    "message": "請確認已安裝配套應用程式且有執行權限，然後再試一次。網址尚未傳送。"
   },
   "failureOpen": {
-    "message": "檢視器已停止運作。請檢查 Windows 的 IE 元件，然後再試一次。"
+    "message": "檢視器已停止運作。請按一下「再試一次」恢復連線，然後重新輸入網址。"
   },
   "oldTitle": {
     "message": "正在使用舊的 ZIP 版本嗎？"
@@ -177,7 +192,7 @@
     "message": "連線不相容"
   },
   "mismatchInfo": {
-    "message": "請確認擴充功能和配套應用程式來自相同的發布版本。"
+    "message": "請確認配套應用程式是否支援目前版本的擴充功能。"
   },
   "cancel": {
     "message": "取消"
@@ -225,7 +240,7 @@
     "message": "在這個工作階段允許彈出式視窗。其他 HTTPS 網站仍需您個別允許。"
   },
   "privateInfo": {
-    "message": "開啟過一次網站後，在私人 IPv4 位址（10.x.x.x、172.16～31.x.x、192.168.x.x）的網頁上按一下 CompatTab 按鈕會直接開啟。其他網站每次都會先確認。"
+    "message": "第一次確認網址後，在私人 IPv4 位址（10.x.x.x、172.16～31.x.x、192.168.x.x）的網頁上按一下 CompatTab 按鈕，即可直接開啟該網站。其他網址每次都需要確認。"
   },
   "modeLabel": {
     "message": "IE 模式"
@@ -234,10 +249,13 @@
     "message": "預設模式"
   },
   "modeHint": {
-    "message": "預設模式沿用這台電腦上的現有設定。只有在網站需要時才選擇其他模式。"
+    "message": "預設使用這台電腦的設定。只有在網站需要時才變更模式。"
   },
   "modeConfirm": {
     "message": "要以所選模式重新開啟原始網址嗎？尚未儲存的輸入內容會遺失，而且可能需要重新登入。"
+  },
+  "modeConfirmPopups": {
+    "message": "重新開啟原始網址嗎？未儲存的輸入會遺失，彈出式視窗將被封鎖，可能需要重新登入。"
   },
   "modeReopen": {
     "message": "重新開啟"
@@ -262,5 +280,56 @@
   },
   "javaUnknownInfo": {
     "message": "無法確認是否已安裝 32 位元 Java 8 瀏覽器外掛程式。只有使用 Java 小程式的網站才需要。"
+  },
+  "attach": {
+    "message": "移回這個分頁"
+  },
+  "attachFailed": {
+    "message": "獨立視窗仍開著。如有切換網站的確認對話方塊，請先關閉。結束檢視器的全螢幕模式，放大 Chrome 視窗後再試一次。"
+  },
+  "siteInfo": {
+    "message": "網站詳細資料"
+  },
+  "currentSite": {
+    "message": "目前的網站"
+  },
+  "copySite": {
+    "message": "複製網站位址"
+  },
+  "copied": {
+    "message": "已複製"
+  },
+  "copyHint": {
+    "message": "按 Ctrl+C 複製已選取的位址。"
+  },
+  "newTab": {
+    "message": "在新分頁輸入網址"
+  },
+  "newTabFailed": {
+    "message": "無法開啟新分頁。"
+  },
+  "actualMode": {
+    "message": "目前模式"
+  },
+  "chosenMode": {
+    "message": "所選模式"
+  },
+  "popupHelp": {
+    "message": "請允許彈出式視窗，再回到網頁重試。"
+  },
+  "popupLimitHelp": {
+    "message": "請回到網頁再試一次。若已開啟 4 個彈出式視窗，請先關閉一個。"
+  },
+  "popupsUnavailableHelp": {
+    "message": "此檢視器目前無法開啟彈出式視窗。請洽管理員。"
+  },
+  "timeoutHelp": {
+    "message": "您可以繼續等候，或重新開啟原始網址。"
+  },
+  "handoffFailed": {
+    "message": "無法取得該分頁的網址。請在這裡輸入網址，或回到原分頁再試一次。"
+  },
+  "editAddress": {
+    "message": "輸入其他網址"
   }
 }

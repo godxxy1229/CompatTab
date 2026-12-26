@@ -72,6 +72,11 @@ namespace CompatTab
             "ActiveX が実行される場合があります。信頼できるサイトだけを開いてください。",
             "可能会运行 ActiveX 控件。请仅打开您信任的网站。",
             "可能會執行 ActiveX 控制項。請只開啟您信任的網站。"); } }
+        internal static string EmptyAddress { get { return Pick(
+            "Enter a website address.", "웹사이트 주소를 입력하세요.", "Web サイトのアドレスを入力してください。",
+            "请输入网站地址。", "請輸入網站網址。"); } }
+        internal static string AddressError { get { return Pick(
+            "Address error", "주소 오류", "アドレス エラー", "地址错误", "網址錯誤"); } }
         internal static string BadAddress { get { return Pick(
             "Check the address. Enter any user name and password on the page itself.",
             "주소를 확인하세요. 아이디와 암호는 페이지에서 입력하세요.",

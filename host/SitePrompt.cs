@@ -41,6 +41,21 @@ namespace CompatTab
                 owner.Visible && Native.IsWindowVisible(owner.Handle);
         }
 
+        // Only one question can be pending in this viewer process. Show window
+        // should reveal that question, leaving the decision to the user.
+        internal static void RevealPending()
+        {
+            if (!pending) return;
+            foreach (Form form in Application.OpenForms) {
+                var prompt=form as SitePrompt;
+                if (prompt==null || prompt.DialogResult!=DialogResult.None ||
+                    !Usable(prompt) || !Usable(prompt.host)) continue;
+                prompt.HoldAllow();
+                prompt.Activate();
+                return;
+            }
+        }
+
         // Creates no window, so tests can check the content and layout without showing anything.
         internal SitePrompt(string from,string destination,bool popup,string initial=null)
         {

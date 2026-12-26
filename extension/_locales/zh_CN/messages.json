@@ -32,6 +32,12 @@
   "stop": {
     "message": "结束会话"
   },
+  "stopConfirm": {
+    "message": "要结束会话吗？查看器和所有弹出窗口都将关闭，未保存的内容可能会丢失。"
+  },
+  "keepViewing": {
+    "message": "继续浏览"
+  },
   "focus": {
     "message": "显示窗口"
   },
@@ -45,16 +51,19 @@
     "message": "已在独立窗口中打开"
   },
   "windowInfo": {
-    "message": "关闭此标签页也会关闭查看器。"
+    "message": "如果看不到查看器，请点击“显示窗口”。关闭此标签页也会关闭查看器。"
   },
   "hiddenInfo": {
-    "message": "请加宽窗口、关闭侧边栏，或在单独的窗口中打开。"
+    "message": "请放大 Chrome 窗口或关闭侧边栏，也可以点击“独立窗口”。"
   },
   "loading": {
     "message": "正在连接"
   },
   "ready": {
     "message": "已打开"
+  },
+  "smallWindow": {
+    "message": "查看器未显示"
   },
   "timeout": {
     "message": "响应延迟"
@@ -64,6 +73,12 @@
   },
   "popup": {
     "message": "已阻止弹出窗口"
+  },
+  "popupFailed": {
+    "message": "未能打开弹出窗口"
+  },
+  "popupsUnavailable": {
+    "message": "弹出窗口不可用"
   },
   "closed": {
     "message": "会话已结束"
@@ -78,7 +93,7 @@
     "message": "打开旧版网站"
   },
   "intro": {
-    "message": "请输入网址，或在要打开的页面上点击 CompatTab 按钮。"
+    "message": "请输入网址，或切换到要打开的网页，再点击 Chrome 工具栏中的 CompatTab。"
   },
   "urlLabel": {
     "message": "网址"
@@ -102,7 +117,7 @@
     "message": "前往其他网站的跳转和弹出窗口会受到限制。需要经过多个网站的登录可能会失败。"
   },
   "invalid": {
-    "message": "请检查网址。仅支持 HTTP 和 HTTPS，且不能包含用户名或密码。"
+    "message": "请输入 HTTP 或 HTTPS 网址。网址中不能有空格、用户名或密码。"
   },
   "confirmTitle": {
     "message": "要打开此网站吗？"
@@ -114,10 +129,10 @@
     "message": "网址尚未发送。"
   },
   "setupTitle": {
-    "message": "安装 Windows 配套应用"
+    "message": "需要 Windows 配套应用"
   },
   "setupInfo": {
-    "message": "打开旧版网站需要这款免费应用。安装后，请返回此标签页。"
+    "message": "安装免费应用后，请返回此标签页。"
   },
   "publisher": {
     "message": "运行前，请确认安装程序的数字签名有效。"
@@ -126,7 +141,7 @@
     "message": "下载 Windows 安装程序"
   },
   "preview": {
-    "message": "这是本地预览版。请运行所提供安装包中的 CompatTab-Setup.exe。"
+    "message": "此预览版不包含 Windows 应用安装程序。"
   },
   "retry": {
     "message": "检查连接"
@@ -135,7 +150,7 @@
     "message": "请求的网站"
   },
   "updateTitle": {
-    "message": "需要更新"
+    "message": "需要更新 Windows 配套应用"
   },
   "updateInfo": {
     "message": "请先保存工作并关闭查看器窗口，然后安装新版配套应用。"
@@ -150,16 +165,16 @@
     "message": "访问被拒绝"
   },
   "deniedInfo": {
-    "message": "请联系管理员检查扩展程序注册和 Chrome 政策。重新安装可能无效。"
+    "message": "请向管理员确认扩展程序是否已注册，Chrome 策略是否允许连接配套应用。重新安装可能无效。"
   },
   "failureTitle": {
-    "message": "无法连接"
+    "message": "无法连接到配套应用"
   },
   "failureInfo": {
-    "message": "请检查安装情况和权限，然后重试。网址尚未发送。"
+    "message": "请确认配套应用已安装并有运行权限，然后重试。网址尚未发送。"
   },
   "failureOpen": {
-    "message": "查看器已停止运行。请检查 Windows 的 IE 组件，然后重试。"
+    "message": "查看器已停止运行。请点击“重试”恢复连接，然后重新输入网址。"
   },
   "oldTitle": {
     "message": "正在使用旧的 ZIP 版本？"
@@ -177,7 +192,7 @@
     "message": "连接不兼容"
   },
   "mismatchInfo": {
-    "message": "请确认扩展程序和配套应用来自同一发布版本。"
+    "message": "请确认配套应用是否支持当前版本的扩展程序。"
   },
   "cancel": {
     "message": "取消"
@@ -225,7 +240,7 @@
     "message": "在本次会话中允许弹出窗口。其他 HTTPS 网站仍需您单独允许。"
   },
   "privateInfo": {
-    "message": "打开过一次网站后，在私有 IPv4 地址（10.x.x.x、172.16～31.x.x、192.168.x.x）的页面上点击 CompatTab 按钮会直接打开。其他网站每次都会先确认。"
+    "message": "首次确认网址后，在私有 IPv4 地址（10.x.x.x、172.16～31.x.x、192.168.x.x）的页面上点击 CompatTab 按钮即可直接打开该网站。其他网址每次都需要确认。"
   },
   "modeLabel": {
     "message": "IE 模式"
@@ -234,10 +249,13 @@
     "message": "默认模式"
   },
   "modeHint": {
-    "message": "默认模式沿用此电脑上的现有设置。仅在网站需要时选择其他模式。"
+    "message": "默认使用此电脑的设置。仅在网站需要时更改模式。"
   },
   "modeConfirm": {
     "message": "要用所选模式重新打开初始地址吗？未保存的输入内容会丢失，并且可能需要重新登录。"
+  },
+  "modeConfirmPopups": {
+    "message": "重新打开初始地址吗？未保存的输入会丢失，弹出窗口将被阻止，可能需要重新登录。"
   },
   "modeReopen": {
     "message": "重新打开"
@@ -262,5 +280,56 @@
   },
   "javaUnknownInfo": {
     "message": "无法确认是否装有 32 位 Java 8 浏览器插件。只有使用 Java 小程序的网站才需要它。"
+  },
+  "attach": {
+    "message": "移回此标签页"
+  },
+  "attachFailed": {
+    "message": "独立窗口仍然开着。如有网站跳转确认框，请先关闭。退出查看器的全屏模式，放大 Chrome 窗口后重试。"
+  },
+  "siteInfo": {
+    "message": "网站详情"
+  },
+  "currentSite": {
+    "message": "当前网站"
+  },
+  "copySite": {
+    "message": "复制网站地址"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copyHint": {
+    "message": "按 Ctrl+C 复制已选中的地址。"
+  },
+  "newTab": {
+    "message": "在新标签页中输入网址"
+  },
+  "newTabFailed": {
+    "message": "无法打开新标签页。"
+  },
+  "actualMode": {
+    "message": "当前模式"
+  },
+  "chosenMode": {
+    "message": "所选模式"
+  },
+  "popupHelp": {
+    "message": "请允许弹出窗口，再回到页面重试。"
+  },
+  "popupLimitHelp": {
+    "message": "请回到页面重试。如果已打开 4 个弹出窗口，请先关闭一个。"
+  },
+  "popupsUnavailableHelp": {
+    "message": "此查看器目前无法打开弹出窗口。请联系管理员。"
+  },
+  "timeoutHelp": {
+    "message": "您可以继续等待，或重新打开初始地址。"
+  },
+  "handoffFailed": {
+    "message": "未能获取该标签页的网址。请在此输入网址，或返回原标签页重试。"
+  },
+  "editAddress": {
+    "message": "输入其他网址"
   }
 }

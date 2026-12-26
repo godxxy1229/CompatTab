@@ -1,6 +1,6 @@
 # Chrome Web Store privacy answers
 
-Answers for the **Privacy practices** tab, based on extension 1.2.1 and Windows app 1.2.1. The person submitting the item must compare them with the final build before certifying them. Keep this file, the extension notice and [PRIVACY.md](../../PRIVACY.md) consistent.
+These **Privacy practices** answers cover extension 1.3.0 and Windows app 1.3.0. Before certifying, compare them with the final build, the extension notice and [PRIVACY.md](../../PRIVACY.md), effective 2026-12-26 (KST).
 
 ## Single purpose
 
@@ -10,18 +10,18 @@ CompatTab opens a user-selected HTTP or HTTPS page that requires the Internet Ex
 
 ## Permission justifications
 
-Version 1.2.1 requests the same two permissions as 1.2.0. Navigation between sites takes place in the Windows viewer, so it needs no further Chrome access.
+Extension 1.3.0 requests the same two permissions as 1.2.0 and 1.2.1. It requests no clipboard permissions. Navigation between sites takes place in the Windows viewer.
 
 ### activeTab
 
 ```text
-When the user clicks the CompatTab toolbar button, activeTab lets the extension read the URL of the current tab so that the requested page can be opened in the compatibility viewer. The extension does not run scripts in the page, read page content, or access tabs the user has not selected. It requests no host, history or cookie permissions.
+When the user clicks the CompatTab toolbar button, activeTab lets the extension read the URL of the current tab so that the requested page can be opened in the compatibility viewer. The extension does not run scripts in the page, read page content, or read URLs from other tabs. It requests no host, history or cookie permissions.
 ```
 
 ### nativeMessaging
 
 ```text
-Chrome cannot render Internet Explorer or ActiveX content. nativeMessaging connects the extension to the CompatTab companion app (org.compattab.viewer and its .ie7 through .ie11 profiles) that the user installs on the same Windows PC. The extension first checks the app version and sends only its display language. The first URL is sent only after the user clicks "Open with CompatTab" on a screen that explains how the address is used. Later, private IPv4 addresses are sent when the user clicks the toolbar button, and all other addresses need that confirmation each time. The extension also sends the original address when a mode change is confirmed, viewer size, tab visibility, navigation, pop-up and window commands. The app returns its version, available modes, actual document mode, display status, Java plug-in status and the scheme, host and port of the main page so the tab can show the current site. It does not return new paths, queries or page content. URLs are not sent to a developer server.
+nativeMessaging connects the extension to the CompatTab companion app (org.compattab.viewer and its .ie7 through .ie11 profiles) that the user installs on the same Windows PC. The version check sends only the display language. The user sees how the URL is used and clicks "Open with CompatTab" before the first URL is sent. Once confirmation is saved, private IPv4 addresses are sent when the user clicks the toolbar button, and all other addresses need that confirmation each time. The extension resends the starting URL after a confirmed mode change. It also sends tab dimensions, toolbar height, tab visibility, navigation, pop-up and window commands. The app returns its version, available modes, actual document mode, display status, Java plug-in status and the scheme, host and port of the main page for display and user-requested copying. It does not return paths, queries, fragments, pop-up addresses or page content. The extension sends full site URLs only to the local app.
 ```
 
 ## Remote code
@@ -36,9 +36,9 @@ All JavaScript used by the extension is included in the package. The Windows app
 
 | Dashboard category | Answer | Reason |
 | --- | --- | --- |
-| Web history | **Yes** | The extension handles the URL the user chooses to open and passes it to the companion app on the same PC. It also receives the scheme, host and port of the main page in the viewer and keeps them in memory only for display. |
+| Web history | **Yes** | The extension passes the chosen URL to the companion app on the same PC. It holds the main page's origin in memory for display and copies the confirmed origin to the local clipboard only at the user's request. |
 | Website content | No | The extension does not read text, images or other content from the page. |
-| Authentication information | No | The extension does not read or transfer cookies, passwords or sign-in data. A URL can contain a sign-in code, and the privacy notice warns about this. |
+| Authentication information | No | The extension does not read Chrome cookies or saved passwords. A chosen URL may contain a sign-in code, which travels with the full URL to the local app. |
 | User activity | No | The extension does not monitor clicks, scrolling or keystrokes on websites. |
 | Personally identifiable, health, financial, location and personal communication data | No | The extension does not request or look for these types of data. |
 
@@ -47,10 +47,12 @@ The three certification statements about selling data, unrelated use and creditw
 ## Privacy notes
 
 - **Document modes.** The extension keeps the starting address in memory for the session when mode switching is available. Switching reopens that address only after confirmation. The choice is not saved.
-- **Java.** The Windows viewer checks applet-related markup locally, then checks the 32-bit plug-in registration if an applet was detected. Only the status is sent to the extension. The extension has no access to the page markup.
-
-- **Local storage.** The extension saves one item in its own `localStorage`. The name is `confirmed.v1` and the only value is `1`. It is written when the user clicks **Open with CompatTab** and lets later private IPv4 addresses open directly. It holds no URL, site name, time or identifier, and it is deleted when the extension is removed.
-- **Site approval.** When a page leads to another HTTPS site, the Windows app shows the site and asks. This works only when the extension and the Windows app both support it, starting with 1.1.5. The answer stays in memory for that viewer and is never saved.
+- **Java.** The Windows viewer checks applet-related markup locally, then checks the 32-bit plug-in registration and file if an applet was detected. Only the status is sent to the extension. The extension has no access to the page markup.
+- **Local storage.** The extension saves only `confirmed.v1` with the value `1` in `localStorage` to allow direct opening of private IPv4 addresses. The flag contains no URL, site name, time or identifier. Removing the extension deletes it. Extension 1.3.0 saves it only after successfully sending the `open` message to the Windows app for the selected IE mode. A failed or cancelled mode check creates no flag. Versions 1.2.0 and 1.2.1 save it when the user clicks **Open with CompatTab**.
+- **Clipboard.** The extension writes to the local clipboard using `navigator.clipboard.writeText` only when the user clicks **Copy site address**. It copies only the main page's last confirmed origin (scheme, host and port) reported by the connected Windows app. The requested address alone does not enable copying. Credentials, paths, queries, fragments and pop-up addresses are excluded. The extension never reads the clipboard. The operating system may retain or sync the copied text depending on its settings.
+- **New tab.** **Enter an address in a new tab** opens a blank extension page without carrying over any address or input. Neither copying nor opening the blank tab sends a website request or adds an extension storage record.
+- **Return to tab.** This command reuses the same viewer in the original tab. The extension does not resend the URL or read form entries. Extension 1.3.0 still supports Windows app versions 1.2.0 and 1.2.1. Returning to the tab requires both components to be 1.3.0 or later.
+- **Site approval.** With both components at 1.1.5 or later, the Windows app asks before a link or script opens another HTTPS site the user has not yet approved. Switching from HTTP to HTTPS on the same host using the default ports needs no prompt. Approvals stay in memory for that viewer only.
 - **Redirects.** CompatTab stops and hides a redirect to a site it could not confirm. The server may already have received the request.
 - **Connections.** Websites connect through the Windows IE components. They receive normal connection information and anything the previous page sends in the address or a form. Site approval does not limit page resources or ActiveX controls.
 - **Pop-ups.** They are off by default. The user can allow up to four at once for the current session. Pop-up addresses are not sent to the extension.
@@ -59,7 +61,7 @@ The three certification statements about selling data, unrelated use and creditw
 
 https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md
 
-Before submitting, open the public notice while signed out and check that it covers 1.2.1 as a released version. The source copy lives in [PRIVACY.md](../../PRIVACY.md).
+Before submitting, open the public notice while signed out. Check that it covers both 1.3.0 components and matches the [v1.3.0 notice](https://github.com/godxxy1229/CompatTab/blob/v1.3.0/PRIVACY.md).
 
 ## References
 

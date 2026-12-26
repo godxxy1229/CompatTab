@@ -1,10 +1,14 @@
 # Building CompatTab
 
-This source builds version 1.2.1 of the extension and Windows companion. To install the signed release, follow the [user guide](docs/guide/en.md#install). The minimum compatible companion remains 1.1.0. Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+This source builds the **Chrome extension 1.3.0** and **Windows app 1.3.0**. See the [installation guide](docs/guide/en.md#install) and [v1.3.0 release page](https://github.com/godxxy1229/CompatTab/releases/tag/v1.3.0).
 
-### Document modes and Java
+Windows app versions 1.2.0 and 1.2.1 remain compatible. The minimum app version is 1.1.0. **Return to tab** requires version 1.3.0 or later of both the extension and the Windows app. The extension still uses only `activeTab` and `nativeMessaging`.
 
-Version 1.2.0 adds optional `profile` and `modes` fields to the native greeting. Profile 0 keeps the installation setting for `CompatTab.exe`. Each numbered mode has a separate native host and executable name. All six files use the same embedded viewer bytes, extension ID and protocol. The installer uses `tools/ModeProfiles.cs` for IE7 through IE11. Only installed profiles with matching emulation settings are offered. During navigation the viewer reports the actual document mode, which can follow a site's own compatibility directive. A mode switch requires a fresh connection and opens the initial address after confirmation. A failed handshake leaves the current session open. Existing apps without these fields continue to use the original connection.
+Use Windows with the IE WebBrowser components, .NET Framework 4.8 and its 32-bit C# 5 compiler, PowerShell, and Node.js 20 or newer. The extension and Windows program use no npm runtime dependencies.
+
+## Document modes and Java
+
+Version 1.2.0 introduced optional `profile` and `modes` fields in the native greeting. Profile 0 keeps the installation setting for `CompatTab.exe`. Each numbered mode has a separate native host and executable name. All six files use the same embedded viewer bytes, extension ID and protocol. The installer uses `tools/ModeProfiles.cs` for IE7 through IE11. Only installed profiles with matching emulation settings are offered. During navigation the viewer reports the actual document mode, which can follow a site's own compatibility directive. A mode switch requires a fresh connection and opens the initial address after confirmation. A failed handshake leaves the current session open. Existing apps without these fields continue to use the original connection.
 
 On document completion the Windows viewer looks for Java applet markup in the document and accessible frames, with bounded traversal. It checks the local x86 plug-in registration only when needed. The optional `java` state field is null, `missing`, `unknown` or `registered`. A registration cannot establish that an applet ran. Late additions to a page can go undetected. The build ships no Java runtime or applet.
 
@@ -12,11 +16,11 @@ Both sides use protocol 1. The app offers `navigation: 1` in its greeting. The e
 
 For full screen, the app reports `supportsFullscreen` and `fullscreen` in its state messages. The extension shows the button in the tab only when the app supports it, then sends a `fullscreen` command. The button needs version 1.1.5 or later on both sides because older apps reject that command. The app handles F11 and Esc while the viewer has focus. From 1.1.6, the app shows its exit button at the top center, hides it after 2 seconds and shows it again when the pointer moves there. This needs no extension change, and 1.1.5 remains compatible. Full screen adds no permissions.
 
-Run `tools\Icons.ps1` to regenerate the extension icon sizes. The Windows build embeds the same artwork. Changes to the installer UI require a new signed Windows release before users see them.
+Run `tools\Icons.ps1` to regenerate the extension icon sizes. The Windows build embeds the same artwork. Installer UI changes require a new Windows build.
 
 ## Local build
 
-Run from the repository root in PowerShell.
+Run from the repository root in PowerShell. Use a separate working copy for builds and tests that write to `bin` or `dist`. Keep your everyday installation and browser profile unchanged.
 
 ```powershell
 .\Build.ps1
@@ -28,17 +32,31 @@ Run from the repository root in PowerShell.
 .\tests\Installer.ps1
 ```
 
-Run `.\tests\Engine.ps1 -Fullscreen` for an optional visible test. It opens a local test page and checks the attached viewer, F11, Esc, tab switching and maximized window restoration. It does not use your Chrome profile or contact a device.
+Run `.\tests\Engine.ps1 -Fullscreen` for an optional visible test. It checks F11, Esc, tab switching, maximized window restoration and whether returning from a separate window preserves the document and unsaved form input. A second process stands in for Chrome so the test can check that the viewer returns above the browser and below other windows. Leave the test windows unobstructed. It uses a local page and does not access your Chrome profile.
 
-The output in `bin` includes a standalone viewer and a single per-user installer with that viewer embedded. A local build is unsigned. Only run a build you made from trusted source. Select **Install** or press Enter once. **Options** shows the installation folder and IE11 default for CompatTab.exe. A successful installation closes automatically unless a setting needs your attention. Existing user-managed values are preserved.
+The default build puts the unsigned viewer and installer in `bin`. The installer embeds the viewer and installs it for the current user. Only run a build you made from trusted source.
 
-For local testing, use a clean Windows test account and a disposable Chrome profile. On the Chrome extensions page enable Developer mode, choose Load unpacked and select the repository's `extension` directory. Open a test page, click the action, run `bin\CompatTab-Setup.exe`, then return to the waiting tab. Click **Open with CompatTab** only for sites you trust. The source viewer has no download link. The public key in this directory produces the same extension ID as the Chrome Web Store item. A profile can use only one copy with that ID.
+### Offline demo
+
+Run `.\Package.ps1 -Preview` on its own to create `dist\CompatTab-Preview-1.3.0\CompatTab-Preview.html`, source and preview extension ZIPs, and `SHA256SUMS-preview.txt`. This replaces only the preview files. It does not build or install the Windows app.
+
+Open the HTML file directly. No server, extension or Windows app is needed. The demo shows the extension interface with a sample order page. Site visits, setup, clipboard writes and window changes are simulated. The demo is excluded from the extension and Windows app. To check it with Playwright, run `node tests/preview.cjs` after packaging.
+
+### Test the source extension
+
+Use a clean Windows test account and a disposable Chrome profile. In Developer mode, choose **Load unpacked** and select the source `extension` directory or the extracted `CompatTab-Extension-1.3.0-preview.zip` folder. Both keep the original extension ID and `download:""` in `config.js`, so setup shows no installer link. Only one copy with that ID can be active in a profile.
+
+For a local test page, run the following command from the repository root.
 
 ```powershell
 node tests/demo.cjs
 ```
 
-Open the printed loopback address. The example shows the document mode, a button to test the Windows XML control, navigation and a pop-up. Close the server with Ctrl+C. No camera or credentials are needed. Keep security policies unchanged even if a control is blocked.
+Open the printed local address in Chrome and click CompatTab. Keep any existing installation. If the test account has no companion, run `bin\CompatTab-Setup.exe` from the local build, click **Install** once and return to the waiting tab. **Options** shows the installation folder and IE11 default. Setup preserves user-managed values. Click **Open with CompatTab** only for sites you trust.
+
+The page shows the document mode and lets you test MSXML, navigation and a pop-up. Keep security policies unchanged if a control is blocked.
+
+With both components at 1.3.0, choose **Separate window**, type `sample` in **Test text (local only)** and click **Return to tab** in the original CompatTab tab. Check that the text remains. Moving the tab to another Chrome window disables return for that session. **Show window** still works, as it does with Windows app 1.2.0 or 1.2.1. Press Ctrl+C to stop the local server.
 
 ## Browser tests
 
@@ -48,18 +66,26 @@ The optional UI and integration tests need Playwright and a matching Chromium bu
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/ui.cjs
-.\tests\StoreShots.ps1
-.\tests\Integration.ps1
 ```
 
-- Offline tests check addressing, message parsing, permissions and version handling. Installer tests use private registry hive files and a dummy payload under `bin\setup-tests`. The optional `-Shots` switch captures setup previews there.
+For layout changes, run `node tests/ui.cjs --layouts` separately. It checks eight screens in five languages at 20 widths with dark mode, forced colors, enlarged text and their combination. It reports clipping, overflow and overlapping controls. The font sizes are simulated in the test page.
+
+- Offline tests check addresses, messages, permissions, versions, command ordering, window placement, profile copies and launcher layouts. Installer tests check rollback, keyboard navigation and small screens using private registry hives and a dummy payload under `bin\setup-tests`. The optional `-Shots` switch captures setup previews there.
 - Prompt tests check the default answer and five localized layouts without opening a window. Engine tests exercise hidden Windows WebBrowser controls against two loopback ports. They check frames, pop-ups, form submission, an unapproved redirect and recovery. They do not establish a TLS connection or log in. Windows may retain local fixture URLs in its browsing data.
 - Modes tests run six x86 viewers concurrently with private per-process registry hives. A loopback page checks document modes, site overrides, and MSXML. Java tests use inert documents and simulated registrations, plus a read-only check of the installed plug-in. To test execution separately, use a trusted, signed sandbox applet on a controlled test machine with a compatible 32-bit Java 8 browser plug-in. Keep normal security prompts and policies in force. Never package the runtime, signing credentials or a signed test applet with the project.
-- UI tests use a local fixture and simulated Chrome and host messages. Screenshots in `bin\screenshots` show the extension screens in five locales. They do not prove ActiveX support.
-- StoreShots creates three 1280×800 images per locale under `dist\CompatTab-Screens-<version>`. The viewer image combines the headless extension header with a test page rendered by the Windows IE control using a process-local loopback proxy. The other images show confirmation and setup. Check the contact sheet and compare with the installed build before submission. Only the three PNGs in each locale folder are store assets.
-- Integration tests temporarily install the real companion for the current user, set the IE11 value for CompatTab.exe and register the native host. They refuse to replace an existing installation and attempt removal in a finally block. Use a clean test account. The browser launches with a temporary profile. The loopback fixture checks actual document mode, MSXML activation, pop-up consent, navigation, tab visibility, detach and termination. The toolbar event handler is invoked in the extension worker by the test.
-- If the matching companion is already installed, run `node tests/chrome.cjs .` to test it without changing the installation. On a machine without a 32-bit Java plug-in, add `--java-missing` to test the notice and its removal on navigation. This test serves an empty object tag with no applet code.
-- After a failed run, close any test viewer and run the setup again to remove the test installation if necessary. Windows Settings can also remove CompatTab.
+- UI tests run headlessly with simulated Chrome APIs, companion messages and clipboard writes. They check that first-use confirmation is saved only after the extension sends the open request. They also cover draft recovery, copying only the confirmed origin, blank tabs, keyboard focus and returning to the tab. Screenshots for five locales go to `bin\screenshots` unless you set `COMPATTAB_TEST_SHOTS` to another folder. These tests do not verify ActiveX.
+- Optional `.\tests\StoreShots.ps1` creates three 1280×800 images per locale under `dist\CompatTab-Screens-<version>`. The viewer image combines the headless extension header with a test page rendered by the Windows IE control using a process-local loopback proxy. The other images show confirmation and setup with the store package's download link. Check the contact sheet and compare with the installed build before submission. Only the three PNGs in each locale folder are store assets.
+
+### Tests with the Windows app
+
+Use a clean Windows test account. These tests open a visible browser with a temporary profile and use local test pages.
+
+- **Windows app 1.3.0 already installed in the test account** — Run `node tests/chrome.cjs . --require-attach`. It checks the current site, actual document mode and a blank viewer tab. It fails if **Return to tab** is missing or returning reloads the page. The installation stays in place. Use `node tests/chrome.cjs .` to allow a companion without that button.
+- **No existing installation** — `.\tests\Integration.ps1` temporarily installs the companion, registers the native hosts, sets IE11 mode and runs the browser tests. It refuses to replace an existing installation and attempts to remove its test installation on exit.
+
+The browser tests also check MSXML activation, pop-up consent, navigation and tab visibility. On a machine without a 32-bit Java plug-in, add `--java-missing` to the `chrome.cjs` command to check the notice and its removal on navigation. The test serves an empty object tag with no applet code.
+
+Run `node tests/chrome.cjs . --require-attach --fullscreen` to test full screen for at least ten seconds before detaching and again after returning. The test checks that the same local document keeps sending requests during and after each cycle. Test live video separately on a device you trust.
 
 ## Packaging and signing
 
@@ -70,7 +96,7 @@ node tests/ui.cjs
 
 The first command produces just the web store ZIP. The second also rebuilds the Windows binaries without a signature, creates a source ZIP and writes development checksums. Avoid running either unsigned build command over a signed build you still need. The source ZIP contains no binaries or signing material.
 
-The store ZIP has a root manifest, omits the development key, and includes a version-specific GitHub Releases link. The extension never fetches or executes an installer automatically. Release a verified installer at that exact URL before submitting the extension. Keep original ZIPs for each draft version.
+The store ZIP has a root manifest, omits the development key and links to the [Windows app 1.3.0 installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe). The extension never fetches or runs it automatically. Wait for live testing and owner approval before release. Verify the installer at that exact URL before submitting the extension. Keep original ZIPs for each draft version.
 
 `tools/release.cjs` checks the ID from the public key against `bhekndcladimmpioiinnpjlcofeoeiio`. Both Windows executables use the generated `bin/ReleaseInfo.cs`. The installer permits only that origin in its native messaging manifest. For a fork, register your own item, replace the public key, expected ID, host name, Windows paths, publisher checks and download link before distributing anything. Never store a signing private key or token PIN here.
 
@@ -82,7 +108,7 @@ Release maintainers need the Windows SDK and the approved certificate in the Per
 .\Package.ps1 -UseSigned
 ```
 
-SignTool signs the viewer first using SHA-256 and a GlobalSign RFC 3161 timestamp. The build verifies it, embeds it and signs the installer. Enter any token PIN directly into the Windows prompt. After the signed integration test, package the same binaries without rebuilding. Check the installer hash against `dist/SHA256SUMS.txt` after download. The release scripts never upload, publish or submit for review.
+SignTool signs the viewer first using SHA-256 and an RFC 3161 timestamp. The build verifies it, embeds it and signs the installer. Enter any token PIN directly into the Windows prompt. After the signed integration test, package the same binaries without rebuilding. Check the installer hash against `dist/SHA256SUMS.txt` after download. The release scripts never upload, publish or submit for review.
 
 | Silent option | Effect |
 | --- | --- |
@@ -95,7 +121,11 @@ Exit codes are 0 success, 1 failure, 2 invalid arguments, 3 conflicting registra
 
 ## 한국어 빠른 안내
 
-- 로컬 빌드는 위의 명령으로 만듭니다. 격리된 시험 프로필에서 `extension` 폴더를 불러오고, 직접 빌드한 `bin\CompatTab-Setup.exe`를 실행하세요.
-- `node tests/demo.cjs`가 표시한 주소에서 문서 모드, ActiveX와 팝업을 확인할 수 있습니다. 테스트는 장비나 로그인 정보를 사용하지 않습니다.
-- `Integration.ps1`은 현재 사용자의 Windows 등록을 임시로 변경한 뒤 제거합니다. 설치 이력이 없는 시험 계정에서 실행하세요.
+- 확장 프로그램과 Windows 연결 프로그램은 모두 1.3.0입니다. 이전 연결 프로그램 1.2.0과 1.2.1도 사용할 수 있습니다. **이 탭으로 가져오기**는 양쪽 모두 1.3.0 이상이어야 합니다.
+- `.\Package.ps1 -Preview`로 만든 [오프라인 데모](#offline-demo)는 `CompatTab-Preview.html`을 직접 열어 사용합니다. 설치와 탭 복귀는 모의 동작입니다.
+- [소스 확장 프로그램 테스트](#test-the-source-extension)는 별도 Windows 테스트 계정과 임시 Chrome 프로필에서 진행하세요. 원본 `extension` 폴더와 미리 보기 ZIP에는 설치 파일 다운로드 링크가 없습니다.
+- `node tests/ui.cjs`는 실제 앱이나 클립보드를 사용하지 않고 다섯 언어의 확장 화면을 확인합니다.
+- `node tests/demo.cjs`가 표시한 로컬 주소를 CompatTab으로 열면 문서 모드, ActiveX와 팝업을 확인할 수 있습니다. **별도 창**에서 입력한 내용이 **이 탭으로 가져오기** 후에도 남는지 확인하세요.
+- 테스트 계정에 Windows 연결 프로그램 1.3.0이 설치되어 있으면 `node tests/chrome.cjs . --require-attach`로 설치를 유지한 채 탭 복귀를 확인하세요. `Integration.ps1`은 앱을 임시로 설치하고 제거하므로 앱이 없는 테스트 계정에서만 실행하세요.
+- `--fullscreen`을 추가하면 별도 창으로 분리하기 전과 탭으로 복귀한 뒤 각각 10초 이상 전체 화면을 유지하고, 같은 로컬 페이지가 계속 응답하는지 확인합니다. 실제 영상 재생은 신뢰하는 장비에서 별도로 확인하세요.
 - 배포 준비 순서는 [제출 체크리스트](docs/store/submission-checklist.ko.md)를 참고하세요.

@@ -139,6 +139,9 @@ internal static class Offline
         CheckSites();
         Check(Read(@"{""type"":""back""}").type=="back");
         Check(Read(@"{""type"":""fullscreen""}").type=="fullscreen");
+        Check(Read(@"{""type"":""attach""}").type=="attach");
+        Refuse(@"{""type"":""attach"",""window"":42}");
+        Refuse(@"{""type"":""attach"",""url"":""https://office""}");
         Refuse(@"{""type"":""fullscreen"",""target"":1}");
         Refuse(first.Replace("true","false"));
         Refuse(first.Replace("1200","-200"));

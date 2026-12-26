@@ -9,6 +9,7 @@ namespace CompatTab
         WindowTitle, Subtitle, Language,
         ReadyTitle, ReadyDetail, InstalledTitle, InstalledDetail, OlderTitle, OlderDetail, NewerTitle, NewerDetail,
         RepairTitle, RepairDetail, OtherTitle, OtherDetail, DoneDetail, RemovedTitle, RemovedDetail,
+        OtherCopyDetail, RemoveCopy, ConfirmRemoveCopy, RemovedCopyTitle, RemovedCopyDetail,
         IeOption, IeHint, Footer,
         Install, Update, Reinstall, Repair, Remove, Close, Working, ConfirmRemove,
         KeptIeMode, KeptFolder,
@@ -153,6 +154,12 @@ namespace CompatTab
                 "先にその登録を削除してから、このセットアップをもう一度実行してください。\n{0}",
                 "请先移除该注册，然后重新运行此安装程序。\n{0}",
                 "請先移除該註冊，然後重新執行此安裝程式。\n{0}");
+            add(SetupMessage.OtherCopyDetail,
+                "Only the copy in this folder can be removed.\n{0}\n\nChrome will keep this registration.\n{1}",
+                "아래 폴더의 설치본만 제거할 수 있습니다.\n{0}\n\nChrome에 등록된 다음 경로는 유지됩니다.\n{1}",
+                "削除できるのは次のフォルダーのコピーだけです。\n{0}\n\nChrome には次の登録が残ります。\n{1}",
+                "只能卸载以下文件夹中的 CompatTab。\n{0}\n\nChrome 将保留以下注册信息。\n{1}",
+                "只能移除下列資料夾中的 CompatTab。\n{0}\n\nChrome 將保留下列註冊資訊。\n{1}");
             add(SetupMessage.DoneTitle, "Installation complete", "설치 완료", "インストール完了", "安装完成", "安裝完成");
             add(SetupMessage.DoneDetail,
                 "Return to the CompatTab tab in Chrome.",
@@ -167,6 +174,14 @@ namespace CompatTab
                 "拡張機能も不要な場合は、Chrome から削除してください。",
                 "如果不再需要扩展程序，请同时从 Chrome 中移除。",
                 "如果不再需要擴充功能，請一併從 Chrome 中移除。");
+            add(SetupMessage.RemovedCopyTitle, "Only this copy was removed", "이 설치본만 제거했습니다",
+                "このコピーのみ削除しました", "仅卸载了此副本", "僅移除了此副本");
+            add(SetupMessage.RemovedCopyDetail,
+                "{0}\n\nThe other folder is still registered in Chrome.\n{1}",
+                "{0}\n\n다음 경로는 Chrome에 계속 등록되어 있습니다.\n{1}",
+                "{0}\n\n別のフォルダーは引き続き Chrome に登録されています。\n{1}",
+                "{0}\n\nChrome 已保留另一个文件夹的注册信息。\n{1}",
+                "{0}\n\nChrome 已保留另一個資料夾的註冊資訊。\n{1}");
 
             add(SetupMessage.Options, "Options", "설치 옵션", "インストール オプション", "安装选项", "安裝選項");
             add(SetupMessage.IeOption,
@@ -190,14 +205,26 @@ namespace CompatTab
             add(SetupMessage.Reinstall, "Reinstall", "다시 설치", "再インストール", "重新安装", "重新安裝");
             add(SetupMessage.Repair, "Repair", "복구", "修復", "修复", "修復");
             add(SetupMessage.Remove, "Remove", "제거", "削除", "卸载", "移除");
+            add(SetupMessage.RemoveCopy, "Remove this copy only", "이 설치본만 제거", "このコピーのみ削除", "仅卸载此副本", "僅移除此副本");
             add(SetupMessage.Close, "Close", "닫기", "閉じる", "关闭", "關閉");
             add(SetupMessage.Working, "Working…", "처리 중…", "処理中…", "正在处理…", "處理中…");
+            const string enNotice = "\n\nClose all CompatTab tabs and windows first. Website data and ActiveX controls stay on this PC.";
+            const string koNotice = "\n\n먼저 CompatTab 탭과 창을 모두 닫으세요. 웹사이트 데이터와 ActiveX 컨트롤은 PC에 남습니다.";
+            const string jaNotice = "\n\n先に CompatTab のタブとウィンドウをすべて閉じてください。Web サイトのデータと ActiveX コントロールは PC に残ります。";
+            const string cnNotice = "\n\n请先关闭所有 CompatTab 标签页和窗口。网站数据和 ActiveX 控件会保留在电脑上。";
+            const string twNotice = "\n\n請先關閉所有 CompatTab 分頁和視窗。網站資料和 ActiveX 控制項會保留在電腦上。";
             add(SetupMessage.ConfirmRemove,
-                "Remove CompatTab from this PC?\n\nClose all CompatTab tabs and windows first. Website data and ActiveX controls stay on this PC.",
-                "이 PC에서 CompatTab을 제거할까요?\n\n먼저 CompatTab 탭과 창을 모두 닫으세요. 웹사이트 데이터와 ActiveX 컨트롤은 PC에 남습니다.",
-                "この PC から CompatTab を削除しますか？\n\n先に CompatTab のタブとウィンドウをすべて閉じてください。Web サイトのデータと ActiveX コントロールは PC に残ります。",
-                "要从此电脑卸载 CompatTab 吗？\n\n请先关闭所有 CompatTab 标签页和窗口。网站数据和 ActiveX 控件会保留在电脑上。",
-                "要從這部電腦移除 CompatTab 嗎？\n\n請先關閉所有 CompatTab 分頁和視窗。網站資料和 ActiveX 控制項會保留在電腦上。");
+                "Remove CompatTab from this PC?" + enNotice,
+                "이 PC에서 CompatTab을 제거할까요?" + koNotice,
+                "この PC から CompatTab を削除しますか？" + jaNotice,
+                "要从此电脑卸载 CompatTab 吗？" + cnNotice,
+                "要從這部電腦移除 CompatTab 嗎？" + twNotice);
+            add(SetupMessage.ConfirmRemoveCopy,
+                "Remove only the copy of CompatTab in this folder?\n{0}\n\nThe other folder will stay registered in Chrome." + enNotice,
+                "아래 폴더의 CompatTab만 제거할까요?\n{0}\n\n다른 폴더의 Chrome 등록은 유지됩니다." + koNotice,
+                "次のフォルダーの CompatTab だけを削除しますか？\n{0}\n\n別のフォルダーの登録は Chrome に残ります。" + jaNotice,
+                "仅卸载以下文件夹中的 CompatTab 吗？\n{0}\n\nChrome 将保留另一个文件夹的注册信息。" + cnNotice,
+                "只移除下列資料夾中的 CompatTab 嗎？\n{0}\n\nChrome 將保留另一個資料夾的註冊資訊。" + twNotice);
 
             add(SetupMessage.KeptIeMode,
                 "The existing IE mode setting for CompatTab ({0}) was kept.",

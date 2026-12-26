@@ -15,10 +15,9 @@ namespace CompatTab
             if (!direct && args[0] != Protocol.Origin) return 2;
             try
             {
-                var modes = Profiles.Available();
+                var modes = selected ? null : Profiles.Available();
                 int profile = Profiles.Current;
-                if (profile != 0 && Array.IndexOf(modes, profile) < 0)
-                    throw new InvalidOperationException();
+                Profiles.Validate(profile, modes);
                 Stream input = direct && !selected ? null : Console.OpenStandardInput();
                 Command first = null;
                 if (input != null)
@@ -51,31 +50,29 @@ namespace CompatTab
                     using (var dispatcher = new Control())
                     {
                         dispatcher.CreateControl();
-                        form.FormClosed += (sender, ev) => Application.ExitThread();
+                        var pump = direct ? null : new CommandPump(action => dispatcher.BeginInvoke(action), form.Receive);
+                        form.FormClosed += (sender, ev) =>
+                        {
+                            if (pump != null) pump.Stop();
+                            Application.ExitThread();
+                        };
                         form.Start(first);
-                        if (!direct)
+                        if (pump != null)
                         {
                             var uiThread = Thread.CurrentThread;
                             var reader = new Thread(() =>
                             {
-                                try
-                                {
-                                    while (true)
-                                    {
-                                        Command next = Protocol.Read(input);
-                                        if (next.type == "open" || next.type == "hello") throw new InvalidDataException();
-                                        dispatcher.BeginInvoke(new Action(() => form.Receive(next)));
-                                    }
-                                }
+                                try { pump.Read(input); }
                                 catch
                                 {
-                                    // Closing the tab, a broken pipe, or malformed input ends this session.
+                                    // EOF, invalid input or a stalled full queue ends this session.
                                     try { dispatcher.BeginInvoke(new Action(form.Close)); }
                                     catch (InvalidOperationException) { }
-                                    // Some legacy controls block the UI thread on shutdown.
-                                    // Only terminate our own tab's process, after its pipe has closed.
-                                    if (!uiThread.Join(5000)) System.Diagnostics.Process.GetCurrentProcess().Kill();
                                 }
+                                // FormClosed also stops the pump. Even when Read returns normally,
+                                // a legacy control can stall while Windows disposes the viewer.
+                                if (!uiThread.Join(CommandPump.UiTimeoutMs))
+                                    System.Diagnostics.Process.GetCurrentProcess().Kill();
                             });
                             reader.IsBackground = true;
                             reader.Start();

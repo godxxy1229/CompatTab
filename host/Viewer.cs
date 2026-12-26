@@ -85,7 +85,7 @@ namespace CompatTab
             bool closed = message.Msg==WM_PARENTNOTIFY &&
                 (message.WParam.ToInt64() & 0xffff)==WM_DESTROY &&
                 PageClosed!=null && !Disposing && !IsDisposed && !RecreatingHandle &&
-                WindowFinder.ClassOf(message.LParam)=="Shell Embedding";
+                WindowFinder.HasClass(message.LParam,"Shell Embedding");
             base.WndProc(ref message);
             if (closed && PageClosed!=null) PageClosed();
         }
@@ -114,10 +114,12 @@ namespace CompatTab
         readonly Timer follow = new Timer { Interval = IdleInterval };
         readonly Timer timeout = new Timer { Interval = 20000 };
         readonly IntPtr parent;
-        readonly HwndOwner owner;
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+        readonly uint parentThread, parentProcess;
+        HwndOwner owner;
         readonly bool standalone;
         readonly Uri start;
-        readonly ToolStrip strip = new ToolStrip { Visible=false, GripStyle=ToolStripGripStyle.Hidden };
+        readonly ToolStrip strip = new ToolStrip { Visible=false, TabStop=true, GripStyle=ToolStripGripStyle.Hidden };
         readonly ToolStripLabel status = new ToolStripLabel();
         readonly ToolStripLabel javaNotice = new ToolStripLabel { Visible=false, ToolTipText=Strings.JavaHint };
         string java;
@@ -127,17 +129,20 @@ namespace CompatTab
         bool prompting, navigation;
         int epoch;
         Command layout;
-        bool detached, allowPopups, closing, ended;
+        bool detached, detachPending, concealed, allowPopups, closing, ended;
+        bool changingWindow, reportPending;
         int mode, settle;
         int? parentGone;
-        string lastState;
-        string page = "loading";
+        object lastState;
+        // A pop-up notice can temporarily replace the status of the main document.
+        string page = "loading", lastStage = "loading";
         protected override bool ShowWithoutActivation { get { return !detached; } }
 
         public Viewer(IntPtr chrome, bool standalone, Uri address)
         {
             this.standalone = standalone;
             parent = chrome;
+            if (chrome!=IntPtr.Zero) parentThread=GetWindowThreadProcessId(chrome,out parentProcess);
             owner = new HwndOwner(chrome);
             start = address;
             Text = "CompatTab · " + start.GetLeftPart(UriPartial.Authority);
@@ -156,8 +161,8 @@ namespace CompatTab
             popupButton.Click += (s,e) => SetPopups(!allowPopups);
             var fullscreenButton=new ToolStripButton(Strings.Fullscreen);
             fullscreenButton.Click += (s,e)=>ToggleFullscreen();
-            strip.Items.AddRange(new ToolStripItem[]{back,forward,reload,popupButton,fullscreenButton,new ToolStripSeparator(),status,javaNotice});
-            timeout.Tick += (s,e) => { timeout.Stop(); if (page=="loading") Report("timeout"); };
+            strip.Items.AddRange(new ToolStripItem[]{back,forward,reload,fullscreenButton,popupButton,new ToolStripSeparator(),status,javaNotice});
+            timeout.Tick += (s,e) => { timeout.Stop(); if (lastStage=="loading") Report("timeout"); };
             Configure(browser);
             // A page that closes itself destroys the engine, so even Reload cannot bring it back.
             browser.PageClosed = () =>
@@ -194,10 +199,20 @@ namespace CompatTab
             FormClosing += (s,e) => { closing=true; LeaveFullscreen(); StopFullscreen(); };
             FormClosed += (s,e) =>
             {
-                follow.Dispose();
-                timeout.Dispose();
                 Send(new { type="close" });
             };
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            // The owner may dispose a hidden viewer without first raising FormClosed.
+            if (disposing && !IsDisposed) {
+                closing=true;
+                StopFullscreen();
+                follow.Dispose();
+                timeout.Dispose();
+            }
+            base.Dispose(disposing);
         }
 
         // Chrome closes both pipes when its tab closes. The command reader handles that by ending
@@ -212,7 +227,9 @@ namespace CompatTab
         // Keep the session until the last pop-up is closed.
         void EndSession()
         {
-            if (ended && !closing && OwnedForms.Length==0) Close();
+            if (!ended || closing || IsDisposed) return;
+            if (OwnedForms.Length==0) Close();
+            else Report(page); // Only pop-ups remain. The main page can no longer return to its tab.
         }
 
         protected override void WndProc(ref Message message)
@@ -243,7 +260,13 @@ namespace CompatTab
             prompting=true;
             bool accepted;
             try { accepted=SitePrompt.Confirm(window,from,destination,popup,SiteSession.Origin(start)); }
-            finally { prompting=false; }
+            finally
+            {
+                prompting=false;
+                // Let the browser finish cancelling this navigation before changing its HWND.
+                if (detachPending && !closing && !IsDisposed)
+                    BeginInvoke(new Action(()=>{ if (detachPending) Detach(); }));
+            }
             // A modal dialog runs a nested event loop. The tab can close, switch
             // windows or navigate while it is open. Never accept a stale answer.
             return accepted && saved==epoch && VisibleForConsent(source) && !window.IsDisposed &&
@@ -396,7 +419,9 @@ namespace CompatTab
                     if (ended && !closing) BeginInvoke(new Action(EndSession));
                 };
                 child.Show(this);
+                HideIfConcealed(child);
                 if (!popup.Hooked) { child.Close(); return null; }
+                if (page=="popup") Report(lastStage);
             }
             catch { child.Close(); child.Dispose(); return null; }
             return popup.ActiveXInstance;
@@ -412,14 +437,26 @@ namespace CompatTab
         void SetPopups(bool enabled)
         {
             allowPopups=enabled && browser.Hooked;
-            Report(page=="popup" ? (mode==0 ? "loading" : "ready") : page);
+            Report(lastStage);
         }
 
         void Report(string stage)
         {
             if (closing || IsDisposed) return;
+            if (stage!="popup") lastStage=stage;
             page=stage;
+            // Keep page events, but publish only the final owner and visibility.
+            if (changingWindow) { reportPending=true; return; }
             bool canBack=!browser.Covered && browser.CanGoBack, canForward=!browser.Covered && browser.CanGoForward;
+            bool shown=Visible && IsHandleCreated && Native.IsWindowVisible(Handle);
+            string origin=navigation ? SiteSession.Origin(browser.CurrentSite) : null;
+            // WebBrowser raises several events per navigation. Compare the same
+            // immutable values we send, before updating either toolbar.
+            var state=new {type="state",page,mode,java,back=canBack,forward=canForward,
+                popups=allowPopups,supportsPopups=browser.Hooked,window=detached,shown,origin,
+                supportsFullscreen=true,fullscreen=Fullscreen,canAttach=detached && !ended && !standalone && parentThread!=0 && !parentGone.HasValue};
+            if (state.Equals(lastState)) return;
+            lastState=state;
             if (detached)
             {
                 back.Enabled=canBack;
@@ -431,16 +468,7 @@ namespace CompatTab
                 javaNotice.Text=java=="missing" ? Strings.JavaMissing : Strings.JavaCheck;
                 javaNotice.Visible=java=="missing" || java=="unknown";
             }
-            bool shown=Visible && IsHandleCreated && Native.IsWindowVisible(Handle);
-            // WebBrowser raises several events per navigation. Send only actual changes.
-            string origin=navigation ? SiteSession.Origin(browser.CurrentSite) : null;
-            bool fullscreen=Fullscreen;
-            string state=String.Join("|",page,mode,canBack,canForward,allowPopups,browser.Hooked,detached,shown,origin,fullscreen,java);
-            if (state==lastState) return;
-            lastState=state;
-            Send(new {type="state",page,mode,java,back=canBack,forward=canForward,
-                popups=allowPopups,supportsPopups=browser.Hooked,window=detached,shown,origin,
-                supportsFullscreen=true,fullscreen});
+            Send(state);
         }
 
         public void Start(Command first)
@@ -465,7 +493,7 @@ namespace CompatTab
                 Report(browser.Covered ? "unverified" : "blocked");
                 return;
             }
-            string previous=page;
+            string previous=lastStage;
             int previousMode=mode;
             mode=0;
             timeout.Stop();
@@ -487,12 +515,28 @@ namespace CompatTab
         public void Receive(Command cmd)
         {
             if (closing) return;
+            if (cmd.type=="attach") {
+                if (!ReturnToTab() && !closing) Send(new {type="attachFailed"});
+                return;
+            }
+            if (prompting && cmd.type=="detach" && !detached) {
+                // Moving a tab changes the owner. Dismiss the modal confirmation now,
+                // and keep the detach request until its nested message loop exits.
+                detachPending=true;
+                follow.Stop();
+                HideWithPopups();
+                return;
+            }
+            if (prompting && cmd.type=="focus" && detached) {
+                SitePrompt.RevealPending();
+                return;
+            }
             // Revoking pop-up permission must also work while a Windows
             // confirmation is waiting for an answer.
             if (prompting && cmd.type!="layout" && cmd.type!="denyPopups") return;
             switch (cmd.type)
             {
-                case "layout": layout=cmd; follow.Enabled=!detached && cmd.visible; Sync(); break;
+                case "layout": layout=cmd; follow.Enabled=!detached && !detachPending && cmd.visible; Sync(); break;
                 case "reload": Navigate(); break;
                 case "back": if (!browser.Covered && browser.CanGoBack) browser.GoBack(); break;
                 case "forward": if (!browser.Covered && browser.CanGoForward) browser.GoForward(); break;
@@ -502,16 +546,55 @@ namespace CompatTab
                 case "fullscreen": ToggleFullscreen(); break;
                 case "focus":
                     if (!detached) break;
-                    // SW_RESTORE also returns a maximized window to its maximized size.
-                    if (WindowState==FormWindowState.Minimized) Native.ShowWindow(Handle,9);
+                    RestoreMinimized();
+                    CheckDetachedPosition();
                     Activate();
                     break;
             }
         }
 
+        void RestoreMinimized()
+        {
+            // SW_RESTORE respects whether the user minimized a maximized window.
+            if (WindowState==FormWindowState.Minimized) Native.ShowWindow(Handle,9);
+        }
+
+        void CheckDetachedPosition()
+        {
+            if (!detached || changingWindow || changingScreen || Fullscreen || prompting || closing ||
+                WindowState!=FormWindowState.Normal) return;
+            Rectangle bounds=WindowFinder.DetachedBounds(this,Bounds);
+            if (Bounds!=bounds) Bounds=bounds;
+        }
+
         void Sync()
         {
             if (detached || closing || IsDisposed) return;
+            if (changingWindow) {
+                // A tab switch must still hide the viewer inside a nested Show().
+                if (!layout.visible && !concealed) HideWithPopups();
+                return;
+            }
+            if (detachPending) return;
+            changingWindow=true;
+            try { SyncTab(); }
+            finally { FinishWindowChange(); }
+        }
+
+        void FinishWindowChange()
+        {
+            changingWindow=false;
+            // A modal confirmation schedules its own detach after cancellation.
+            if (detached) detachPending=false;
+            else if (detachPending && !prompting) Detach();
+            if (reportPending) {
+                reportPending=false;
+                Report(page);
+            }
+        }
+
+        void SyncTab()
+        {
             if (!Native.IsWindow(parent))
             {
                 LeaveFullscreen();
@@ -522,27 +605,90 @@ namespace CompatTab
                 return;
             }
             Rectangle area;
-            if (!layout.visible || !Native.IsWindowVisible(parent) || Native.IsIconic(parent) ||
-                !WindowFinder.IsViewerTab(parent) || !WindowFinder.GetContentRect(parent,layout,out area))
+            if (!TabArea(out area))
             {
                 SetPace(IdleInterval);
-                if (prompting) epoch++;
-                LeaveFullscreen();
-                // Minimizing Chrome has already hidden this window, but not its pop-ups.
-                foreach (Form child in OwnedForms) child.Hide();
-                Hide();
-                Report(page);
+                HideWithPopups();
                 return;
             }
+            concealed=false;
             if (viewerFull && Visible) { SetPace(IdleInterval); return; }
-            if (Bounds!=area) { Bounds=area; settle=SettleTicks; SetPace(MovingInterval); }
+            if (Bounds!=area) {
+                Bounds=area;
+                if (closing) return;
+                settle=SettleTicks;
+                SetPace(MovingInterval);
+            }
             else if (settle>0 && --settle==0) SetPace(IdleInterval);
+            if (concealed || detachPending || closing || !layout.visible) return;
             if (!Visible) {
                 Show(owner);
+                if (closing) return;
+                if (concealed || detachPending) { Hide(); return; }
+                // A visible WebOC behind Chrome leaves only the extension's
+                // empty backing page on screen. Fix its position once per show.
+                if (!Native.PlaceAboveOwner(Handle,parent)) { detachPending=true; return; }
+                if (closing || concealed || detachPending || !Visible) return;
                 ShowPopups();
                 Report(page);
             }
             EnsureShown();
+        }
+
+        bool TabArea(out Rectangle area)
+        {
+            area=Rectangle.Empty;
+            return layout!=null && layout.visible && Native.IsWindowVisible(parent) && !Native.IsIconic(parent) &&
+                WindowFinder.IsViewerTab(parent) && WindowFinder.GetContentRect(parent,layout,out area);
+        }
+
+        // Reuse the original browser control, document and pop-ups. A tab cannot nominate
+        // a window. The only possible owner is still the one Chrome supplied at startup.
+        bool ReturnToTab()
+        {
+            Rectangle area;
+            uint process;
+            if (!detached || changingWindow || detachPending || standalone || ended || prompting ||
+                Fullscreen || changingScreen || parentThread==0 || parentGone.HasValue ||
+                GetWindowThreadProcessId(parent,out process)!=parentThread || process!=parentProcess ||
+                !TabArea(out area)) {
+                // A refused return leaves the existing window as the only viewer.
+                CheckDetachedPosition();
+                return false;
+            }
+
+            bool minimized=WindowState==FormWindowState.Minimized;
+            changingWindow=true;
+            try {
+                // Restore before hiding. WinForms preserves a hidden window's placement
+                // when ShowInTaskbar recreates the handle. Keep its state under
+                // minimization too, in case we need to roll back on a new HWND.
+                RestoreMinimized();
+                if (closing) return false;
+                FormWindowState state=WindowState;
+                Rectangle previous=state==FormWindowState.Normal ? Bounds : RestoreBounds;
+                if (state!=FormWindowState.Normal) WindowState=FormWindowState.Normal;
+                HideWithPopups();
+                if (!closing && !detachPending) {
+                    strip.Visible=false;
+                    FormBorderStyle=FormBorderStyle.None;
+                    ShowInTaskbar=false;
+                    owner=new HwndOwner(parent);
+                    detached=false;
+                    Bounds=area;
+                    if (closing) return false;
+                    SetPace(IdleInterval);
+                    follow.Enabled=layout.visible && !detachPending;
+                    if (!detachPending) SyncTab();
+                    // Hide can reenter Show and a quick re-selection may already
+                    // have restarted the follow timer. The next tick reveals it.
+                    if (!closing && !ended && !detachPending &&
+                        (!layout.visible || ((Visible || concealed) && TabArea(out area)))) return true;
+                }
+                if (!closing) ShowDetached(previous,state,minimized);
+                return false;
+            }
+            finally { FinishWindowChange(); }
         }
 
         void SetPace(int interval)
@@ -551,9 +697,34 @@ namespace CompatTab
             if (follow.Interval!=interval) follow.Interval=interval;
         }
 
+        void HideWithPopups()
+        {
+            if (concealed && !Visible && !Fullscreen && !prompting) return;
+            concealed=true;
+            if (prompting) epoch++;
+            LeaveFullscreen();
+            // Minimizing Chrome can hide this viewer before we see the tab change.
+            foreach (Form child in OwnedForms) if (!child.IsDisposed) child.Hide();
+            Hide();
+            Report(page);
+        }
+
         void ShowPopups()
         {
-            foreach (Form child in OwnedForms) child.Show();
+            // Show() can run a nested loop. A subsequent tab change takes precedence
+            // over this snapshot, including when it arrives from a pop-up's own event.
+            foreach (Form child in OwnedForms) {
+                if (concealed || closing || !Visible) return;
+                if (child.IsDisposed || child.Disposing) continue;
+                child.Show();
+                HideIfConcealed(child);
+            }
+        }
+
+        void HideIfConcealed(Form child)
+        {
+            // WinForms can complete Show after a nested Hide in VisibleChanged.
+            if ((concealed || closing || !Visible) && !child.IsDisposed && !child.Disposing) child.Hide();
         }
 
         void EnsureShown()
@@ -561,31 +732,53 @@ namespace CompatTab
             if (Visible && !Native.IsWindowVisible(Handle))
             {
                 Native.ShowWindow(Handle,4);
+                if (!detached && !closing && !concealed && Visible && !Native.PlaceAboveOwner(Handle,parent))
+                    detachPending=true;
                 Report(page);
             }
         }
 
         void Detach()
         {
-            if (detached) return;
+            // Hide, Show and handle recreation can all pump another command.
+            if (changingWindow) { detachPending=true; return; }
+            detachPending=false;
+            if (detached || closing || IsDisposed) return;
+            changingWindow=true;
+            try { ShowDetached(Rectangle.Empty,FormWindowState.Normal); }
+            finally { FinishWindowChange(); }
+        }
+
+        void ShowDetached(Rectangle bounds,FormWindowState state,bool minimized=false)
+        {
             LeaveFullscreen();
             follow.Stop();
             detached=true;
+            concealed=false;
             Hide();
+            if (closing) return;
             // WinForms reuses the owner whenever it recreates the HWND. Release it so this window
             // is independent of Chrome's, which may already be gone after a tab was moved.
             owner.Release();
             FormBorderStyle=FormBorderStyle.Sizable;
             strip.Visible=true;
             ShowInTaskbar=true;
-            IntPtr source=Native.IsWindow(parent) ? parent : Handle;
-            Rectangle desktop=Screen.FromHandle(source).WorkingArea;
-            Size size=Fit(desktop,1360,860,Native.Scale(source));
-            Bounds=new Rectangle(desktop.Left+(desktop.Width-size.Width)/2,desktop.Top+(desktop.Height-size.Height)/2,size.Width,size.Height);
+            if (bounds.IsEmpty) {
+                IntPtr source=Native.IsWindow(parent) ? parent : Handle;
+                Rectangle desktop=Screen.FromHandle(source).WorkingArea;
+                Size size=Fit(desktop,1360,860,Native.Scale(source));
+                bounds=new Rectangle(desktop.Left+(desktop.Width-size.Width)/2,desktop.Top+(desktop.Height-size.Height)/2,size.Width,size.Height);
+            }
+            else bounds=WindowFinder.DetachedBounds(this,bounds);
+            Bounds=bounds;
+            if (closing) return;
             Show();
+            if (closing) return;
             EnsureShown();
             ShowPopups();
-            Activate();
+            if (state!=FormWindowState.Normal) WindowState=state;
+            if (minimized) WindowState=FormWindowState.Minimized;
+            else Activate();
             Report(page);
         }
 

@@ -108,6 +108,12 @@ namespace CompatTab
         internal const string IeModeMark = "EmulationCreatedBySetup";
         internal const int Ie11 = 11001;
 
+        enum AppsEntry { Missing, Local, IncompleteLocal, Unverified }
+        static bool IsLocalEntry(AppsEntry entry)
+        {
+            return entry == AppsEntry.Local || entry == AppsEntry.IncompleteLocal;
+        }
+
         static readonly string[] AppsValues =
         {
             "DisplayName", "DisplayVersion", "Publisher", "DisplayIcon", "InstallLocation", "UninstallString",
@@ -144,16 +150,17 @@ namespace CompatTab
             }
         }
 
-        internal SetupStatus GetStatus()
+        internal SetupStatus GetStatus(bool waitForVersion = false)
         {
             SetupHost elsewhere = Hosts.FirstOrDefault(IsRegisteredElsewhere);
-            bool listed = Read(AppsKey, "UninstallString") != null;
+            AppsEntry entry = GetAppsEntry();
+            bool listed = IsLocalEntry(entry);
             bool app = File.Exists(AppPath), setup = File.Exists(SetupPath), manifest = File.Exists(ManifestPath);
 
             var status = new SetupStatus
             {
                 RegisteredPath = Read((elsewhere ?? main).Key, "") as string,
-                InstalledVersion = app ? ReadInstalledVersion() : null,
+                InstalledVersion = app ? ReadInstalledVersion(listed, waitForVersion) : null,
                 HasOwnItems = app || setup || manifest || listed ||
                     Hosts.Any(IsRegisteredHere) || Profiles.Any(profile => FindOwnFiles(profile).Count > 0),
                 HasIeMode = Read(IeModeKey, AppName) != null
@@ -161,12 +168,13 @@ namespace CompatTab
             Version installed = status.InstalledVersion;
             if (installed != null && installed > CurrentVersion) status.State = SetupState.NewerInstalled;
             else if (elsewhere != null) status.State = SetupState.OtherLocation;
+            // A conflicting Windows Apps entry alone says nothing about Chrome's registration.
+            else if (entry == AppsEntry.Unverified) status.State = SetupState.Unavailable;
             else if (IsRegisteredHere(main) && app && setup && manifest && listed && installed != null)
             {
                 // Versions before 1.2.0 have no IE profiles. An update adds them.
                 status.State = installed < CurrentVersion ? SetupState.OlderInstalled :
-                    HasContent(ManifestPath, CreateManifest(main), false) && AreProfilesComplete()
-                        ? SetupState.Installed : SetupState.NeedsRepair;
+                    entry == AppsEntry.IncompleteLocal ? SetupState.NeedsRepair : CheckCurrentInstallation(waitForVersion);
             }
             else status.State = Hosts.Any(IsRegistered) || status.HasOwnItems ? SetupState.NeedsRepair : SetupState.NotInstalled;
             return status;
@@ -179,15 +187,15 @@ namespace CompatTab
             return RunExclusively(() =>
             {
                 byte[] app = ReadPayload();
-                SetupStatus status = GetStatus();
+                SetupStatus status = GetStatus(waitForVersion: true);
                 RequireNotNewer(status);
                 if (status.State == SetupState.OtherLocation)
                     throw new SetupException(SetupCode.OtherLocation, status.RegisteredPath);
-                RequireNoForeignFiles();
-                RequireAppClosed(Hosts.Select(host => host.AppPath));
+                if (status.State == SetupState.Unavailable) throw new SetupException(SetupCode.Failed, AppsKey);
+                List<string> apps = CheckFilesForInstall();
 
                 var result = new SetupResult();
-                Apply(change =>
+                Apply(apps, change =>
                 {
                     change.CreateFolder(target.Folder);
                     // The profiles come first. A new default host then never runs without them.
@@ -195,11 +203,11 @@ namespace CompatTab
                     {
                         // The manifest identifies the program as ours if Windows stops before registration.
                         change.WriteFile(profile.ManifestPath, CreateManifest(profile));
-                        change.WriteFile(profile.AppPath, app);
+                        change.WriteApp(profile.AppPath, app);
                         SetIeMode(change, profile, true);
                         change.SetValue(profile.Key, "", profile.ManifestPath, RegistryValueKind.String);
                     }
-                    change.WriteFile(AppPath, app);
+                    change.WriteApp(AppPath, app);
                     change.WriteFile(SetupPath, target.SetupImage);
                     change.WriteFile(ManifestPath, CreateManifest(main));
                     SetIeMode(change, main, useIe11 ?? status.DefaultIe11);
@@ -217,17 +225,19 @@ namespace CompatTab
             return RunExclusively(() =>
             {
                 var result = new SetupResult();
-                SetupStatus status = GetStatus();
-                if (status.State == SetupState.NotInstalled) return result;
+                SetupStatus status = GetStatus(waitForVersion: true);
+                if (status.State == SetupState.NotInstalled || (status.State == SetupState.Unavailable && !status.HasOwnItems))
+                    return result;
                 RequireNotNewer(status);
                 if (status.State == SetupState.OtherLocation && !status.HasOwnItems)
                     throw new SetupException(SetupCode.OtherLocation, status.RegisteredPath);
                 // Look before the first change, because the registration is part of the evidence.
                 List<string> profileFiles = Profiles.SelectMany(FindOwnFiles).ToList();
                 List<SetupHost> registrations = Hosts.Where(host => !IsRegisteredElsewhere(host)).ToList();
-                RequireAppClosed(new[] { AppPath }.Concat(Profiles.Select(profile => profile.AppPath).Where(profileFiles.Contains)));
+                var apps = new[] { AppPath }.Where(File.Exists)
+                    .Concat(Profiles.Select(profile => profile.AppPath).Where(profileFiles.Contains)).ToList();
 
-                Apply(change =>
+                Apply(apps, change =>
                 {
                     // A registration that belongs to another folder keeps its IE mode as well.
                     foreach (SetupHost host in registrations)
@@ -236,11 +246,15 @@ namespace CompatTab
                         SetIeMode(change, host, false);
                         change.DeleteKeyIfEmpty(host.Key);
                     }
-                    foreach (string name in AppsValues) change.DeleteValue(AppsKey, name);
-                    change.DeleteKeyIfEmpty(AppsKey);
+                    // Check again after the viewer locks. Another folder may own the Windows entry.
+                    if (IsLocalEntry(GetAppsEntry()))
+                    {
+                        foreach (string name in AppsValues) change.DeleteValue(AppsKey, name);
+                        change.DeleteKeyIfEmpty(AppsKey);
+                    }
                     foreach (string path in profileFiles) change.RemoveFile(path);
                     change.RemoveFile(ManifestPath);
-                    change.RemoveFile(AppPath);
+                    if (apps.Contains(AppPath)) change.RemoveFile(AppPath);
                     change.RemoveFile(SetupPath);
                 });
                 result.KeptFolder = !RemoveEmptyFolder();
@@ -293,6 +307,16 @@ namespace CompatTab
             return IsRegistered(host) && !IsRegisteredHere(host) && !IsMissing(Read(host.Key, "") as string);
         }
 
+        SetupState CheckCurrentInstallation(bool wait)
+        {
+            byte[] expected = CreateManifest(main);
+            bool matches = false;
+            // A temporarily unreadable manifest proves neither damage nor successful installation.
+            if (!TryReadStatus(wait, () => matches = SetupTransaction.HasContent(ManifestPath, expected)))
+                return SetupState.Unavailable;
+            return matches && AreProfilesComplete() ? SetupState.Installed : SetupState.NeedsRepair;
+        }
+
         // A profile must run the same program as the default host, or a page could behave differently in it.
         bool AreProfilesComplete()
         {
@@ -329,19 +353,64 @@ namespace CompatTab
             catch (UnauthorizedAccessException) { return whenUnreadable; }
         }
 
-        void RequireNoForeignFiles()
+        // Only replace programs we found during the ownership check, even after a retry.
+        List<string> CheckFilesForInstall()
         {
+            var apps = new List<string>();
+            if (File.Exists(AppPath)) apps.Add(AppPath);
             foreach (SetupHost profile in Profiles)
             {
                 List<string> own = FindOwnFiles(profile);
                 foreach (string path in new[] { profile.AppPath, profile.ManifestPath })
                     if (File.Exists(path) && !own.Contains(path))
                         throw new SetupException(SetupCode.Failed, path, fileConflict:true);
+                if (own.Contains(profile.AppPath)) apps.Add(profile.AppPath);
             }
+            return apps;
+        }
+
+        // Older setups may omit InstallLocation. The command must still launch this exact setup.
+        // Never expand registry strings or mistake an argument for the executable.
+        AppsEntry GetAppsEntry()
+        {
+            using (RegistryKey key = target.Root.OpenSubKey(AppsKey))
+            {
+                if (key == null) return AppsEntry.Missing;
+                const RegistryValueOptions raw = RegistryValueOptions.DoNotExpandEnvironmentNames;
+                object command = key.GetValue("UninstallString", null, raw);
+                // Other tools can leave unrelated values in the key after removal.
+                if (command == null && !key.GetValueNames().Intersect(AppsValues, StringComparer.OrdinalIgnoreCase).Any())
+                    return AppsEntry.Missing;
+                if (command != null && !RunsThisSetup(command as string)) return AppsEntry.Unverified;
+                object location = key.GetValue("InstallLocation", null, raw);
+                if (location != null && !string.Equals((location as string ?? "").TrimEnd('\\', '/'),
+                    Folder.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)) return AppsEntry.Unverified;
+                object quiet = key.GetValue("QuietUninstallString", null, raw);
+                if (quiet != null && !RunsThisSetup(quiet as string)) return AppsEntry.Unverified;
+                object modify = key.GetValue("ModifyPath", null, raw);
+                if (modify != null && !RunsThisSetup(modify as string)) return AppsEntry.Unverified;
+                // A damaged Apps entry is still repairable when both the folder
+                // and the remaining uninstall command unambiguously name this copy.
+                if (command == null)
+                    return location != null && quiet != null ? AppsEntry.IncompleteLocal : AppsEntry.Unverified;
+                return AppsEntry.Local;
+            }
+        }
+
+        bool RunsThisSetup(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command)) return false;
+            command = command.TrimStart(' ', '\t');
+            string exe = SetupPath;
+            if (command[0] == '"') exe = "\"" + exe + "\"";
+            else if (exe.IndexOf(' ') >= 0 || exe.IndexOf('\t') >= 0) return false;
+            return command.StartsWith(exe, StringComparison.OrdinalIgnoreCase) &&
+                (command.Length == exe.Length || command[exe.Length] == ' ' || command[exe.Length] == '\t');
         }
 
         void AddToWindowsApps(SetupTransaction change, int bytes)
         {
+            if (GetAppsEntry() == AppsEntry.Unverified) throw new IOException(AppsKey);
             string setup = "\"" + SetupPath + "\"";
             change.SetValue(AppsKey, "DisplayName", "CompatTab", RegistryValueKind.String);
             change.SetValue(AppsKey, "DisplayVersion", ReleaseInfo.Version, RegistryValueKind.String);
@@ -392,51 +461,80 @@ namespace CompatTab
         }
 
         // Never closes CompatTab itself, because a page may hold unsaved work.
-        static void RequireAppClosed(IEnumerable<string> paths)
+        static void RequireAppClosed(IEnumerable<string> paths, SetupTransaction transaction)
         {
-            List<string> apps = paths.ToList();
-            for (int attempt = 0; apps.Any(IsInUse); attempt++)
+            var apps = paths.ToDictionary(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase);
+            if (apps.Count == 0) return;
+            // Remember all the intended files before a busy one can delay the rest.
+            foreach (string path in apps.Values) transaction.RememberApp(path);
+            for (int attempt = 0; ; attempt++)
             {
+                try
+                {
+                    // Block new launches before checking for existing ones. A running image can still be renamed.
+                    foreach (string path in apps.Values) transaction.LockApp(path);
+                    if (!AnyAppRunning(apps)) return;
+                }
+                catch (IOException error) { if (!SetupTransaction.IsInUse(error)) throw; }
+                transaction.UnlockApps();
                 // The host needs a moment to exit after its tab closes, and a virus scan can hold the file briefly.
                 if (attempt == 5) throw new SetupException(SetupCode.AppRunning);
                 Thread.Sleep(250);
             }
         }
 
-        static bool IsInUse(string path)
+        static bool AnyAppRunning(Dictionary<string, string> apps)
         {
-            if (!File.Exists(path)) return false;
-            foreach (Process process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
-                using (process)
+            // GetProcessesByName scans the process list for each name on .NET Framework.
+            // Take one fresh list per attempt and inspect modules only for matching names.
+            Process[] processes = Process.GetProcesses();
+            try
+            {
+                foreach (Process process in processes)
                 {
                     try
                     {
-                        if (string.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) return true;
+                        string path;
+                        if (apps.TryGetValue(process.ProcessName, out path) &&
+                            string.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) return true;
                     }
                     catch (System.ComponentModel.Win32Exception) { }    // Another user's process.
                     catch (InvalidOperationException) { }               // It has just exited.
                     catch (NullReferenceException) { }                  // It is starting or exiting. Windows lists no module then.
                 }
-            try
-            {
-                using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false;
             }
-            catch (UnauthorizedAccessException) { return false; }       // Read-only file. It can still be replaced.
-            catch (IOException error)
-            {
-                if (SetupTransaction.IsInUse(error)) return true;
-                throw;
-            }
+            finally { foreach (Process process in processes) process.Dispose(); }
+            return false;
         }
 
-        Version ReadInstalledVersion()
+        Version ReadInstalledVersion(bool listed, bool wait)
         {
-            Version version = ParseVersion(Read(AppsKey, "DisplayVersion") as string);
+            Version version = listed ? ParseVersion(Read(AppsKey, "DisplayVersion") as string) : null;
             if (version != null) return version;
-            try { version = ParseVersion(FileVersionInfo.GetVersionInfo(AppPath).FileVersion); }
-            catch (IOException) { }
+            // FileVersionInfo can silently return no version for a locked executable.
+            if (!TryReadStatus(wait, () =>
+            {
+                using (File.OpenRead(AppPath)) version = ParseVersion(FileVersionInfo.GetVersionInfo(AppPath).FileVersion);
+            })) return null;
             // The compiler writes 0.0.0.0 when a program has no version.
             return version == null || version == new Version(0, 0, 0, 0) ? null : version;
+        }
+
+        // A status refresh runs on the UI thread. Only a pending change waits for a scanner.
+        static bool TryReadStatus(bool wait, Action read)
+        {
+            try
+            {
+                if (wait) SetupTransaction.WaitWhileInUse(read);
+                else read();
+                return true;
+            }
+            catch (IOException error)
+            {
+                if (!wait) return false;
+                if (SetupTransaction.IsInUse(error)) throw new SetupException(SetupCode.AppRunning);
+                throw;
+            }
         }
 
         static Version ParseVersion(string value)
@@ -474,15 +572,20 @@ namespace CompatTab
 
         object Read(string path, string name) { return SetupTransaction.Read(target.Root, path, name); }
 
-        void Apply(Action<SetupTransaction> change)
+        void Apply(IEnumerable<string> apps, Action<SetupTransaction> change)
         {
             var transaction = new SetupTransaction(target.Root, target.WorkRoot);
-            try { change(transaction); }
-            catch (Exception error)
+            try
             {
-                bool restored = transaction.Rollback();
-                throw new SetupException(restored ? SetupCode.Failed : SetupCode.RollbackIncomplete, error.Message, error);
+                RequireAppClosed(apps, transaction);
+                try { change(transaction); }
+                catch (Exception error)
+                {
+                    bool restored = transaction.Rollback();
+                    throw new SetupException(restored ? SetupCode.Failed : SetupCode.RollbackIncomplete, error.Message, error);
+                }
             }
+            finally { transaction.UnlockApps(); }
             transaction.Commit();
         }
 

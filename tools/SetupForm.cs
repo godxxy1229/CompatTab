@@ -43,7 +43,7 @@ namespace CompatTab
         readonly Installer installer;
         readonly bool askToRemove;
         readonly float scale;
-        readonly Panel header, headerLine, line, barLine;
+        readonly Panel content, header, headerLine, line, barLine;
         readonly PictureBox logo, stateMark;
         readonly Label title, subtitle, stateTitle, stateDetail, ieHint, footer;
         readonly ComboBox languages;
@@ -75,7 +75,8 @@ namespace CompatTab
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
 
-            header = new Panel { BackColor = Page };
+            content = new Panel { AutoScroll = true, TabIndex = 2 };
+            header = new Panel { BackColor = Page, TabIndex = 0 };
             headerLine = new Panel { BackColor = Line };
             logo = new PictureBox { SizeMode = PictureBoxSizeMode.StretchImage, BackColor = Page, AccessibleRole = AccessibleRole.Graphic };
             title = MakeLabel(Ink, Page);
@@ -93,7 +94,14 @@ namespace CompatTab
             options = MakeButton(1);
             options.FlatAppearance.BorderSize = 0;
             options.ForeColor = Contrast ? SystemColors.WindowText : Primary;
-            options.Click += (sender, args) => { expanded = !expanded; ShowStatus(); };
+            options.Click += (sender, args) =>
+            {
+                expanded = !expanded;
+                ShowStatus();
+                // Scroll just far enough to reveal the options, keeping the toggle in view.
+                if (expanded && content.VerticalScroll.Visible)
+                    content.AutoScrollPosition = new Point(0, options.Top - content.AutoScrollPosition.Y - S(8));
+            };
             ieOption = new CheckBox { TabIndex = 2, UseMnemonic = false };
             ieOption.Paint += (sender, args) => { if (Contrast && !ieOption.Enabled) DrawDisabledOption(args.Graphics); };
             ieHint = MakeLabel(Muted, Page);
@@ -101,23 +109,22 @@ namespace CompatTab
             primary.Click += (sender, args) => Run(true);
             remove = MakeButton(3);
             remove.Click += (sender, args) => ConfirmAndRemove();
-            close = MakeButton(4);
+            close = MakeButton(1);
             close.Click += (sender, args) => Close();
             line = new Panel { BackColor = Line };
             footer = MakeLabel(Muted, Page);
             barLine = new Panel { BackColor = Line };
-            Controls.AddRange(new Control[]
+            content.Controls.AddRange(new Control[]
             {
-                options, ieOption, primary, remove, close, header, headerLine, stateMark, stateTitle, stateDetail, ieHint, line, footer, barLine
+                header, headerLine, stateMark, stateTitle, stateDetail, options, line, ieOption, ieHint, footer
             });
-            header.TabIndex = 5;
+            Controls.AddRange(new Control[] { primary, close, content, remove, barLine });
             autoClose.Tick += (sender, args) =>
             {
                 autoClose.Stop();
                 RefreshStatus();
                 if (lastAction == LastAction.Installed) Close();
             };
-            AcceptButton = primary;
             CancelButton = close;
             ShowApplicationIcon();
 
@@ -191,15 +198,28 @@ namespace CompatTab
             ieChoice = null;
         }
 
+        static bool SameInstallation(SetupStatus a, SetupStatus b)
+        {
+            return a.State == b.State && a.InstalledVersion == b.InstalledVersion && a.HasOwnItems == b.HasOwnItems &&
+                string.Equals(a.RegisteredPath, b.RegisteredPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        bool CanRepeat(Button action, SetupStatus requested)
+        {
+            return action.Enabled && SameInstallation(requested, status) && requested.HasIeMode == status.HasIeMode;
+        }
+
         void RefreshStatus()
         {
             if (busy) return;
             SetupStatus current = ReadStatus();
-            if (current.State != status.State)
+            if (!SameInstallation(current, status))
             {
                 autoClose.Stop();
                 lastAction = LastAction.None;
                 ieChoice = null;
+                // Enter must not act on a different installation, even if the button still has the same label.
+                if (ActiveControl == primary || ActiveControl == remove) ActiveControl = close;
             }
             status = current;
             if (!ieChoice.HasValue) FollowDefault();
@@ -208,6 +228,7 @@ namespace CompatTab
 
         void ShowStatus()
         {
+            if (busy) return;
             SuspendLayout();
             Text = text[SetupMessage.WindowTitle];
             subtitle.Text = text[SetupMessage.Subtitle];
@@ -215,8 +236,10 @@ namespace CompatTab
             options.Text = (expanded ? "−  " : "+  ") + text[SetupMessage.Options];
             ieOption.Text = text[SetupMessage.IeOption];
             ieHint.Text = text[SetupMessage.IeHint];
+            ieOption.AccessibleDescription = ieHint.Text;
             footer.Text = text[SetupMessage.Footer] + "\n" + installer.Folder;
-            remove.Text = text[SetupMessage.Remove];
+            bool other = status.State == SetupState.OtherLocation;
+            remove.Text = text[other && status.HasOwnItems ? SetupMessage.RemoveCopy : SetupMessage.Remove];
             close.Text = text[SetupMessage.Close];
 
             string installed = status.InstalledVersion == null ? "" : status.InstalledVersion.ToString(3);
@@ -247,7 +270,9 @@ namespace CompatTab
                     mark = Mark.Attention;
                     break;
                 case SetupState.OtherLocation:
-                    ShowState(text[SetupMessage.OtherTitle], text.Format(SetupMessage.OtherDetail, status.RegisteredPath));
+                    ShowState(text[SetupMessage.OtherTitle], status.HasOwnItems
+                        ? text.Format(SetupMessage.OtherCopyDetail, installer.Folder, status.RegisteredPath)
+                        : text.Format(SetupMessage.OtherDetail, status.RegisteredPath));
                     mark = Mark.Attention;
                     break;
                 default:
@@ -257,31 +282,38 @@ namespace CompatTab
             bool done = lastAction == LastAction.Installed && status.State == SetupState.Installed;
             if (done || lastAction == LastAction.Removed)
             {
-                bool removed = lastAction == LastAction.Removed;
+                if (done) ShowState(text[SetupMessage.DoneTitle], text[SetupMessage.DoneDetail]);
+                else if (other) ShowState(text[SetupMessage.RemovedCopyTitle],
+                    text.Format(SetupMessage.RemovedCopyDetail, installer.Folder, status.RegisteredPath));
+                else ShowState(text[SetupMessage.RemovedTitle], text[SetupMessage.RemovedDetail]);
                 string notes = text.Notes(lastResult);
-                ShowState(text[removed ? SetupMessage.RemovedTitle : SetupMessage.DoneTitle],
-                    text[removed ? SetupMessage.RemovedDetail : SetupMessage.DoneDetail] + (notes.Length > 0 ? "\n" + notes : ""));
+                if (notes.Length > 0) stateDetail.Text += "\n" + notes;
                 mark = Mark.Done;
             }
             stateMark.Invalidate();
 
-            bool other = status.State == SetupState.OtherLocation, newer = status.State == SetupState.NewerInstalled;
-            bool editable = !done && !newer && status.State != SetupState.Unavailable;
+            bool editable = !done && status.State != SetupState.NewerInstalled && status.State != SetupState.Unavailable;
             bool canInstall = editable && !other;
             bool canRemove = editable && status.State != SetupState.NotInstalled && (!other || status.HasOwnItems);
-            primary.Text = text[busy ? SetupMessage.Working : action];
+            // Reinstall is an explicit maintenance action. Enter also dismisses results and uninstall UI.
+            AcceptButton = canInstall && status.State != SetupState.Installed &&
+                lastAction == LastAction.None && !askToRemove ? primary : close;
+            if ((!canInstall && (ActiveControl == primary || ActiveControl == options || ActiveControl == ieOption)) ||
+                (!canRemove && ActiveControl == remove)) ActiveControl = close;
+            primary.Text = text[action];
             primary.Visible = canInstall;
-            SetEnabled(primary, !busy && canInstall);
+            SetEnabled(primary, canInstall);
             remove.Visible = canRemove;
-            SetEnabled(remove, !busy && canRemove);
-            SetEnabled(close, !busy);
-            close.AccessibleDescription = done ? stateTitle.Text + " " + stateDetail.Text : null;
-            AcceptButton = canInstall ? primary : close;
-            options.Visible = canInstall;
-            options.Enabled = !busy && canInstall;
+            SetEnabled(remove, canRemove);
+            SetEnabled(close, true);
+            string description = stateTitle.Text + " " + stateDetail.Text;
+            primary.AccessibleDescription = canInstall ? description : null;
+            remove.AccessibleDescription = other && canRemove ? stateDetail.Text : null;
+            close.AccessibleDescription = AcceptButton == close ? description : null;
+            options.Visible = options.Enabled = canInstall;
             line.Visible = ieOption.Visible = ieHint.Visible = footer.Visible = canInstall && expanded;
-            ieOption.Enabled = !busy && canInstall;
-            languages.Enabled = !busy;
+            ieOption.Enabled = canInstall;
+            languages.Enabled = true;
             Arrange(canInstall);
             ResumeLayout(true);
         }
@@ -294,7 +326,7 @@ namespace CompatTab
 
         void SetEnabled(Button button, bool enabled)
         {
-            bool main = button == primary;
+            bool main = button == AcceptButton;
             button.Enabled = enabled;
             button.BackColor = !enabled ? Off : main ? Primary : Page;
             button.ForeColor = main ? PrimaryText : Ink;
@@ -342,21 +374,72 @@ namespace CompatTab
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
 
-        // Text length differs by language, so positions follow the measured height of each block.
-        // Marks and the check box start at the margin. All text of the page shares one column beside them.
+        // Keep the actions in view on short screens. Reflow the text before resorting to scrolling.
         void Arrange(bool canInstall)
         {
             if (AutoScroll) AutoScrollPosition = Point.Empty;
-            int pageWidth = S(580), margin = S(24), right = pageWidth - margin, hairline = Math.Max(1, S(1));
+            Rectangle work = Screen.FromControl(this).WorkingArea;
+            Size frame = SizeFromClientSize(Size.Empty);
+            bool compact = work.Width - frame.Width < S(380);
+            int margin = S(compact ? 12 : 24), gap = S(8), hairline = Math.Max(1, S(1));
+            int working = ButtonWidth(text[SetupMessage.Working], 0);
+            int mainWidth = Math.Max(working, ButtonWidth(primary.Text, compact ? 100 : 124));
+            int removeWidth = Math.Max(working, ButtonWidth(remove.Text, compact ? 76 : 92));
+            int closeWidth = ButtonWidth(close.Text, compact ? 76 : 92);
+            // The longer copy-specific removal button never shares a row with Install.
+            int minWidth = 2 * margin + removeWidth + gap + closeWidth + (canInstall ? mainWidth + gap : 0);
+            int pageWidth = Math.Max(minWidth, Math.Min(S(580), work.Width - frame.Width));
+            int height = Math.Max(S(32), body.Height + S(12)), padding = S(14);
+            int available = work.Height - frame.Height - hairline - 2 * padding - height;
+            if (pageWidth + frame.Width > work.Width) available -= SystemInformation.HorizontalScrollBarHeight;
+            available = Math.Max(S(64), available);
+
+            content.SuspendLayout();
+            Point scroll = content.AutoScrollPosition;
+            content.AutoScrollPosition = Point.Empty;
+            int needed = ArrangeContent(pageWidth, margin, canInstall);
+            if (needed > available)
+                needed = ArrangeContent(pageWidth - SystemInformation.VerticalScrollBarWidth, margin, canInstall);
+            // Keep Close in place while the completion message replaces the options.
+            int extra = Math.Min(content.Height, available) - needed;
+            if (lastAction == LastAction.Installed && extra > 0)
+            {
+                stateTitle.Top += extra / 2;
+                stateMark.Top += extra / 2;
+                stateDetail.Top += extra / 2;
+                needed += extra;
+            }
+            content.SetBounds(0, 0, pageWidth, Math.Min(needed, available));
+            content.AutoScrollMinSize = new Size(0, needed);
+            content.ResumeLayout(true);
+            if (scroll.Y < 0 && lastAction == LastAction.None)
+                content.AutoScrollPosition = new Point(0, -scroll.Y);
+
+            barLine.SetBounds(0, content.Bottom, pageWidth, hairline);
+            int y = barLine.Bottom + padding;
+            remove.SetBounds(margin, y, removeWidth, height);
+            close.SetBounds(pageWidth - margin - closeWidth, y, closeWidth, height);
+            primary.SetBounds(close.Left - gap - mainWidth, y, mainWidth, height);
+            FitPage(work, new Size(pageWidth, close.Bottom + padding));
+            Invalidate();
+        }
+
+        // Marks and the check box start at the margin. Text shares one column beside them.
+        int ArrangeContent(int pageWidth, int margin, bool canInstall)
+        {
+            int right = pageWidth - margin, hairline = Math.Max(1, S(1));
 
             // Windows supplies the icon at 32 px per 96 DPI. The same size here keeps it sharp.
-            header.SetBounds(0, 0, pageWidth, S(80));
+            int left = margin + S(32) + S(14);
+            int headerWidth = right - left - S(8);
+            int languageWidth = Math.Min(S(126), Math.Max(S(88), headerWidth - title.PreferredWidth - S(20)));
+            headerWidth -= languageWidth;
+            int titleBottom = PlaceText(title, left, S(14), headerWidth);
+            int subtitleBottom = PlaceText(subtitle, left, titleBottom + S(2), headerWidth);
+            header.SetBounds(0, 0, pageWidth, Math.Max(S(80), subtitleBottom + S(14)));
             headerLine.SetBounds(0, header.Bottom, pageWidth, hairline);
-            logo.SetBounds(margin, S(24), S(32), S(32));
-            int languageWidth = S(126), left = logo.Right + S(14);
-            title.SetBounds(left - TextInset(title), S(14), right - languageWidth - S(12) - left, S(30));
-            languages.SetBounds(right - languageWidth, title.Top + (title.Height - languages.Height) / 2, languageWidth, languages.Height);
-            subtitle.SetBounds(left - TextInset(subtitle), S(45), right - left, S(20));
+            logo.SetBounds(margin, (header.Height - S(32)) / 2, S(32), S(32));
+            languages.SetBounds(right - languageWidth, (header.Height - languages.Height) / 2, languageWidth, languages.Height);
 
             int column = margin + S(20), width = right - column;
             int y = PlaceText(stateTitle, column, headerLine.Bottom + S(20), width) + S(4);
@@ -369,28 +452,20 @@ namespace CompatTab
                 if (expanded)
                 {
                     line.SetBounds(margin, y, right - margin, hairline);
-                    ieOption.SetBounds(margin, line.Bottom + S(14), right - margin, S(24));
+                    int checkHeight = ieOption.GetPreferredSize(new Size(right - margin, 0)).Height;
+                    ieOption.SetBounds(margin, line.Bottom + S(14), right - margin, Math.Max(S(24), checkHeight));
                     y = PlaceText(ieHint, column, ieOption.Bottom + S(1), width) + S(14);
                     y = PlaceText(footer, column, y, width) + S(20);
                 }
             }
             else y += S(12);
 
-            barLine.SetBounds(0, y, pageWidth, hairline);
-            y = barLine.Bottom + S(14);
-            int height = S(32), gap = S(8);
-            primary.SetBounds(margin, y, ButtonWidth(primary, 124), height);
-            remove.SetBounds(canInstall ? primary.Right + gap : margin, y, ButtonWidth(remove, 92), height);
-            int closeWidth = ButtonWidth(close, 92);
-            close.SetBounds(right - closeWidth, y, closeWidth, height);
-            FitPage(new Size(pageWidth, primary.Bottom + S(14)));
-            Invalidate();
+            return y;
         }
 
-        // Opening Options can push the buttons below the taskbar at high display scales.
-        void FitPage(Size page)
+        // On very small desktops even the button row may not fit.
+        void FitPage(Rectangle work, Size page)
         {
-            Rectangle work = Screen.FromControl(this).WorkingArea;
             Size frame = SizeFromClientSize(page);
             bool scroll = frame.Width > work.Width || frame.Height > work.Height;
             AutoScrollMinSize = scroll ? page : Size.Empty;
@@ -401,6 +476,18 @@ namespace CompatTab
             if (Visible && TopLevel)
                 Location = new Point(Math.Max(work.Left, Math.Min(Left, work.Right - Width)),
                     Math.Max(work.Top, Math.Min(Top, work.Bottom - Height)));
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (content.VerticalScroll.Visible && ActiveControl != languages && (keyData == Keys.PageUp || keyData == Keys.PageDown))
+            {
+                int step = content.ClientSize.Height - body.Height;
+                int y = -content.AutoScrollPosition.Y + (keyData == Keys.PageUp ? -step : step);
+                content.AutoScrollPosition = new Point(0, Math.Max(0, y));
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         static int PlaceText(Label label, int x, int y, int width)
@@ -415,20 +502,23 @@ namespace CompatTab
         // that much further left lines up text of every size.
         static int TextInset(Label label) { return (int)Math.Ceiling(label.Font.Height / 6f); }
 
-        int ButtonWidth(Button button, int minimum)
+        int ButtonWidth(string caption, int minimum)
         {
-            return Math.Max(S(minimum), TextRenderer.MeasureText(button.Text, button.Font).Width + S(28));
+            return Math.Max(S(minimum), TextRenderer.MeasureText(caption, body).Width + S(24));
         }
 
         async void Run(bool installing)
         {
             if (busy || lastAction == LastAction.Installed || status.State == SetupState.Unavailable) return;
+            SetupStatus requested = status;
+            // A temporarily unreadable version can reset the check box while Retry is open.
+            // Reuse the original choice only after the installation matches again.
             bool? useIe11 = ieChoice;
-            SetupException failure;
-            do
+            Button action = installing ? primary : remove;
+            while (true)
             {
-                failure = null;
-                SetBusy(true);
+                SetupException failure = null;
+                SetBusy(action);
                 try
                 {
                     SetupResult result = await Task.Run(() => installing ? installer.Install(useIe11) : installer.Uninstall());
@@ -445,21 +535,42 @@ namespace CompatTab
                     try
                     {
                         status = ReadStatus();
-                        if (status.State == SetupState.Unavailable ||
+                        // Removing our own files can legitimately leave a registration in another folder.
+                        bool removed = status.State == SetupState.NotInstalled ||
+                            (status.State == SetupState.OtherLocation && !status.HasOwnItems);
+                        if ((lastAction == LastAction.Removed && !removed) ||
                             (lastAction == LastAction.Installed && status.State != SetupState.Installed))
                             lastAction = LastAction.None;
                         if (lastAction == LastAction.Removed) expanded = false;
-                        if (failure == null || !ieChoice.HasValue) FollowDefault();
+                        if (failure == null || !ieChoice.HasValue || !SameInstallation(requested, status)) FollowDefault();
                     }
-                    finally { SetBusy(false); }
+                    finally { SetBusy(null); }
                 }
-                // Disabling the pressed button moved the keyboard focus to the language list.
-                Button next = failure == null ? close : installing ? primary : remove;
-                (next.Enabled ? next : close).Focus();
-                if (lastAction == LastAction.Installed && text.Notes(lastResult).Length == 0 && !ScreenReaderPresent)
-                    autoClose.Start();
+                ActiveControl = failure != null && CanRepeat(action, requested) ? action : close;
+                if (failure == null)
+                {
+                    if (lastAction == LastAction.None) content.ScrollControlIntoView(stateTitle);
+                    if (lastAction == LastAction.Installed && text.Notes(lastResult).Length == 0 && !ScreenReaderPresent)
+                        autoClose.Start();
+                    return;
+                }
+                // Another setup may finish while the dialog is open, even without an Activated event.
+                DialogResult response = ShowFailure(failure);
+                RefreshStatus();
+                if (!CanRepeat(action, requested))
+                {
+                    FollowDefault();
+                    ActiveControl = close;
+                    content.ScrollControlIntoView(stateTitle);
+                    return;
+                }
+                if (useIe11.HasValue)
+                {
+                    ieOption.Checked = useIe11.Value;
+                    ieChoice = useIe11;
+                }
+                if (response != DialogResult.Retry) return;
             }
-            while (failure != null && ShowFailure(failure) == DialogResult.Retry && status.State != SetupState.Unavailable);
         }
 
         DialogResult ShowFailure(SetupException failure)
@@ -469,28 +580,43 @@ namespace CompatTab
                 canRetry ? MessageBoxButtons.RetryCancel : MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
-        void SetBusy(bool value)
+        void SetBusy(Button action)
         {
-            busy = value;
-            UseWaitCursor = value;
-            ShowStatus();
+            busy = action != null;
+            UseWaitCursor = busy;
+            if (!busy) { ShowStatus(); return; }
+
+            // Keep the layout still and show progress on the action the user chose.
+            AcceptButton = null;
+            ActiveControl = null;
+            action.Text = text[SetupMessage.Working];
+            SetEnabled(primary, false);
+            SetEnabled(remove, false);
+            SetEnabled(close, false);
+            languages.Enabled = options.Enabled = ieOption.Enabled = false;
         }
 
         void ConfirmAndRemove()
         {
             if (!remove.Enabled) return;
-            if (MessageBox.Show(this, text[SetupMessage.ConfirmRemove], Text, MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes) Run(false);
+            SetupStatus requested = status;
+            string question = requested.State == SetupState.OtherLocation
+                ? text.Format(SetupMessage.ConfirmRemoveCopy, installer.Folder)
+                : text[SetupMessage.ConfirmRemove];
+            if (MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            // Reactivation after the dialog can change which copy the button refers to.
+            if (remove.Enabled && SameInstallation(requested, status)) Run(false);
         }
 
         protected override void OnShown(EventArgs args)
         {
             base.OnShown(args);
-            if (primary.Enabled) primary.Focus();
+            ActiveControl = (Button)AcceptButton;
             if (askToRemove) BeginInvoke(new Action(ConfirmAndRemove));
         }
 
-        // The button bar is painted here so the buttons stay direct children of the window, next to the check box.
+        // Only the content above the button bar scrolls.
         protected override void OnPaint(PaintEventArgs args)
         {
             base.OnPaint(args);

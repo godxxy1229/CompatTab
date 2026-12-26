@@ -1,4 +1,4 @@
-param([switch]$StoreOnly,[switch]$SourceOnly,[switch]$Sign,[switch]$UseSigned,[string]$SignTool)
+param([switch]$StoreOnly,[switch]$SourceOnly,[switch]$Sign,[switch]$UseSigned,[string]$SignTool,[switch]$Preview)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'tools\Signing.ps1')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -39,7 +39,11 @@ function New-CompatArchive([string]$File,[string]$Base,[string[]]$Items) {
 try {
     if (($StoreOnly -or $SourceOnly) -and ($Sign -or $UseSigned)) {throw "Choose a single packaging mode"}
     if ($UseSigned -and $Sign) {throw "Choose -Sign or -UseSigned"}
-    if ($StoreOnly -or $SourceOnly) {
+    if ($Preview) {
+        if ($StoreOnly -or $SourceOnly -or $Sign -or $UseSigned -or $SignTool) {throw 'Use -Preview on its own'}
+        $files=@(& node tools/release.cjs --preview-files)
+        if ($LASTEXITCODE -or !$files.Count) {throw 'Preview check failed'}
+    } elseif ($StoreOnly -or $SourceOnly) {
         & node tools/release.cjs --stage
         if ($LASTEXITCODE) {throw 'Store build failed'}
     } elseif ($UseSigned) {
@@ -54,21 +58,38 @@ try {
     } else { & .\Build.ps1 -Sign:$Sign -SignTool $SignTool }
     New-Item -ItemType Directory -Force -Path dist | Out-Null
     $version=(Get-Content extension\manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
-    $files=Get-Content bin\files.txt
-    $store="dist/CompatTab-Store-$version.zip"
-    New-CompatArchive $store bin/store $files
+    $folder='dist'
+    if ($Preview) {
+        $folder="dist/CompatTab-Preview-$version"
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        $extension="$folder/CompatTab-Extension-$version-preview.zip"
+        New-CompatArchive $extension extension $files
+    } else {
+        $files=Get-Content bin\files.txt
+        $extension="$folder/CompatTab-Store-$version.zip"
+        New-CompatArchive $extension bin/store $files
+    }
     if ($StoreOnly) {return}
-    $source="dist/CompatTab-Source-$version.zip"
+    $source="$folder/CompatTab-Source-$version.zip"
     $root=$PWD.Path
     $src=@('Build.ps1','Package.ps1','README.md','PRIVACY.md','LICENSE','BUILD.md','.gitignore')
     $src+=@($files | ForEach-Object {"extension/$_"})
     $src+=@(Get-ChildItem host,tools,tests,docs -Recurse -File -Include *.cs,*.md,*.ps1,*.cjs,*.html | ForEach-Object {$_.FullName.Substring($root.Length+1).Replace('\','/')})
     New-CompatArchive $source . ($src | Sort-Object -Unique)
     if ($SourceOnly) {return}
-    $setup=if ($Sign) {'dist/CompatTab-Setup.exe'} else {'dist/CompatTab-Setup-unsigned.exe'}
-    Copy-Item -LiteralPath bin\CompatTab-Setup.exe -Destination $setup -Force
-    $sums=if ($Sign) {'dist/SHA256SUMS.txt'} else {'dist/SHA256SUMS-test.txt'}
-    @($store,$source,$setup) | ForEach-Object {
+    $artifacts=@($extension,$source)
+    if ($Preview) {
+        & node tools/preview.cjs
+        if ($LASTEXITCODE) {throw 'Offline preview failed'}
+        $artifacts+="$folder/CompatTab-Preview.html"
+        $sums="$folder/SHA256SUMS-preview.txt"
+    } else {
+        $setup=if ($Sign) {'dist/CompatTab-Setup.exe'} else {'dist/CompatTab-Setup-unsigned.exe'}
+        Copy-Item -LiteralPath bin\CompatTab-Setup.exe -Destination $setup -Force
+        $artifacts+=$setup
+        $sums=if ($Sign) {'dist/SHA256SUMS.txt'} else {'dist/SHA256SUMS-test.txt'}
+    }
+    $artifacts | ForEach-Object {
         (Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_)
     } | Set-Content -LiteralPath $sums -Encoding ascii
 } finally {Pop-Location}

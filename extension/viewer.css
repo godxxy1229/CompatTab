@@ -1,10 +1,14 @@
 * {box-sizing:border-box}
 [hidden],body[data-overlay="true"] main {display:none!important}
 :root {
-  --ink:#162337; --copy:#374559; --muted:#536278; --line:#d7dfea;
-  --edge:#7c899c; --accent:#2355cc; --hover:#1941a2;
+  color-scheme:light dark;
+  --paper:#fff; --bar:#eaf0fb; --tab-line:#c5d3ea; --line:#d8e0ec;
+  --ink:#172337; --copy:#344359; --muted:#53637a; --edge:#8796ab; --disabled:#78869c;
+  --accent:#2454ce; --primary-ink:#fff; --hover:#1942aa; --tint:#eef4ff; --pressed:#dae7ff;
+  --ok:#137651; --warn:#80460a; --amber:#ad5c00; --error:#ad281e; --danger:#fde8e6;
+  --gutter:max(24px,(100% - 632px)/2);
   font:15px/1.6 "Segoe UI",system-ui,sans-serif;
-  color:var(--ink); background:white; overflow-wrap:anywhere;
+  color:var(--ink);background:var(--paper);overflow-wrap:anywhere;
 }
 :root:lang(ko) {font-family:"Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all;letter-spacing:-.02em}
 :root:lang(ja) {font-family:"Segoe UI","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif;line-break:strict}
@@ -12,210 +16,341 @@
 :root:lang(zh-TW) {font-family:"Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC",sans-serif}
 body,h1,p {margin:0}
 svg {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button,a,input,select {font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid var(--edge);border-radius:3px}
+button,a,input,select {font:inherit;color:inherit;letter-spacing:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:5px}
 button,a {
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   min-height:42px;padding:8px 18px;font-size:14px;font-weight:600;
   text-decoration:none;text-align:center;cursor:pointer;
 }
-button:hover:enabled {background:#f0f3f8}
-button:disabled {color:#929daa;cursor:default}
-.primary {color:white;background:var(--accent);border-color:transparent}
+button:hover:enabled {background:var(--tint)}
+button:disabled,select:disabled {color:var(--disabled);cursor:default}
+.primary {color:var(--primary-ink);background:var(--accent);border-color:transparent}
 .primary:hover:enabled,a.primary:hover {background:var(--hover)}
 :focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 #heading:focus,header:focus {outline:none}
 header,.brand,#actions,#buttons,.controls,#requested,#versions,summary {display:flex;align-items:center}
 header {
-  min-height:64px;padding:0 clamp(20px,3vw,48px);gap:14px;
-  border-bottom:1px solid var(--line);font-size:13px;
+  padding:clamp(12px,40vh - 216px,156px) var(--gutter) 0;gap:12px;
+  background:var(--bar);border-bottom:1px solid var(--tab-line);font-size:13px;
 }
-.brand {gap:10px;font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.7px}
+/* The diagonal follows the front edge of the folder in the icon. */
+.brand {
+  position:relative;isolation:isolate;min-height:50px;gap:10px;flex:none;
+  margin-left:-20px;padding:0 42px 0 20px;
+  font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.6px;
+}
+.brand::before,.brand::after {
+  content:"";position:absolute;inset:0 0 -1px;z-index:-1;
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 100%,0 100%);
+  background:var(--tab-line);border-radius:6px 0 0;
+}
+.brand::after {inset:1px 1px -1px;background:var(--paper)}
 #status {color:var(--muted);margin-left:auto;display:flex;align-items:center;gap:8px}
-#status::before {content:"";width:7px;height:7px;flex:none;background:#197653;border-radius:50%}
-#status.warn::before {background:#c66a00}
+#status::before {content:"";width:7px;height:7px;flex:none;background:var(--ok);border-radius:50%}
+#status.warn {color:var(--warn)}
+#status.warn::before {background:var(--amber)}
+#statusAction {
+  padding:0;border:none;min-height:30px;font:inherit;white-space:normal;
+  text-align:start;text-decoration:underline dotted;text-underline-offset:3px;
+}
+#statusAction:hover:enabled {text-decoration-style:solid}
 [data-screen=checking] #status::before {background:var(--muted)}
 
-/* Align each step to the same place, even when help text opens. */
-main {padding:clamp(52px,17vh,190px) 32px 64px}
-section {max-width:836px;margin-inline:auto}
-#launcher {display:grid;grid-template-columns:192px minmax(0,1fr);gap:64px}
-.desktop {margin-top:2px}
-h1 {font-size:clamp(25px,3.2vw,32px);font-weight:650;letter-spacing:-.035em;line-height:1.35}
+/* One reading column. Expanding help leaves the address and actions in place. */
+main {padding:clamp(24px,4.5vh,48px) var(--gutter) 40px}
+h1 {font-size:clamp(24px,3.4vw,29px);font-weight:650;letter-spacing:-.03em;line-height:1.35}
 :lang(ja) h1,:lang(zh) h1 {letter-spacing:0}
-p {color:var(--copy);margin-top:10px}
-#description {font-size:16px}
-#requested {gap:10px;margin-top:24px;border-block:1px solid var(--line);padding:15px 0;font-size:14px;color:var(--muted)}
-#site,#origin,input {font-family:Consolas,"Cascadia Mono",monospace;letter-spacing:0;word-break:normal}
-#site {min-width:0;color:var(--ink);font-size:16px;line-height:1.45;user-select:all}
-[data-screen=confirm] #requested {gap:13px}
+p {color:var(--copy);margin-top:8px}
+#description {font-size:16px;text-wrap:pretty}
+#requested {gap:10px;margin-top:18px;background:var(--tint);border-radius:5px;padding:12px 14px;font-size:14px;color:var(--muted)}
+#requested svg {color:var(--accent)}
+#requested span {flex:none}
+#site,#origin,#siteAddress,input {font-family:Consolas,"Cascadia Mono",monospace;letter-spacing:0;word-break:normal}
+#site,#siteAddress {min-width:0;color:var(--ink);line-height:1.45;user-select:all}
+#site {font-size:16px}
+[data-screen=confirm] #requested {gap:12px}
 [data-screen=confirm] #requested span {display:none}
-[data-screen=confirm] #site {font-size:21px;font-weight:600}
-[data-screen=confirm] #requested svg {width:22px;height:22px;color:var(--accent)}
-#versions,#installation,#addressForm {margin-top:20px}
+[data-screen=confirm] #site {font-size:19px;font-weight:600}
+[data-screen=confirm] #requested svg {width:21px;height:21px}
+#versions,#installation,#addressForm {margin-top:18px}
 #versions,#verified {font-size:14px;color:var(--muted)}
 #versions {gap:4px 24px;flex-wrap:wrap}
 #versions b {font-weight:600;color:var(--ink);margin-left:6px}
-#manual {margin:24px 0 18px}
+#manual {margin-bottom:16px}
 label {display:block;font-weight:600;margin-bottom:6px}
 input {display:block;width:100%;padding:9px 12px;font-size:16px}
+input::placeholder {color:var(--muted)}
 input:focus {border-color:var(--accent);outline:1px solid var(--accent);outline-offset:0}
-input[aria-invalid] {border-color:#b32920;outline-color:#b32920}
-#error {color:#aa231b;font-size:14px;margin-top:6px}
-#modes {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px;margin-bottom:18px}
+input[aria-invalid] {border-color:var(--error);outline-color:var(--error)}
+#error {color:var(--error);font-size:14px;margin-top:6px}
+#modes {
+  display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 12px;
+  border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px;
+}
 #modes label {margin:0;font-size:14px}
-#modes p {grid-column:1/-1;margin:0;font-size:14px}
-#mode {justify-self:start;max-width:100%;min-height:38px;padding:6px 8px;font-size:14px}
-#modeHint {color:var(--muted)}
-#modeError {color:#aa231b}
-#privacy,#agreement,aside {color:var(--copy);font-size:15px;line-height:1.65}
-aside {display:flex;align-items:flex-start;gap:9px;margin-top:15px;color:#654109}
-aside svg {margin-top:2px;color:#9a5901}
-.controls {flex-wrap:wrap;gap:10px;margin-top:28px}
+#modes p {margin:0;font-size:14px;line-height:1.5}
+#mode {justify-self:start;max-width:100%;min-height:36px;padding:5px 8px;font-size:14px}
+#modeHint {color:var(--muted);text-wrap:balance;grid-column:3;grid-row:1}
+#modeError {color:var(--error);grid-column:1/-1}
+#privacy,#agreement,aside {font-size:15px;line-height:1.65;text-wrap:pretty}
+#agreement {max-width:40em}
+aside {display:flex;align-items:flex-start;gap:9px;margin-top:12px;color:var(--warn)}
+aside svg {margin-top:3px;color:var(--amber)}
+.controls {flex-wrap:wrap;gap:10px;margin-top:24px}
 .controls:not(:has(> :not([hidden]))) {display:none}
 #cancel {min-width:80px}
 #download:not([hidden])~button,#retry:not([hidden])~#cancel {border-color:transparent}
 #download:not([hidden])~#retry {color:var(--accent)}
-details {font-size:14px;margin-top:25px}
-summary {cursor:pointer;gap:6px;min-height:32px;width:fit-content;color:var(--muted);font-weight:600;list-style:none}
-summary:hover {color:var(--accent)}
+details {font-size:14px;margin-top:16px}
+summary {cursor:pointer;gap:6px;min-height:36px;width:fit-content;color:var(--muted);font-weight:600;list-style:none}
+summary:hover,details[open] summary {color:var(--accent)}
 summary svg {width:16px;height:16px}
 details[open] summary svg {transform:rotate(180deg)}
-#info {border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
+#info {clear:both;border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
 #info p {font-size:14px}
 #upgrade,.platform {margin-top:16px}
 #upgrade p {margin-top:4px}
 .platform {color:var(--muted)}
-#session {max-width:580px;text-align:center}
-#session h1 {font-size:24px}
-#session h1,#session p {text-wrap:balance}
-
-/* All session controls must stay inside the measured header above the native viewer. */
-[data-screen=viewing] header {
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
-  min-height:48px;padding:4px 16px;gap:12px;background:#f7f9fc;border-bottom:2px solid #263e66;
+@media(min-width:560px) {
+  /* A larger system font can make the floated actions taller than the details link. */
+  #launcher {display:flow-root}
+  #addressForm:not([hidden])~.controls {float:left;margin-right:16px}
+  #addressForm:not([hidden])~details {margin-top:24px}
+  #addressForm:not([hidden])~details summary {margin-left:auto;min-height:42px}
 }
-[data-screen=viewing] .brand {font-size:16px;gap:8px}
+#session {padding-top:clamp(12px,12vh,160px);text-align:center}
+.desktop {display:block;margin:0 auto 20px}
+#session:has(#detail:empty) .desktop {display:none}
+#session h1 {font-size:23px}
+#session h1,#detail {text-wrap:balance}
+[data-screen=viewing]:has(#focus:not([hidden])) #session {
+  display:grid;grid-template-columns:80px minmax(0,1fr);column-gap:24px;justify-items:start;
+  text-align:left;padding-top:clamp(16px,9vh,96px);
+}
+[data-screen=viewing]:has(#focus:not([hidden])) .desktop {grid-row:1/5;width:80px;height:auto;margin:2px 0 0}
+#windowActions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+#windowActions:has(#focus[hidden]) {display:none}
+#windowActions button {min-width:0;max-width:100%}
+#attach:disabled {background:var(--tint);border-color:var(--tab-line);color:var(--copy);cursor:progress}
+#attachError {margin-top:12px;max-width:48ch;color:var(--error);font-size:14px;text-wrap:pretty}
+
+/* Keep every row in the measured header, including expanded panels. */
+[data-screen=viewing] header {
+  --pad:14px;container:toolbar / inline-size;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+  grid-template-rows:minmax(38px,auto);
+  min-height:48px;padding:4px var(--pad);gap:4px 10px;border-bottom:2px solid var(--accent);
+}
+[data-screen=viewing] header:has(#tools:not([hidden])) {grid-template-columns:auto minmax(0,1fr) auto auto auto}
+[data-screen=viewing] .brand {min-height:0;margin:0;padding:0;font-size:16px;gap:7px}
 [data-screen=viewing] .brand img {width:20px;height:20px}
-header button {font-size:13px;font-weight:500;gap:6px;min-height:34px;padding:4px 10px;border-color:transparent;background:none}
-header button:hover:enabled {background:#e4eaf3}
-header button:focus-visible {outline-offset:-2px}
-header button[aria-pressed=true] {color:var(--hover);background:#e0ebff}
+[data-screen=viewing] .brand::before,[data-screen=viewing] .brand::after {display:none}
+header button {
+  font-size:13px;font-weight:500;gap:6px;min-height:34px;padding:4px 8px;
+  border-color:transparent;background:none;white-space:nowrap;
+}
+header button:hover:enabled {background:var(--paper);border-color:var(--tab-line)}
+header button:focus-visible,header select:focus-visible {outline-offset:-2px}
+header button[aria-pressed=true],#java[aria-expanded=true] {color:var(--hover);background:var(--pressed)}
 header button[aria-pressed=true] .slash {display:none}
 #actions {min-width:0;gap:2px}
-#actions button {width:34px;padding:0;flex:none}
+#actions button:not(#origin),#fullscreen {width:34px;padding:0;flex:none}
 #actions svg {width:19px;height:19px}
 #origin {
-  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  position:relative;display:block;flex:1;min-width:0;margin-left:4px;padding:5px 28px 5px 10px;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   /* Clip on the left, while the isolated address itself stays left to right. */
-  direction:rtl;text-align:left;font-size:14px;
-  border-left:1px solid #c5cfde;margin-left:7px;padding-left:12px;
+  direction:rtl;text-align:left;font-size:14px;font-weight:400;line-height:22px;
+  background:var(--paper);border:1px solid var(--tab-line);border-radius:5px;
 }
+#origin:hover:enabled,#origin[aria-expanded=true] {border-color:var(--accent)}
+#origin::after {
+  content:"";position:absolute;right:11px;top:12px;width:6px;height:6px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+#origin[aria-expanded=true]::after {top:15px;transform:rotate(225deg)}
 #buttons {gap:2px}
 #buttons svg {width:16px;height:16px}
-#fullscreen {width:34px;padding:0;flex:none}
 #fullscreen svg {width:18px;height:18px}
 #fullscreen[data-active=true] .enter,#fullscreen:not([data-active=true]) .exit {display:none}
-#stop {margin-left:6px;border-left-color:#c5cfde;border-radius:0}
-#stop:hover {color:#9e2517;background:#fce9e8}
+#stop {margin-left:6px;border-left-color:var(--tab-line);border-radius:0}
+#stop:enabled:hover {color:var(--error);background:var(--danger);border-color:transparent;border-radius:5px}
 [data-overlay=false] #detach:enabled {color:var(--accent);font-weight:600}
-/* The IE mode and Java controls. Apps without them keep the layout above. */
-[data-screen=viewing] header:has(#tools:not([hidden])) {grid-template-columns:auto minmax(0,1fr) auto auto auto}
+#focus:enabled {color:var(--accent);background:var(--paper);border-color:var(--tab-line)}
+#focus:enabled:hover {border-color:var(--accent)}
 #tools,#panel {display:flex;align-items:center}
 #tools {gap:4px}
-#sessionMode {min-height:34px;padding:4px 6px;border-color:#c5cfde}
+#sessionMode {min-height:34px;padding:4px 6px;border-color:var(--tab-line)}
 #sessionMode:hover:enabled {border-color:var(--edge)}
-#sessionMode:disabled {color:#5d6978}
-#sessionMode:focus-visible {outline-offset:-1px}
-#java {color:var(--muted)}
+#java:enabled {color:var(--copy)}
 #java svg {width:16px;height:16px}
-#java[aria-expanded=true] {color:var(--hover);background:#e0ebff}
-#panel {grid-column:1/-1;grid-row:2;gap:6px;margin:0 -16px -4px;padding:7px 16px;border-top:1px solid var(--line);background:white}
-#panelText {margin:0 8px 0 0;color:var(--ink);line-height:1.45}
+#panel {
+  grid-column:1/-1;order:3;gap:6px;min-width:0;
+  margin:0 calc(-1 * var(--pad)) -4px;padding:7px var(--pad);border-top:1px solid var(--tab-line);background:var(--paper);
+}
+#panelText {margin:0 8px 0 0;color:var(--ink);line-height:1.5}
 #panel button {flex:none}
 #choices {display:flex;flex-wrap:wrap;gap:4px}
-#choices button,#dismiss {border-color:#c5cfde}
-@media(max-width:1480px){
-  [data-screen=viewing] header:has(#tools:not([hidden])) #status {max-width:170px;line-height:1.3}
+#choices button,#dismiss {border-color:var(--tab-line)}
+#endNow {color:var(--error);border-color:var(--tab-line)}
+#endNow:hover:enabled {background:var(--danger);border-color:var(--error)}
+#panel:has(#endNow:not([hidden])) #dismiss {background:var(--tint);color:var(--accent)}
+#choices button[aria-pressed=true] {border-color:var(--accent)}
+
+/* Reserve space for every localized copy confirmation before the first click.
+   The address and longer instructions may wrap inside the measured header. */
+#panel:has(#siteDetails:not([hidden])) {gap:8px}
+#siteDetails {
+  flex:1;min-width:0;display:grid;align-items:center;gap:4px 8px;
+  grid-template-columns:minmax(0,1fr) minmax(4.75lh,auto) auto auto;
 }
-@media(max-width:1240px){
-  /* Long notices take two lines so that the site address stays readable. */
+.siteSummary {min-width:0;color:var(--muted)}
+.siteSummary > div:first-child,#modeSummary > span {display:flex;align-items:baseline;gap:8px}
+#siteLabel {flex:none}
+#siteAddress {font-size:15px;font-weight:600}
+#modeSummary {display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:2px;line-height:1.45}
+#modeSummary:not(:has(> :not([hidden]))) {display:none}
+#modeSummary b {color:var(--ink);font-weight:600;flex-shrink:0;max-width:55%;text-align:end}
+#siteHelp {margin-top:4px;color:var(--warn)}
+.siteActions {display:contents}
+.siteActions button {
+  min-width:0;padding:5px 10px;line-height:1.4;white-space:normal;
+  text-wrap:balance;border-color:var(--edge);
+}
+#copySite {color:var(--accent);background:var(--tint)}
+#panel .siteActions button:hover:enabled,#dismiss:hover:enabled {border-color:var(--accent)}
+#siteFeedback {
+  grid-area:1/2;min-width:0;max-width:16em;justify-self:end;text-align:end;
+  line-height:1.45;font-weight:600;color:var(--copy);
+}
+
+@media(max-width:1480px){
   [data-screen=viewing] #status {max-width:170px;line-height:1.3}
 }
 @media(max-width:1279px){
+  [data-screen=viewing] header {--pad:10px;gap:4px 8px}
   [data-screen=viewing] header:has(#tools:not([hidden])) .brand span {display:none}
+  header button {padding-inline:6px}
 }
-@media(width > 1080px) and (width < 1280px){
-  /* The icon, its state and its tooltip stay. Screen readers still get the label. */
-  #tools:not([hidden])~#buttons #popupLabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(1080px < width < 1160px),(900px < width < 970px) {
+  #buttons button:not(#fullscreen) svg {display:none}
 }
 @media(max-width:1080px){
   [data-screen=viewing] .brand span {display:none}
-  [data-screen=viewing] header {gap:8px;padding-inline:10px}
-  header button {padding-inline:7px}
-  /* Two rows. The mode controls start the second one. */
-  [data-screen=viewing] header:has(#tools:not([hidden])) {display:flex;flex-wrap:wrap;gap:2px 8px}
-  #tools:not([hidden])~#buttons {margin-left:auto}
-  header:has(#tools:not([hidden])) #actions {flex:1 1 0}
+  /* Keep navigation and status together. Put mode and window controls below. */
+  [data-screen=viewing] header {display:flex;flex-wrap:wrap;gap:2px 8px}
+  #actions {flex:1;min-width:min(270px,100%)}
   [data-screen=viewing] header:has(#tools:not([hidden]))::before {content:"";order:1;flex-basis:100%}
-  #tools {order:2}
-  #tools~#buttons {order:3}
-  #panel {order:4;flex:1 0 calc(100% + 20px);margin-inline:-10px;padding-inline:10px}
-}
-@media(width > 900px) and (width <= 960px){
-  /* The full screen button takes this space. The buttons after it keep their labels. */
-  #fullscreen:not([hidden])~button svg {display:none}
+  #tools,#buttons {order:2}
+  #buttons {margin-left:auto}
+  #panel {flex:1 0 calc(100% + 2 * var(--pad))}
 }
 @media(max-width:900px){
-  #launcher {grid-template-columns:148px minmax(0,1fr);gap:36px}
-  .desktop {width:100%;height:auto}
-  [data-screen=viewing] header {grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
-  [data-screen=viewing] .brand {display:none}
-  #buttons {grid-column:1/-1;justify-content:flex-end}
+  #tools[hidden]~#buttons {flex-basis:100%;justify-content:flex-end}
 }
-@media(max-width:720px){
-  main {padding:40px 24px}
-  #launcher {display:block;max-width:580px}
-  .desktop {display:none}
-  header {min-height:54px}
-  .brand {font-size:18px}
-  [data-screen=confirm] #site {font-size:18px}
+@media(max-width:660px){
+  #modes {grid-template-columns:auto minmax(0,1fr)}
+  #modeHint {grid-column:1/-1;grid-row:auto}
   #requested {flex-wrap:wrap}
-  #site {flex:0 1 auto}
   [data-screen=confirm] #site {flex:1 1 140px}
-  .controls {gap:8px}
-}
-@media(max-width:600px){
-  [data-screen=viewing] header {grid-template-columns:minmax(0,1fr)}
-  #status {margin-left:auto;font-size:12px}
-  [data-screen=viewing] #status {justify-self:start;margin-left:8px;max-width:none}
-  #buttons {justify-content:space-between;flex-wrap:wrap}
-  #buttons button {font-size:12px;padding-inline:5px}
-  #stop {margin-left:0}
-  #buttons svg {display:none}
-  #fullscreen svg {display:block}
-  header:has(#tools:not([hidden])) #actions,#tools:not([hidden])~#buttons {flex:1 0 100%}
-  [data-screen=viewing] header:has(#tools:not([hidden]))::before {display:none}
+  [data-screen=viewing] header {--pad:8px}
+  [data-screen=viewing] .brand,[data-screen=viewing] header:has(#tools:not([hidden]))::before {display:none}
+  #actions {flex-basis:100%}
+  [data-screen=viewing] #status {margin-left:6px;max-width:none;flex:1;font-size:12px}
   #tools {margin-left:auto}
-  #panel {flex-wrap:wrap}
-  #panelText {flex:1 0 100%;margin:0}
+  #buttons,#tools[hidden]~#buttons {flex-basis:100%;justify-content:space-between}
+  #stop {margin-left:0}
+  #panel:has(#siteDetails[hidden]) {flex-wrap:wrap}
+  #panelText {flex-basis:100%;margin:0}
 }
-@media(max-width:440px){
-  main {padding-inline:18px}
-  header {gap:6px;padding-inline:16px}
-  .brand {gap:7px}
-  .brand img {width:20px;height:20px}
+@media(max-width:560px){
+  #origin {font-size:13px;padding-inline:24px 6px}
+  [data-screen=viewing]:has(#focus:not([hidden])) #session {display:block;padding-top:10px}
+  [data-screen=viewing]:has(#focus:not([hidden])) .desktop {display:none}
+  #windowActions {width:100%;gap:8px}
+  #windowActions button {flex:1 0 auto;padding-inline:12px}
+}
+@media(max-width:500px){
+  :root {--gutter:18px}
+  header {padding-top:18px;gap:8px}
+  .brand {gap:7px;min-height:44px;font-size:17px;margin-left:-10px;padding:0 30px 0 10px}
+  .brand img {width:21px;height:21px}
+  #status {font-size:12px;line-height:1.3}
+  #requested {padding:10px;gap:6px 8px}
+  [data-screen=confirm] #requested {gap:8px}
+  [data-screen=confirm] #requested svg {width:18px;height:18px}
+  [data-screen=confirm] #site {font-size:16px}
+  #privacy,#agreement,aside {font-size:14px;line-height:1.6}
+  .controls {gap:8px}
   #download {width:100%}
   #open,#download:not([hidden])~button {flex:1}
-  .controls>* {padding-inline:12px}
+  .controls>* {padding-inline:10px}
+  #buttons button {font-size:12px;padding-inline:5px}
+  #buttons svg {display:none}
+  #fullscreen svg {display:block}
+}
+@media(max-width:359px){
+  [data-screen=viewing] header {--pad:4px}
+  #actions {gap:0}
+  #tools {gap:1px;font-size:12px}
+  #java,#sessionMode {padding-inline:3px;gap:3px}
+  #buttons button {padding-inline:2px;letter-spacing:-.02em}
 }
 @media(max-height:720px){
-  main {padding-block:clamp(22px,6vh,44px)}
-  #manual {margin-block:16px 12px}
-  .controls {margin-top:20px}
+  main {padding-block:20px}
+  #requested,#versions,#installation,#addressForm {margin-top:14px}
+  #manual,#modes {margin-bottom:12px}
+  #modes {padding-bottom:12px}
+  .controls,#addressForm:not([hidden])~details {margin-top:18px}
+}
+
+/* Line heights also track Chrome's minimum font size when the window is wide. */
+@container toolbar (width < 49lh){
+  #buttons {grid-column:1/-1;justify-self:end;min-width:0;flex-wrap:wrap}
+}
+@container toolbar (width < 41lh){
+  #panel:has(#siteDetails:not([hidden])) {align-items:flex-start}
+  #siteDetails {grid-template-columns:minmax(0,max-content) minmax(0,max-content) minmax(4.75lh,1fr)}
+  .siteSummary {grid-column:1/-1}
+  #siteFeedback {grid-area:2/3;text-align:start;justify-self:start}
+}
+@container toolbar (width < 21lh){
+  #siteDetails {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:6px}
+  .siteSummary,.siteSummary > div:first-child {display:contents}
+  #siteFeedback {grid-area:1/2;text-align:end;justify-self:end}
+  #siteAddress,#modeSummary,#siteHelp {grid-column:1/-1;margin:0}
+  #modeSummary {display:grid;gap:2px}
+  #modeSummary > span {justify-content:space-between}
+  .siteActions button {padding-inline:5px;align-self:stretch}
+  #copySite[hidden]+#newTab {grid-column:1/-1;justify-self:start}
+}
+@container toolbar (width < 13lh){
+  [data-screen=viewing] #status {flex-basis:5lh}
+  #tools button,#buttons button,#dismiss {line-height:1.25;padding-block:2px}
+  #buttons button:not(#fullscreen) {flex:1 0 40%;white-space:normal}
+  #buttons button#popups {flex-basis:70%}
+  #panel:has(#siteDetails:not([hidden])) {flex-wrap:wrap;gap:4px;padding-block:5px}
+  #siteDetails {flex-basis:100%;line-height:1.35;row-gap:2px}
+  #siteDetails:not([hidden])~#dismiss {margin-left:auto}
+  #siteFeedback,#modeSummary,#siteAddress {line-height:1.3}
+  .siteActions button {grid-column:1/-1;line-height:1.25}
+}
+@media(prefers-color-scheme:dark){
+  :root {
+    --paper:#191e27; --bar:#242e3f; --tab-line:#42516a; --line:#384559;
+    --ink:#f2f5fc; --copy:#d8dfeb; --muted:#b0bfd5; --edge:#728199; --disabled:#8291a9;
+    --accent:#90b5ff; --primary-ink:#0a214b; --hover:#b2ccff; --tint:#242f42; --pressed:#183e77;
+    --ok:#5bd5aa; --warn:#ffcd87; --amber:#ffbd63; --error:#ffaba3; --danger:#4a2426;
+  }
 }
 @media(forced-colors:active){
-  button,a {border-color:ButtonText}
-  #popups[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+  header,#panel {border-color:CanvasText}
+  .brand::before,.brand::after {display:none}
+  button,a,#origin,#sessionMode,#choices button,#dismiss,#endNow,#focus:enabled,.siteActions button,#attach:disabled {border-color:ButtonText}
+  #siteAddress,#modeSummary b {color:CanvasText}
+  #siteFeedback:not(:empty) {text-decoration:underline}
+  header button[aria-pressed=true],header button[aria-expanded=true] {border-color:Highlight;text-decoration:underline}
+  :focus-visible {outline-color:Highlight}
   [data-screen] #status::before {background:CanvasText}
   [data-screen] #requested svg,aside svg {color:CanvasText}
 }

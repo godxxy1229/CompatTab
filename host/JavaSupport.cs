@@ -22,13 +22,18 @@ namespace CompatTab
         static readonly string[] Plugins={
             "{8AD9C840-044E-11D1-B3E9-00805F499D93}","{CAFEEFAC-FFFF-FFFF-FFFF-ABCDEFFEDCBA}"};
 
+        static Lazy<Regex> Pattern(string expression)
+        {
+            return new Lazy<Regex>(()=>new Regex(expression,Plain));
+        }
+
         // DEC7 is the Java Deployment Toolkit. Pages use it to look up Java versions
         // and it does not embed an applet.
-        static readonly Regex PluginClass=new Regex(@"^clsid:\s*\{?(?:8AD9C840-044E-11D1-B3E9-00805F499D93|"+
-            @"CAFEEFAC-(?!DEC7-)[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-ABCDEFFEDCB[A-C])\}?\z",Plain);
-        static readonly Regex AppletType=new Regex(@"^application/x-java-(?:applet|bean)\s*(?:;|\z)",Plain);
-        static readonly Regex AppletParam=new Regex(@"^(?:java_)?code\z|^jnlp_href\z",Plain);
-        static readonly Regex LocalPath=new Regex(@"^[a-z]:\\[^<>:""/|?*\x00-\x1f]+\z",Plain);
+        static readonly Lazy<Regex> PluginClass=Pattern(@"^clsid:\s*\{?(?:8AD9C840-044E-11D1-B3E9-00805F499D93|"+
+            @"CAFEEFAC-(?!DEC7-)[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-ABCDEFFEDCB[A-C])\}?\z");
+        static readonly Lazy<Regex> AppletType=Pattern(@"^application/x-java-(?:applet|bean)\s*(?:;|\z)");
+        static readonly Lazy<Regex> AppletParam=Pattern(@"^(?:java_)?code\z|^jnlp_href\z");
+        static readonly Lazy<Regex> LocalPath=Pattern(@"^[a-z]:\\[^<>:""/|?*\x00-\x1f]+\z");
 
         // The start of IHTMLElement4 and IHTMLDOMAttribute, in vtable order. The attribute node
         // holds the value written in the page. getAttribute never returns the type of an embed tag.
@@ -98,8 +103,10 @@ namespace CompatTab
                     }
                 }
                 catch (Exception) { }
+                // All tags and frames share this limit. No later match can be inspected.
+                if (budget.Elements<=0) return;
             }
-            if (depth>=MaxDepth) return;
+            if (depth>=MaxDepth || budget.Frames<=0) return;
             HtmlWindowCollection frames=document.Window.Frames;
             int total=frames.Count;
             for (int i=0;i<total && budget.Frames-->0;i++)
@@ -112,6 +119,7 @@ namespace CompatTab
                     if (budget.Required.HasValue) return;
                 }
                 catch (Exception) { }
+                if (budget.Elements<=0) return;
             }
         }
 
@@ -124,11 +132,15 @@ namespace CompatTab
                 HtmlElementCollection list=element.GetElementsByTagName("param");
                 int count=list.Count;
                 for (int i=0;i<count && budget.Elements-->0;i++)
-                    if (AppletParam.IsMatch(Read(list[i],"name"))) return true;
+                    if (AppletParam.Value.IsMatch(Read(list[i],"name"))) return true;
                 return false;
             }
             string cls=tag=="object" ? Read(element,"classid") : "";
-            if (cls==null || !IsApplet(cls,Read(element,"type"))) return false;
+            // Reject unrelated controls before another COM call. For possible matches,
+            // still skip the element if its type can no longer be read.
+            if (cls==null || (cls!="" && !IsApplet(cls,""))) return false;
+            string type=Read(element,"type");
+            if (cls=="" && !IsApplet(cls,type)) return false;
             // Only an allowlisted Java CLSID can become a registry key. Keep
             // the two generic IDs on the existing shared registration path.
             if (cls.StartsWith("clsid:",StringComparison.OrdinalIgnoreCase))
@@ -144,8 +156,8 @@ namespace CompatTab
         internal static bool IsApplet(string classid,string type)
         {
             if (classid!="")
-                return PluginClass.IsMatch(classid) || classid.StartsWith("java:",StringComparison.OrdinalIgnoreCase);
-            return AppletType.IsMatch(type);
+                return PluginClass.Value.IsMatch(classid) || classid.StartsWith("java:",StringComparison.OrdinalIgnoreCase);
+            return AppletType.Value.IsMatch(type);
         }
 
         static string Read(HtmlElement element,string name)
@@ -206,7 +218,7 @@ namespace CompatTab
         {
             path=path.Trim();
             if (path.Length>1 && path[0]=='"' && path[path.Length-1]=='"') path=path.Substring(1,path.Length-2);
-            if (path.Length>=260 || !LocalPath.IsMatch(path)) return null;
+            if (path.Length>=260 || !LocalPath.Value.IsMatch(path)) return null;
             DriveType drive=new DriveInfo(path.Substring(0,1)).DriveType;
             if (drive!=DriveType.Fixed && drive!=DriveType.Removable && drive!=DriveType.Ram) return null;
             try

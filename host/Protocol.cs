@@ -71,7 +71,7 @@ namespace CompatTab
                     if (cmd.width < 0 || cmd.width > 32768 || cmd.height < 0 ||
                         cmd.height > 32768 || cmd.bar < 1 || cmd.bar > 4096) throw new InvalidDataException();
                     break;
-                case "back": case "forward": case "reload": case "detach": case "focus":
+                case "back": case "forward": case "reload": case "detach": case "focus": case "attach":
                 case "allowPopups": case "denyPopups": case "fullscreen":
                     if (obj.Count != 1) throw new InvalidDataException();
                     break;

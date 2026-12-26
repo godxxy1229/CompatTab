@@ -17,7 +17,7 @@ function server(side){
     if(url.pathname==="/redirect"){
       res.writeHead(302,{Location:address(second)+"redirected"});res.end();return;
     }
-    const body=url.pathname==="/" ? '<iframe src="/frame"></iframe><a id="popup" href="/popup" target="_blank">Open</a>'+
+    const body=url.pathname==="/" ? '<input id="draft"><iframe src="/frame"></iframe><a id="popup" href="/popup" target="_blank">Open</a>'+
       '<a id="allowed" href="/accepted" target="_blank">Allowed</a><a id="blank" href="about:blank" target="_blank">Blank</a>'
       : url.pathname==="/accepted" ? '<script src="/unsupported.js"></script><script>document.title="Next script ran";</script>' : "Page";
     if(url.pathname==="/unsupported.js") {
@@ -43,10 +43,12 @@ async function run(){
   console.log("Observed fixture requests",requests.join(", "));
   assert.equal(code,0);
   const states=[];
+  const refusals=[];
   while(offset<out.length){
     const length=out.readUInt32LE(offset);offset+=4;
     const msg=JSON.parse(out.toString("utf8",offset,offset+length));offset+=length;
     if(msg.type==="state")states.push(msg);
+    if(msg.type==="attachFailed")refusals.push(states.length);
   }
   assert(!requests.includes("second/unapproved"));
   assert(!requests.includes("first/popup"));
@@ -60,6 +62,22 @@ async function run(){
   assert(states.some(s=>s.page==="ready"));
   assert(states.every(s=>s.supportsFullscreen===true && typeof s.fullscreen==="boolean"));
   assert.equal(states.some(s=>s.fullscreen),visible);
+  if(visible) {
+    // Four preflight refusals, four resizes (including minimized and off-screen) and a tab move.
+    assert.equal(refusals.length,9);
+    assert(refusals[0]>0 && states.slice(refusals[0]-1,refusals.at(-1)).every(s=>s.window && s.shown),
+      "a refused return must not publish a temporary attached or hidden state");
+    console.log("PASS interrupted returns publish no intermediate window state");
+    assert(states.some(s=>s.window&&s.canAttach===true));
+    assert(states.every(s=>s.window||!s.canAttach));
+    assert(states.some((s,i)=>i>0&&!s.window&&s.shown&&states[i-1].window),"viewer returns to tab");
+    assert.equal(states.at(-1).window,true);
+    assert.equal(states.at(-1).canAttach,false,"no return offered after the main page closes");
+    const notice=states.findIndex((s,i)=>s.page==="popup"&&!s.popups&&states[i-1]?.page==="blocked");
+    assert.ok(notice>0&&states[notice+1].page==="blocked"&&states[notice+1].popups,
+      "changing pop-up permission restores the real page status");
+    console.log("PASS pop-up notice restores the previous status");
+  }
   if(requests.includes("second/redirected"))assert(states.some(s=>s.page==="unverified"));
   console.log("PASS origin-only updates and frame boundaries, redirect requested:",requests.includes("second/redirected"));
 }

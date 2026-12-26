@@ -12,6 +12,10 @@ for (const el of document.querySelectorAll("[data-tip]")) {
 }
 if (CONFIG.download) $("download").href=CONFIG.download;
 let identity, selected=false, pending=null, port=null, state="", timer, lastLayout, allowPopups=false;
+let launchId=0, selectionId=0, siteAction=0, currentOrigin="", lastView=null;
+let launchMoves;
+let moved=false, attaching=false, attachTimer, missedHandoff=false;
+let siteTrigger="origin";
 // Set for one connection when the app asks before it opens another site. Older apps never do.
 let approvals=false;
 // IE modes with their own app registration. The choice belongs to this tab and is never stored.
@@ -19,13 +23,21 @@ const MODES=[11,10,9,8,7];
 let modes=[], mode=0, opened=null, trial=null, java="", panel="";
 const warnings=new Set(["timeout","blocked","popup","unverified","unsupported"]);
 const stages=new Set(["loading","ready","closed",...warnings]);
-function status(text,warn=false) {
-  $("status").textContent=text;
+function setText(id,value) {
+  const node=$(id);
+  if (node.textContent!==value) node.textContent=value;
+}
+function status(text,warn=false,actionable=false) {
+  const button=$("statusAction");
+  setText("statusText",actionable?"":text);
+  setText("statusAction",actionable?text:"");
+  if (button.hidden===actionable) button.hidden=!actionable;
   $("status").classList.toggle("warn",warn);
 }
 function disconnect() {
   clearTimeout(timer);
   clearTimeout(resumeTimer);
+  resetSession();
   stopTrial();
   const previous=port;
   port=null;
@@ -34,6 +46,22 @@ function disconnect() {
   mode=0;
   opened=null;
   previous?.disconnect();
+}
+function stopAttach() {
+  clearTimeout(attachTimer);
+  attaching=$("attach").disabled=false;
+  $("attachError").hidden=true;
+}
+function resetSession() {
+  stopAttach();
+  moved=false;
+  $("attach").hidden=true;
+  currentOrigin="";
+  lastView=null;
+  $("siteAddress").textContent=$("originText").textContent=$("origin").title="";
+  $("origin").removeAttribute("aria-label");
+  guidance("");
+  clearFeedback();
 }
 function screen(next,version) {
   stopTrial();
@@ -50,10 +78,9 @@ function screen(next,version) {
   $("platformLabel").textContent=t(form?"localViewer":"windows");
   $("controlNotice").textContent=t("controlWarning");
   document.querySelector("aside").hidden=!form;
-  $("originText").textContent=$("origin").title="";
   $("heading").textContent=t(form ? pending?"confirmTitle":"heading" :
     next==="checking"?"checking":next==="stopped"?"failureTitle":next+"Title");
-  $("description").textContent=form ? t("intro") : t(next==="stopped"?"failureOpen":next+"Info");
+  $("description").textContent=form ? t(missedHandoff?"handoffFailed":"intro") : t(next==="stopped"?"failureOpen":next+"Info");
   $("description").hidden=confirming;
   $("scope").hidden=!confirming;
   $("scope").textContent=t(approvals?"originHintApproved":"originHint");
@@ -73,6 +100,7 @@ function screen(next,version) {
   $("retry").textContent=t(install?"retry":"reconnect");
   $("retry").classList.toggle("primary",!install||!CONFIG.download);
   $("cancel").hidden=!pending;
+  $("cancel").textContent=t(confirming?"editAddress":"cancel");
   $("open").hidden=$("addressForm").hidden=!form;
   $("manual").hidden=!!pending;
   $("modes").hidden=!modes.length;
@@ -83,29 +111,55 @@ function screen(next,version) {
   if (form && !pending) $("url").focus();
   else $("heading").focus({preventScroll:true});
 }
+let measuredScale, scaleQuery;
 function geometry() {
+  // Moving between monitors can change physical pixels without a CSS resize.
+  // Re-arm on every new scale, including changes first reported by the app.
+  if (measuredScale!==devicePixelRatio) {
+    measuredScale=devicePixelRatio;
+    scaleQuery?.removeEventListener("change",layout);
+    scaleQuery=matchMedia("(resolution: "+measuredScale+"dppx)");
+    scaleQuery.addEventListener("change",layout);
+  }
   // On Windows a full-screen viewer completely covers Chrome. Chrome then
   // reports document.hidden even though this tab is still selected. The tabs
   // API tracks real tab changes, and the host checks minimization separately.
   return {type:"layout", visible:selected,
-    width:Math.round(innerWidth*devicePixelRatio),height:Math.round(innerHeight*devicePixelRatio),
-    bar:Math.ceil(document.querySelector("header").getBoundingClientRect().height*devicePixelRatio)};
+    width:Math.round(innerWidth*measuredScale),height:Math.round(innerHeight*measuredScale),
+    bar:Math.ceil(document.querySelector("header").getBoundingClientRect().height*measuredScale)};
 }
 function send(command) {
-  if (!port) return;
-  try { port.postMessage(command); }
-  catch { screen(state==="viewing"?"stopped":"failure"); }
+  if (!port) return false;
+  try { port.postMessage(command); return true; }
+  catch { screen(state==="viewing"?"stopped":"failure"); return false; }
 }
 function layout() {
   if (state!=="viewing") return;
-  const cmd=geometry(), key=JSON.stringify(cmd);
-  if (lastLayout!==key) {lastLayout=key;send(cmd);}
+  const cmd=geometry();
+  if (lastLayout.visible===cmd.visible && lastLayout.width===cmd.width &&
+    lastLayout.height===cmd.height && lastLayout.bar===cmd.bar) return;
+  lastLayout=cmd;
+  send(cmd);
 }
 function popupState(allowed) {
   allowPopups=allowed;
   $("popups").setAttribute("aria-pressed",String(allowed));
   $("popups").title=t(allowed?"popupBlockHint":approvals?"popupHintApproved":"popupHint");
   $("popupLabel").textContent=t(allowed?"popupOn":"popupOff");
+  if (panel==="modeConfirm") setText("panelText",t(allowed?"modeConfirmPopups":"modeConfirm"));
+}
+function guidance(page,supported) {
+  const popup=page==="popup", slow=page==="timeout";
+  const help=popup ? t(!supported?"popupsUnavailableHelp":allowPopups?"popupLimitHelp":"popupHelp") :
+    slow ? t("timeoutHelp") : "";
+  if ($("status").title===help) return;
+  $("status").title=help;
+  setText("siteHelp",help);
+  $("siteHelp").hidden=!help;
+  // Make the same next step available from its control, even with the panel closed.
+  $("popups").removeAttribute("aria-describedby");
+  $("reload").removeAttribute("aria-describedby");
+  if (slow || (popup && supported)) $(popup?"popups":"reload").setAttribute("aria-describedby","siteHelp");
 }
 // Older apps leave supportsFullscreen out and reject the command. F11 and Esc belong to Chrome and the app.
 function fullscreenState(available,active) {
@@ -142,13 +196,22 @@ function accept(msg) {
 }
 // This row is part of the header, so the native viewer moves down and never covers it.
 function showPanel(name) {
+  if (panel==="siteInfo") clearFeedback();
   panel=name;
-  const checking=name==="checking", asking=name==="modeConfirm", choosing=name==="modeLabel";
+  const checking=name==="checking", asking=name==="modeConfirm", choosing=name==="modeLabel", ending=name==="stopConfirm";
   $("panel").hidden=!name;
-  $("panelText").textContent=name ? t(name) : "";
+  $("panelText").textContent=name ? t(asking&&allowPopups?"modeConfirmPopups":name) : "";
+  $("panelText").hidden=name==="siteInfo";
+  $("origin").setAttribute("aria-expanded",String(name==="siteInfo"));
+  $("statusAction").setAttribute("aria-expanded",String(name==="siteInfo"));
+  $("statusAction").disabled=$("origin").disabled=checking;
+  $("siteDetails").hidden=name!=="siteInfo";
+  if (name==="siteInfo") siteDetails();
   $("reopen").hidden=!asking;
+  $("stop").setAttribute("aria-expanded",String(ending));
+  $("endNow").hidden=!ending;
   $("choices").hidden=!choosing;
-  $("dismiss").textContent=t(asking||checking||choosing ? "cancel" : "dismiss");
+  $("dismiss").textContent=t(ending?"keepViewing":asking||checking||choosing?"cancel":"dismiss");
   $("sessionMode").disabled=$("java").disabled=checking;
   if (!asking && !checking) $("sessionMode").value=String(mode);
   $("java").setAttribute("aria-expanded",String(name.startsWith("java")));
@@ -191,32 +254,102 @@ function showOrigin(value) {
     const url=new URL(value);
     if (!/^https?:$/.test(url.protocol) || url.origin!==value) return;
     $("originText").textContent=$("origin").title=value;
+    $("origin").setAttribute("aria-label",t("siteInfo")+" · "+value);
     document.title="CompatTab · "+url.host;
+    return value;
   } catch {} // Keep the last confirmed site.
 }
+function clearFeedback() {
+  siteAction++;
+  $("siteFeedback").textContent="";
+}
+function siteDetails() {
+  const actual=lastView?.mode;
+  setText("siteLabel",t(currentOrigin?"currentSite":"requested"));
+  // A page may finish loading while the user is selecting this address.
+  setText("siteAddress",currentOrigin||$("origin").title);
+  $("copySite").hidden=!currentOrigin;
+  $("chosenRow").hidden=!modes.length;
+  setText("chosenMode",mode?"IE "+mode:t("modeDefault"));
+  $("actualRow").hidden=!actual;
+  setText("actualMode",actual?"IE "+actual:"");
+}
+function attachFailed() {
+  if (!attaching) return;
+  stopAttach();
+  $("attachError").hidden=false;
+  // Disabling the pending button moves focus to the body. Leave an intervening
+  // click or Tab key alone when the reply takes a while.
+  if (document.activeElement===document.body) $("attach").focus({preventScroll:true});
+}
 function showState(msg) {
-  const switchingWindow=["detach","fullscreen"].includes(document.activeElement?.id) && msg.window;
-  showOrigin(msg.origin);
-  $("back").disabled=!msg.back;
-  $("forward").disabled=!msg.forward;
-  $("detach").hidden=!!msg.window;
-  $("focus").hidden=!msg.window;
-  fullscreenState(msg.supportsFullscreen===true && !msg.window,msg.fullscreen===true);
-  if (switchingWindow) $("focus").focus({preventScroll:true});
-  $("popups").disabled=!msg.supportsPopups;
-  popupState(!!msg.popups);
-  javaState(msg.java);
-  status((msg.mode?"IE "+msg.mode+" · ":"")+t(stages.has(msg.page)?msg.page:"loading"),
-    warnings.has(msg.page));
-  document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
-  $("sessionTitle").textContent=t(msg.window?"windowTitle":msg.page==="loading"?"loading":"hiddenTitle");
-  $("detail").textContent=msg.window?t("windowInfo"):msg.page==="loading"?"":t("hiddenInfo");
-  layout();
+  // Keep the last rendered values. IE can emit several notifications for a single
+  // navigation. ResizeObserver handles actual changes to toolbar height.
+  const previous=lastView;
+  let originChanged=false;
+  // The app initializes CurrentSite from the request, even if the first page
+  // times out. A different origin is reported only after a committed navigation.
+  if (approvals && msg.origin!==currentOrigin &&
+      (currentOrigin || msg.page==="ready" || msg.origin!==$("origin").title)) {
+    const origin=showOrigin(msg.origin);
+    if (origin) {
+      currentOrigin=origin;
+      clearFeedback();
+      originChanged=true;
+    }
+  }
+  const changed=key=>!previous || previous[key]!==msg[key];
+  const windowChanged=changed("window"), visibilityChanged=windowChanged || changed("shown");
+  const obscured=!msg.window && msg.shown===false && !msg.fullscreen;
+  const focus=windowChanged ? document.activeElement?.id : "";
+  if (visibilityChanged) document.body.dataset.overlay=String(!!msg.shown&&!msg.window);
+  if (changed("back")) $("back").disabled=!msg.back;
+  if (changed("forward")) $("forward").disabled=!msg.forward;
+  if (windowChanged) {
+    $("detach").hidden=!!msg.window;
+    $("focus").hidden=!msg.window;
+    if (msg.window && ["detach","fullscreen"].includes(focus)) $("focus").focus({preventScroll:true});
+    const returning=attaching && (focus==="attach" || document.activeElement===document.body);
+    if (!msg.window && (focus==="focus" || returning)) $("detach").focus({preventScroll:true});
+  }
+  if (windowChanged || changed("canAttach")) {
+    $("attach").hidden=msg.window!==true || msg.canAttach!==true || moved;
+    if ($("attach").hidden) stopAttach();
+  }
+  if (windowChanged || changed("supportsFullscreen") || changed("fullscreen"))
+    fullscreenState(msg.supportsFullscreen===true && !msg.window,msg.fullscreen===true);
+  if (visibilityChanged || changed("fullscreen")) {
+    if (obscured && document.activeElement===$("fullscreen")) $("detach").focus({preventScroll:true});
+    $("fullscreen").disabled=obscured;
+  }
+  if (changed("supportsPopups")) $("popups").disabled=!msg.supportsPopups;
+  if (changed("popups")) popupState(!!msg.popups);
+  if (changed("java")) javaState(msg.java);
+  if (visibilityChanged || changed("mode") || changed("page") || changed("popups") ||
+      changed("supportsPopups") || changed("fullscreen")) {
+    let key=stages.has(msg.page)?msg.page:"loading";
+    if (key==="popup") key=!msg.supportsPopups?"popupsUnavailable":allowPopups?"popupFailed":"popup";
+    if (key==="ready" && obscured) key="smallWindow";
+    status((msg.mode?"IE "+msg.mode+" · ":"")+t(key),warnings.has(msg.page)||key==="smallWindow",
+      msg.page==="popup" || msg.page==="timeout");
+    guidance(msg.page,msg.supportsPopups);
+  }
+  if (windowChanged || changed("page")) {
+    const stopped=["blocked","unsupported","unverified"].includes(msg.page);
+    setText("sessionTitle",t(msg.window?"windowTitle":stopped?msg.page:msg.page==="loading"?"loading":"hiddenTitle"));
+    setText("detail",msg.window?t("windowInfo"):msg.page==="loading"?"":t("hiddenInfo"));
+  }
+  lastView=msg;
+  if (panel==="siteInfo" && (originChanged || changed("mode"))) siteDetails();
+  // A monitor change can reach the Windows viewer before Chrome reports it.
+  if (visibilityChanged && obscured && selected && measuredScale!==devicePixelRatio) layout();
 }
 function start(target) {
   if (state!=="ready" || !port) return;
+  resetSession();
   state="viewing";
   document.body.dataset.screen="viewing";
+  document.body.dataset.overlay="false";
   pending=null;
   // Only another IE mode needs the address again. It stays in memory until the session ends.
   opened=modes.length ? target : null;
@@ -237,12 +370,16 @@ function start(target) {
   // Leave Enter unbound while the user is still releasing the Open key.
   document.querySelector("header").focus({preventScroll:true});
   const first=geometry();
-  lastLayout=JSON.stringify(first);
+  lastLayout=first;
   timer=setTimeout(()=>screen("stopped"),15000);
   const open={...first,type:"open",url:target.href,confirmed:!target.local};
   // Older apps reject an open message with any extra field.
   if (approvals) open.navigation=1;
-  send(open);
+  // A mode check can still fail or be cancelled. Remember first use only
+  // after the selected app accepted the connection and we posted the address.
+  if (send(open) && !accepted()) {
+    try { localStorage.setItem("confirmed.v1","1"); } catch {}
+  }
 }
 function accepted() {
   try { return localStorage.getItem("confirmed.v1")==="1"; } catch { return false; }
@@ -257,6 +394,7 @@ function stopTrial() {
 // until it has proved its version and mode, so a failure leaves the open page and its input alone.
 function tryMode(next,target) {
   stopTrial();
+  if (identity?.windowId===null) return failMode();
   if (next && !modes.includes(next)) return failMode();
   try {
     trial={mode:next,target,port:connect(next),timer:setTimeout(failMode,8000)};
@@ -303,6 +441,7 @@ function connect(next,shortcut=false) {
       screen(result,result==="update"?msg.version:"");
       if (result==="ready" && shortcut && pending?.local && accepted()) start(pending);
     } else if (state==="viewing" && msg?.type==="state") showState(msg);
+    else if (state==="viewing" && msg?.type==="attachFailed") attachFailed();
     else if (state==="viewing" && msg?.type==="close") check();
     else screen(state==="viewing"?"stopped":"mismatch");
   });
@@ -311,6 +450,7 @@ function connect(next,shortcut=false) {
 function check(shortcut=false) {
   disconnect();
   screen("checking");
+  if (identity?.windowId===null) return; // onAttached will reconnect using the new parent.
   try {
     port=connect(0,shortcut);
     timer=setTimeout(()=>screen("failure"),8000);
@@ -328,10 +468,10 @@ $("addressForm").onsubmit=e=>{
     $("url").focus();
     return;
   }
-  try { localStorage.setItem("confirmed.v1","1"); } catch {}
   const next=Number($("mode").value);
   if (!modes.includes(next)) return start(target);
   screen("checking");
+  $("cancel").hidden=false;
   tryMode(next,target);
 };
 function clearAddressError() {
@@ -339,7 +479,13 @@ function clearAddressError() {
   $("url").removeAttribute("aria-invalid");
   $("url").removeAttribute("aria-describedby");
 }
-$("url").oninput=clearAddressError;
+$("url").oninput=()=>{
+  if (missedHandoff) {
+    missedHandoff=false;
+    $("description").textContent=t("intro");
+  }
+  clearAddressError();
+};
 $("cancel").onclick=()=>{
   pending=null;
   // The first connection is still open while another IE mode is being checked.
@@ -347,16 +493,40 @@ $("cancel").onclick=()=>{
   else screen(state,$("current").textContent);
 };
 $("retry").onclick=()=>check();
-for (const type of ["back","forward","reload","fullscreen","detach","focus"]) $(type).onclick=()=>send({type});
+for (const type of ["back","forward","fullscreen","detach","focus"]) $(type).onclick=()=>send({type});
+$("reload").onclick=event=>{
+  if (event.detail>1) return;
+  send({type:"reload"});
+};
 $("popups").onclick=()=>send({type:allowPopups?"denyPopups":"allowPopups"});
-$("stop").onclick=()=>check();
+$("stop").onclick=()=>{
+  if (state!=="viewing") return;
+  if (panel==="stopConfirm") return dismissPanel();
+  // Never let a pending mode handshake replace the document during confirmation.
+  stopTrial();
+  showPanel("stopConfirm");
+  $("dismiss").focus({preventScroll:true});
+};
+$("endNow").onclick=()=>{
+  if (state==="viewing" && panel==="stopConfirm") check();
+};
+// Moving on to another action withdraws the destructive choice.
+document.addEventListener("click",event=>{
+  if (panel==="stopConfirm" && !event.target.closest("#panel,#stop")) showPanel("");
+},true);
 $("mode").onchange=()=>{ $("modeError").hidden=true; };
 // Arrow keys change a closed list one step at a time, so keep the focus there.
 $("sessionMode").onchange=askMode;
 $("sessionMode").onmousedown=event=>{ if (event.button===0) openModes(event); };
 $("sessionMode").onkeydown=event=>{
+  if (event.defaultPrevented) return;
   if (["Enter"," ","F4"].includes(event.key) || (event.altKey && ["ArrowDown","ArrowUp"].includes(event.key))) openModes(event);
 };
+// Focus can move from Cancel to the address field or from a mode to Reopen.
+// Require a fresh press before activating the next control in the extension.
+window.addEventListener("keydown",event=>{
+  if (event.repeat && event.key==="Enter" && !event.isComposing) event.preventDefault();
+},true);
 $("reopen").onclick=()=>{
   if (state!=="viewing" || !opened || panel!=="modeConfirm") return;
   showPanel("checking");
@@ -364,36 +534,111 @@ $("reopen").onclick=()=>{
   tryMode(Number($("sessionMode").value),opened);
 };
 $("java").onclick=()=>showPanel(panel.startsWith("java") ? "" : javaInfo());
-$("dismiss").onclick=()=>{
-  const origin=$(panel.startsWith("java") ? "java" : "sessionMode");
+$("statusAction").onclick=$("origin").onclick=event=>{
+  if (panel==="siteInfo") return dismissPanel();
+  siteTrigger=event.currentTarget.id;
+  showPanel("siteInfo");
+};
+$("copySite").onclick=async()=>{
+  // Never copy a path, credentials, the starting URL, or an unconfirmed site.
+  if (!currentOrigin || panel!=="siteInfo") return;
+  const action=++siteAction;
+  try {
+    await navigator.clipboard.writeText(currentOrigin);
+    if (action===siteAction) $("siteFeedback").textContent=t("copied");
+  } catch {
+    if (action!==siteAction) return;
+    window.getSelection()?.selectAllChildren($("siteAddress"));
+    $("siteFeedback").textContent=t("copyHint");
+  }
+};
+$("newTab").onclick=async()=>{
+  const button=$("newTab");
+  if (panel!=="siteInfo" || button.getAttribute("aria-disabled")==="true") return;
+  // Keep keyboard focus and guard the request even if the panel is reopened.
+  button.setAttribute("aria-disabled","true");
+  $("siteFeedback").textContent="";
+  const action=++siteAction;
+  try {
+    await chrome.tabs.create({url:chrome.runtime.getURL("viewer.html")});
+    if (action===siteAction) dismissPanel();
+  } catch {
+    if (action===siteAction) $("siteFeedback").textContent=t("newTabFailed");
+  } finally {
+    button.removeAttribute("aria-disabled");
+  }
+};
+$("attach").onclick=()=>{
+  if (state!=="viewing" || attaching || moved || $("attach").hidden) return;
+  $("attachError").hidden=true;
+  attaching=$("attach").disabled=true;
+  attachTimer=setTimeout(attachFailed,8000);
+  layout();
+  send({type:"attach"});
+};
+function dismissPanel() {
+  const trigger=$(panel==="siteInfo" ? siteTrigger : panel==="stopConfirm" ? "stop" :
+    panel.startsWith("java") ? "java" : "sessionMode");
   stopTrial();
   showPanel("");
-  origin.focus();
-};
+  (trigger.hidden?$("origin"):trigger).focus();
+}
+$("dismiss").onclick=dismissPanel;
+window.addEventListener("keydown",event=>{
+  if (event.key!=="Escape" || event.defaultPrevented || event.isComposing || !panel) return;
+  event.preventDefault();
+  dismissPanel();
+});
+// The port belongs to the Chrome window that created it. Invalidate any
+// unfinished handshake as soon as the tab starts moving, even if a reply
+// arrives before Chrome tells us which window the tab has joined.
+function leaveWindow() {
+  if (identity.windowId===null) return;
+  launchMoves?.add(identity.id);
+  identity.windowId=null;
+  selectionId++;
+  selected=false;
+  clearTimeout(resumeTimer);
+  if (state==="viewing") {
+    moved=true;
+    stopAttach();
+    $("attach").hidden=true;
+    if (trial || panel==="stopConfirm") { stopTrial(); showPanel(""); }
+    send({type:"detach"});
+  } else if (state==="checking" || state==="ready") {
+    disconnect();
+    screen("checking");
+  }
+}
+chrome.tabs.onDetached.addListener((tabId,{oldWindowId})=>{
+  if (!identity) { selectionId++; launchMoves?.add(tabId); return; }
+  if (tabId===identity.id && oldWindowId===identity.windowId) leaveWindow();
+});
 chrome.tabs.onActivated.addListener(event=>{
-  if (identity && event.windowId===identity.windowId) {
+  if (!identity) { selectionId++; return; }
+  if (event.tabId===identity.id && event.windowId!==identity.windowId) return leaveWindow();
+  if (event.windowId===identity.windowId) {
+    selectionId++;
     selected=event.tabId===identity.id;
+    if (!selected && panel==="stopConfirm") dismissPanel();
     layout();
   }
 });
 chrome.tabs.onAttached.addListener((tabId,{newWindowId})=>{
-  if (!identity || tabId!==identity.id) return;
+  if (!identity) { selectionId++; launchMoves?.add(tabId); return; }
+  if (tabId!==identity.id) return;
+  leaveWindow();
   identity.windowId=newWindowId;
+  const selection=++selectionId;
   selected=!document.hidden;
   // Activation can precede attachment, including when the destination is minimized.
   chrome.tabs.getCurrent().then(tab=>{
-    if (tab && identity.windowId===newWindowId && tab.windowId===newWindowId) {
+    if (tab && selectionId===selection && identity?.windowId===newWindowId && tab.windowId===newWindowId) {
       selected=tab.active;
       layout();
     }
   }).catch(()=>{}); // Closing the tab invalidates the extension context.
-  // Chrome supplies the parent HWND when the native port is created. A live
-  // session can detach, but a still-unopened port must bind to the new window.
-  if (state==="viewing") {
-    if (trial) { stopTrial(); showPanel(""); }
-    send({type:"detach"});
-  }
-  else if (state==="checking" || state==="ready") check();
+  if (state==="checking" || state==="ready") check();
 });
 let resumeTimer;
 function resume() {
@@ -406,31 +651,62 @@ function resume() {
   },450);
 }
 for (const control of ["download","cancel","retry"]) {
-  $(control).addEventListener("pointerdown",()=>clearTimeout(resumeTimer));
+  for (const type of ["pointerdown","keydown"]) $(control).addEventListener(type,()=>clearTimeout(resumeTimer));
 }
 window.addEventListener("pagehide",()=>{
+  launchId++;
+  selectionId++;
+  identity=null;
+  launchMoves=null;
+  selected=false;
   pending=null;
-  $("url").value="";
+  missedHandoff=false;
+  $("site").textContent=$("url").value="";
   $("mode").value="0";
   state="";
   disconnect();
+  document.title="CompatTab";
+  showPanel("");
 });
 window.addEventListener("pageshow",event=>{
-  if (event.persisted) launch().catch(()=>screen("failure"));
+  if (event.persisted) launch();
 });
 window.addEventListener("resize",layout);
 window.addEventListener("focus",resume);
 document.addEventListener("visibilitychange",resume);
 new ResizeObserver(layout).observe(document.querySelector("header"));
 async function launch() {
-  if (location.hash) {
-    try { pending=parseTarget(await chrome.runtime.sendMessage("take")); } catch {}
-    history.replaceState(null,"",location.pathname);
+  const id=++launchId;
+  // A move may finish before either startup query resolves. Ask again only
+  // if this tab moved, without treating another tab's activation as a move.
+  const moves=launchMoves=new Set();
+  try {
+    if (location.hash) {
+      let address;
+      try { address=await chrome.runtime.sendMessage("take"); } catch {}
+      if (id!==launchId) return;
+      pending=parseTarget(address);
+      missedHandoff=!pending;
+      history.replaceState(null,"",location.pathname);
+    }
+    // An activation or window move may have overtaken this first snapshot.
+    // Once the tab ID is known, the normal listeners handle subsequent changes.
+    let seen, tab;
+    do {
+      seen=selectionId;
+      tab=await chrome.tabs.getCurrent();
+      if (id!==launchId) return;
+    } while (seen!==selectionId);
+    identity=tab;
+    selected=!!identity?.active;
+    const platform=await chrome.runtime.getPlatformInfo();
+    if (id!==launchId) return;
+    if (platform.os!=="win") {screen("unsupported");return;}
+    check(!moves.has(identity?.id));
+  } catch {
+    if (id===launchId) screen("failure");
+  } finally {
+    if (id===launchId) launchMoves=null;
   }
-  identity=await chrome.tabs.getCurrent();
-  selected=!!identity?.active;
-  const platform=await chrome.runtime.getPlatformInfo();
-  if (platform.os!=="win") {screen("unsupported");return;}
-  check(true);
 }
-launch().catch(()=>screen("failure"));
+launch();

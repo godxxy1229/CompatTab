@@ -1,0 +1,96 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'">
+<title>CompatTab</title><link rel="icon" href="ICON_DATA">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font:14px "Segoe UI","Malgun Gothic",system-ui,sans-serif;background:#f7f9fc;color:#162033}
+header,nav,aside,footer{display:flex;align-items:center}
+header{flex:none;flex-wrap:wrap;gap:8px 20px;padding:0 24px;background:#121e34;color:#fff;border-bottom:1px solid #263246}
+aside{gap:9px;font-size:13px;min-height:54px}
+aside strong{font-size:16px;letter-spacing:-.3px}aside span{color:#b8c9e2}aside b{font-weight:400;border-left:1px solid #425270;padding-left:10px;color:#cbd9f1}
+nav{margin:auto;gap:2px;flex-wrap:wrap}
+button,select{font:inherit;background:none;color:#cad7ed;border:0;min-height:44px;padding:0 13px;border-bottom:3px solid transparent;cursor:pointer}
+button:hover,button:focus-visible{color:#fff;background:#22344d}
+button[aria-pressed=true]{color:#fff;border-color:#7eaeff;font-weight:600}
+select{margin-left:auto;min-height:32px;font-size:13px;border:1px solid #50617e;border-radius:4px;padding:0 5px;color:white;background:#121e34}
+:focus-visible{outline:2px solid #adcfff;outline-offset:-2px}
+iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:white}
+footer{flex:none;min-height:34px;justify-content:center;background:#f8faff;border-top:1px solid #d6e0f1;color:#40577e;font-size:13px;gap:8px;padding:5px 16px;line-height:1.4}
+footer svg{flex:none}
+#label{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1020px){header{gap:0 10px;padding:0 14px}aside{min-height:42px}nav{order:3;flex-basis:100%}button{padding:0 9px;min-height:35px;font-size:13px}}
+@media(max-width:550px){aside{gap:6px}aside b{padding-left:6px}select{max-width:108px}header{padding:0 9px}nav{justify-content:space-between}button{font-size:12px;padding:0 3px}footer{font-size:12px;padding:4px 9px}}
+@media(max-width:360px){#version{display:none}}
+@media(prefers-color-scheme:dark){footer{border-color:#38485e;color:#c2d3ef;background:#121e34}iframe{background:#131d2c}}
+@media(forced-colors:active){button[aria-pressed=true]{border-color:Highlight;text-decoration:underline}}
+</style></head>
+<body>
+<header>
+<aside><img src="ICON_DATA" width="23" height="23" alt=""><strong>CompatTab</strong><span id="version"></span><b id="head"></b></aside>
+<nav id="links"></nav>
+<select id="lang"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh_CN">简体中文</option><option value="zh_TW">繁體中文</option></select>
+</header>
+<iframe id="preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" title="CompatTab" allow="clipboard-read 'none'; clipboard-write 'none'"></iframe>
+<footer><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7v5M8 4v1.5"/></svg><span id="label" role="status" aria-atomic="true"></span></footer>
+<script>
+function preview(data){
+  const get=id=>document.getElementById(id);
+  const host=get("preview");
+  const language=get("lang");
+  const label=get("label");
+  get("version").textContent=data.version;
+  let screen="start",token=0,restore=null;
+  const choices=["start","session","site","detached","setup"];
+  const create=document.createElement.bind(document);
+  const script=code=>"<script>"+code.replace(/<\/script/gi,"<\\/script")+"<"+"/script>";
+  function load(name,control) {
+    token++;
+    restore=control;
+    screen=name;
+    const locale=language.value,words=data.words[locale],strings=data.text[locale];
+    document.documentElement.lang=locale.replace("_","-");
+    document.title="CompatTab "+data.version+" · "+words.title;
+    get("head").textContent=words.title;
+    language.setAttribute("aria-label",words.language);
+    get("links").setAttribute("aria-label",words.title);
+    label.textContent=words.tip;
+    get("links").replaceChildren(...choices.map((key,i)=>{
+      const button=create("button");button.textContent=words[key];
+      button.setAttribute("aria-pressed",String((screen==="manual"?"start":screen)===key));
+      button.onclick=()=>{load(key,i);get("links").children[i].focus({preventScroll:true});};
+      return button;
+    }));
+    const site=data.site.replace("if(!words[name])name=\"en\";","name="+JSON.stringify(locale)+";");
+    const options=JSON.stringify({scenario:name,locale,version:data.version,strings:{...strings,intro:words.manual,copied:words.copyDemo},site,token});
+    const code="("+data.mock+")("+options+")";
+    host.title=words.title;
+    host.srcdoc=data.html.replace("</body>",()=>script(code)+script(data.config)+script(data.target)+script(data.viewer)+"</body>");
+  }
+  language.onchange=()=>load(screen,language);
+  window.addEventListener("message",e=>{
+    if(e.source!==host.contentWindow||!e.data?.preview||e.data.token!==token)return;
+    const key=e.data.event,words=data.words[language.value];
+    if(key==="screen"&&(choices.includes(e.data.screen)||e.data.screen==="manual")){
+      if(restore!=null) {
+        const target=restore===language?language:get("links").children[restore];
+        if([host,document.body,target].includes(document.activeElement))target.focus({preventScroll:true});
+        restore=null;
+      }
+      const hint=e.data.justInstalled?words.installed:words.tip;
+      if(label.textContent!==hint)label.textContent=hint;
+      screen=e.data.screen;
+      [...get("links").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(choices[i]===(screen==="manual"?"start":screen))));
+      return;
+    }
+    if(key==="manual")return load("manual");
+    if(key==="copied"||key==="window")label.textContent=words[key];
+  });
+  const user=navigator.language.toLowerCase();
+  language.value=/^zh-(tw|hk|mo|hant)/.test(user)?"zh_TW":user.startsWith("zh")?"zh_CN":
+    user.startsWith("ko")?"ko":user.startsWith("ja")?"ja":"en";
+  load(screen);
+}
+preview(/* PREVIEW_DATA */);
+</script>
+</body></html>

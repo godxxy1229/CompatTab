@@ -11,4 +11,20 @@ try {
     if ($LASTEXITCODE) {throw 'Test build failed'}
     & .\bin\Offline.exe
     if ($LASTEXITCODE) {throw 'Native checks failed'}
+    & $csc /nologo /platform:x86 /codepage:65001 /target:exe /reference:System.Web.Extensions.dll /out:bin\CommandPumpCheck.exe bin\ReleaseInfo.cs host\Target.cs host\Protocol.cs host\CommandPump.cs tests\CommandPump.cs
+    if ($LASTEXITCODE) {throw 'Command pump test build failed'}
+    & .\bin\CommandPumpCheck.exe
+    if ($LASTEXITCODE) {throw 'Command pump checks failed'}
+    & $csc /nologo /platform:x86 /codepage:65001 /target:exe /out:bin\GeometryCheck.exe host\WindowFinder.cs tests\WindowGeometry.cs
+    if ($LASTEXITCODE) {throw 'Window geometry test build failed'}
+    & .\bin\GeometryCheck.exe
+    if ($LASTEXITCODE) {throw 'Window geometry checks failed'}
+    & $csc /nologo /platform:x86 /codepage:65001 /target:exe /reference:System.Web.Extensions.dll /out:bin\ProfileCopyCheck.exe bin\ReleaseInfo.cs host\Target.cs host\Protocol.cs host\Profiles.cs host\Strings.cs tests\ProfileCopy.cs
+    if ($LASTEXITCODE) {throw 'Profile copy test build failed'}
+    & .\bin\ProfileCopyCheck.exe
+    if ($LASTEXITCODE) {throw 'Profile copy checks failed'}
+    & $csc /nologo /platform:x86 /codepage:65001 /target:exe /out:bin\LauncherCheck.exe host\Launcher.cs host\AppIcon.cs host\Target.cs host\Strings.cs tests\Launcher.cs
+    if ($LASTEXITCODE) {throw 'Launcher test build failed'}
+    & .\bin\LauncherCheck.exe
+    if ($LASTEXITCODE) {throw 'Launcher checks failed'}
 } finally { Pop-Location }

@@ -6,6 +6,7 @@
 //             the native window covers, directly below the extension header.
 // 02-confirm  The extension's own site confirmation.
 // 03-setup    The extension's own setup page, with the download link that the store package contains.
+// Each locale also checks setup with the unmodified, offline config. That check saves no picture.
 "use strict";
 const {chromium}=require(process.env.COMPATTAB_PLAYWRIGHT||"playwright");
 const assert=require("node:assert/strict");
@@ -79,7 +80,7 @@ function stub(options) {
   let lastError;
   window.chrome={
     i18n:{getMessage:key=>key==="@@ui_locale"?options.locale:options.messages[key]||""},
-    tabs:{onActivated:event(),onAttached:event(),getCurrent:async()=>({id:7,windowId:3,active:true})},
+    tabs:{onActivated:event(),onDetached:event(),onAttached:event(),getCurrent:async()=>({id:7,windowId:3,active:true})},
     runtime:{
       get lastError() {return lastError;},
       getPlatformInfo:async()=>({os:"win"}),
@@ -105,6 +106,9 @@ async function visit(locale,options,run) {
   const errors=[], outside=[];
   try {
     await context.route(url=>url.origin!==base,route=>{ outside.push(route.request().url()); return route.abort(); });
+    if (options.preview) await context.route(base+"/config.js",route=>route.fulfill({
+      path:path.join(folder,"config.js"),contentType:TYPES[".js"]
+    }));
     const page=await context.newPage();
     page.setDefaultTimeout(6000);
     page.on("pageerror",error=>errors.push(error.message));
@@ -113,6 +117,10 @@ async function visit(locale,options,run) {
       hello:options.installed && {type:"hello",version:release.version,protocol:CONFIG.protocol,navigation:1,
         profile:0,modes:[7,8,9,10,11]}});
     await page.goto(base+"/viewer.html#one-use-ticket");
+    const title=options.installed?text[locale].confirmTitle:text[locale].setupTitle;
+    await page.waitForFunction(expected=>document.getElementById("heading").textContent===expected,title);
+    assert.equal(await page.getAttribute("html","lang"),locale.replace("_","-"));
+    assert.deepEqual(await page.evaluate(()=>window.fake.sent),[{type:"hello",locale}],"no address leaves before confirmation");
     await run(page,text[locale]);
     assert.deepEqual(errors,[],"page errors");
     assert.deepEqual(outside,[],"requests outside the fixture");
@@ -149,7 +157,6 @@ function detail({pixels}) {
   return 1-Math.max(...counts.values())*3/pixels.length;
 }
 async function save(page,locale,name) {
-  await page.evaluate(()=>document.fonts.ready);
   const data=await page.screenshot({animations:"disabled"}), picture=decode(data);
   assert.deepEqual([picture.width,picture.height],[WIDTH,HEIGHT],"screenshot size");
   assert.ok(detail(picture)>.05,"the picture is almost blank");
@@ -157,68 +164,116 @@ async function save(page,locale,name) {
   fs.writeFileSync(path.join(output,locale,name+".png"),data);
   return picture;
 }
-// Text that is cut off, or content that needs scrolling, must not reach the store.
-const clipped=page=>page.evaluate(()=>{
-  const area=document.documentElement, issues=[];
-  if (area.scrollWidth>innerWidth || area.scrollHeight>innerHeight) issues.push("the page scrolls");
-  for (const el of document.querySelectorAll("header *,main *")) {
-    if (!el.checkVisibility() || el.closest("svg") || !el.clientWidth) continue;
-    const box=el.getBoundingClientRect();
-    if (box.left<0 || box.right>innerWidth || box.bottom>innerHeight || el.scrollWidth>el.clientWidth+1) issues.push(el.id||el.tagName);
+// Run in the page. Allow a frame for ResizeObserver to send the final toolbar layout.
+async function inspect(labels) {
+  await document.fonts.ready;
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  const area=document.documentElement, issues=[], controls=[];
+  const rect=el=>el.getBoundingClientRect();
+  const visible=el=>el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) && rect(el).width>0 && rect(el).height>0;
+  const name=el=>el.id?"#"+el.id:el.tagName.toLowerCase();
+  if (area.scrollWidth>innerWidth || area.scrollHeight>innerHeight || scrollX || scrollY) issues.push("the page scrolls");
+  // A null label means this control must be hidden in the current variant.
+  for (const [id,expected] of Object.entries(labels)) {
+    const el=document.getElementById(id);
+    if (!el) { issues.push("missing #"+id); continue; }
+    let actual=null;
+    if (visible(el)) {
+      if (el.tagName==="SELECT") actual=el.selectedOptions[0]?.text;
+      else if (el.matches("button[data-tip]")) actual=el.getAttribute("aria-label");
+      else actual=el.innerText.trim();
+    }
+    if (actual!==expected) issues.push("#"+id+" expected "+JSON.stringify(expected)+", got "+JSON.stringify(actual));
   }
-  return issues;
-});
-const heading=(page,value)=>page.waitForFunction(expected=>document.getElementById("heading").textContent===expected,value);
+  const open=document.getElementById("open");
+  for (const el of document.querySelectorAll("header,header *,main,main *")) {
+    if (el.closest("svg") || !visible(el)) continue;
+    const box=rect(el), frame=rect(el.closest("header,section,main"));
+    if (box.left<-1 || box.top<-1 || box.right>innerWidth+1 || box.bottom>innerHeight+1) issues.push(name(el)+" leaves the viewport");
+    if (box.left<frame.left-1 || box.top<frame.top-1 || box.right>frame.right+1 || box.bottom>frame.bottom+1)
+      issues.push(name(el)+" leaves its container");
+    if ((el.clientWidth && el.scrollWidth>el.clientWidth+1) || (el.clientHeight && el.scrollHeight>el.clientHeight+1))
+      issues.push(name(el)+" clips its content");
+    if (el.tagName==="IMG" && !el.naturalWidth) issues.push(name(el)+" failed to load");
+    if (el.matches("#site,#privacy,#agreement,#controlNotice") && open && visible(open) && box.bottom>rect(open).top+1)
+      issues.push(name(el)+" must precede Open");
+    if (el.matches("button,a,select,label,summary,.brand,#status,h1,p,aside,#requested,#verified")) {
+      for (const {el:other,box:b} of controls) {
+        if (other.contains(el)) continue;
+        if (Math.min(box.right,b.right)-Math.max(box.left,b.left)>1 && Math.min(box.bottom,b.bottom)-Math.max(box.top,b.top)>1)
+          issues.push(name(el)+" overlaps "+name(other));
+      }
+      controls.push({el,box});
+    }
+  }
+  return {issues,bar:Math.ceil(rect(document.querySelector("header")).bottom*devicePixelRatio)};
+}
+async function checkScreen(page,locale,name,labels) {
+  const {issues,bar}=await page.evaluate(inspect,labels);
+  assert.deepEqual(issues,[],locale+" "+name+" layout");
+  return bar;
+}
 
 // ---- Screens ----------------------------------------------------------------------------------
 async function viewer(locale) {
   await visit(locale,{view:VIEWS[0],installed:true},async(page,strings)=>{
-    await heading(page,strings.confirmTitle);
     await page.click("#open");
-    const open=(await page.evaluate(()=>window.fake.sent)).at(-1);
-    assert.deepEqual([open.type,open.url,open.width,open.height],["open",SITE+"/orders?lang="+locale,WIDTH,HEIGHT]);
-    // host/WindowFinder.cs gives the native viewer the full width and everything below the header.
-    const file=path.join(work,locale+".png"), height=open.height-open.bar;
-    const {stdout}=await promisify(execFile)(tool,[site.address().port,open.width,height,open.url,file],{windowsHide:true,timeout:40000});
+    const open=await page.evaluate(()=>window.fake.sent.find(message=>message.type==="open"));
+    assert.ok(open,locale+" missing open message");
+    assert.deepEqual([open.url,open.confirmed,open.navigation,open.width,open.height],[SITE+"/orders?lang="+locale,true,1,WIDTH,HEIGHT]);
+    // Ready can change the toolbar height. Model StoreDemo's expected mode first, then
+    // verify it against IE so the control only has to render once at the final size.
+    const mode=11;
+    await page.evaluate(state=>window.fake.port.onMessage.emit(state),{type:"state",page:"ready",mode,back:false,forward:false,
+      popups:false,supportsPopups:true,supportsFullscreen:true,fullscreen:false,window:false,shown:true,canAttach:false,origin:SITE});
+    const bar=await checkScreen(page,locale,NAMES[0],{
+      back:strings.back,forward:strings.forward,reload:strings.reload,fullscreen:strings.fullscreen,
+      status:"IE "+mode+" · "+strings.ready,origin:SITE,sessionMode:strings.modeDefault,
+      popupLabel:strings.popupOff,detach:strings.detach,stop:strings.stop
+    });
+    assert.equal(await page.isVisible("main"),false,"the extension hides its own content below the native viewer");
+    const layout=await page.evaluate(()=>window.fake.sent.findLast(message=>message.type==="layout" || message.type==="open"));
+    assert.deepEqual([layout.visible,layout.width,layout.height,layout.bar],[true,WIDTH,HEIGHT,bar],"native area must match the header");
+    const file=path.join(work,locale+".png"), height=HEIGHT-bar;
+    const {stdout}=await promisify(execFile)(tool,[site.address().port,WIDTH,height,open.url,file],{windowsHide:true,timeout:40000});
     const report=JSON.parse(stdout);
-    assert.deepEqual([report.mode,report.url,report.ready],[11,open.url,locale],"IE result");
-    assert.deepEqual([report.width,report.height],[open.width,height],"IE shows a scroll bar");
-    assert.ok(report.contentWidth<=open.width && report.contentHeight<=height,"the sample page does not fit, "+stdout);
+    assert.deepEqual([report.mode,report.url,report.ready],[mode,open.url,locale],"IE result");
+    assert.deepEqual([report.width,report.height],[WIDTH,height],"IE shows a scroll bar");
+    assert.ok(report.contentWidth<=WIDTH && report.contentHeight<=height,"the sample page does not fit, "+stdout);
     native=fs.readFileSync(file);
     fs.unlinkSync(file);
     const drawing=decode(native);
-    assert.deepEqual([drawing.width,drawing.height],[open.width,height],"IE picture size");
+    assert.deepEqual([drawing.width,drawing.height],[WIDTH,height],"IE picture size");
     assert.ok(detail(drawing)>.2,"IE drew an almost blank page");
-    // Fields follow Report in host/Viewer.cs. The mode comes from the page that IE has just drawn.
-    await page.evaluate(state=>window.fake.port.onMessage.emit(state),{type:"state",page:"ready",mode:report.mode,back:false,forward:false,
-      popups:false,supportsPopups:true,supportsFullscreen:true,fullscreen:false,window:false,shown:true,...(open.navigation?{origin:SITE}:{})});
-    assert.equal(await page.innerText("#status"),"IE 11 · "+strings.ready);
-    assert.equal(await page.innerText("#origin"),SITE);
-    assert.equal(await page.isVisible("main"),false,"the extension hides its own content below the native viewer");
-    assert.deepEqual(await clipped(page),[]);
     await page.evaluate(async top=>{
       const image=new Image();
       image.src="/native-viewer.png";
       Object.assign(image.style,{position:"fixed",left:"0",top:top+"px"});
       document.body.append(image);
       await image.decode();
-    },open.bar);
+    },bar);
     const picture=await save(page,locale,NAMES[0]);
-    assert.ok(picture.pixels.subarray(open.bar*WIDTH*3).equals(drawing.pixels),"the IE pixels changed in the screenshot");
-    console.log("PASS "+locale+" "+NAMES[0]+"  IE "+report.version+", document mode "+report.mode+", "+open.width+"x"+height+" below a "+open.bar+"px header");
+    assert.ok(picture.pixels.subarray(bar*WIDTH*3).equals(drawing.pixels),"the IE pixels changed in the screenshot");
+    console.log("PASS "+locale+" "+NAMES[0]+"  IE "+report.version+", document mode "+report.mode+", "+WIDTH+"x"+height+" below a "+bar+"px header");
   });
 }
-async function launcher(locale,index,title,action) {
-  const name=NAMES[index], installed=index===1;
-  await visit(locale,{view:VIEWS[index],installed},async(page,strings)=>{
-    await heading(page,strings[title]);
-    assert.equal(await page.innerText("#site"),SITE);
-    assert.equal(await page.innerText(action),strings[action.slice(1)]);
-    assert.ok(await page.evaluate(()=>document.querySelector(".desktop").naturalWidth>0),"missing illustration");
-    if (!installed) assert.equal(await page.getAttribute("#download","href"),release.url);
-    assert.deepEqual(await clipped(page),[]);
-    assert.deepEqual((await page.evaluate(()=>window.fake.sent)).map(message=>message.type),["hello"],"no address leaves before confirmation");
-    await save(page,locale,name);
+async function launcher(locale,index,preview=false) {
+  const name=preview?"setup-preview":NAMES[index], installed=index===1;
+  await visit(locale,{view:VIEWS[index],installed,preview},async(page,strings)=>{
+    if (installed) {
+      await checkScreen(page,locale,name,{
+        heading:strings.confirmTitle,status:strings.readyLabel,site:SITE,mode:strings.modeDefault,modeHint:strings.modeHint,
+        privacy:strings.privacy,agreement:strings.agreement,controlNotice:strings.controlWarning,open:strings.open,cancel:strings.editAddress
+      });
+    } else {
+      await checkScreen(page,locale,name,{
+        heading:strings.setupTitle,status:strings.waiting,description:strings.setupInfo,site:SITE,retry:strings.retry,cancel:strings.cancel,
+        preview:preview?strings.preview:null,verified:preview?null:strings.publisher,download:preview?null:strings.download
+      });
+      assert.equal(await page.getAttribute("#download","href"),preview?null:release.url,locale+" "+name+" installer link");
+      if (preview) assert.doesNotMatch(strings.preview,/\.exe\b/i,"the preview supplies no installer");
+    }
+    if (!preview) await save(page,locale,name);
     console.log("PASS "+locale+" "+name);
   });
 }
@@ -257,8 +312,9 @@ async function main() {
     args:["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1","--force-color-profile=srgb"]});
   for (const locale of LOCALES) {
     await viewer(locale);
-    await launcher(locale,1,"confirmTitle","#open");
-    await launcher(locale,2,"setupTitle","#download");
+    await launcher(locale,1);
+    await launcher(locale,2);
+    await launcher(locale,2,true);
   }
   assert.deepEqual(refused,[],"IE asked for something other than the sample page");
   // Read the files back, so that this covers what is on disk.

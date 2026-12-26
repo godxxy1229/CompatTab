@@ -20,12 +20,20 @@ namespace CompatTab
     {
         internal static string Last;
         internal static SetupForm ConfirmRemoval;
+        internal static Action BeforeRetry;
 
         internal static DialogResult Show(SetupForm owner, string text, string caption, MessageBoxButtons buttons,
             MessageBoxIcon icon, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.Button1)
         {
             Last = text;
             if (buttons == MessageBoxButtons.YesNo) return owner == ConfirmRemoval ? DialogResult.Yes : DialogResult.No;
+            if (buttons == MessageBoxButtons.RetryCancel && BeforeRetry != null)
+            {
+                Action retry = BeforeRetry;
+                BeforeRetry = null;
+                retry();
+                return DialogResult.Retry;
+            }
             return buttons == MessageBoxButtons.OK ? DialogResult.OK : DialogResult.Cancel;
         }
 
@@ -39,6 +47,9 @@ namespace CompatTab
     {
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
         static extern int RegLoadAppKey(string file, out SafeRegistryHandle key, int access, int options, int reserved);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool CreateHardLink(string link, string existing, IntPtr security);
 
         static string Base = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mock-" + Guid.NewGuid().ToString("N"));
         static RegistryKey hive;
@@ -141,12 +152,12 @@ namespace CompatTab
         }
 
         // Reads a file the way a virus scan does. Nothing can rename or delete it until the scan ends.
-        static Thread Scan(string path)
+        static Thread Scan(string path, FileShare share = FileShare.Read)
         {
             var started = new ManualResetEvent(false);
             var thread = new Thread(() =>
             {
-                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)) { started.Set(); Thread.Sleep(400); }
+                using (File.Open(path, FileMode.Open, FileAccess.Read, share)) { started.Set(); Thread.Sleep(400); }
             });
             thread.Start(); started.WaitOne();
             return thread;
@@ -181,8 +192,10 @@ namespace CompatTab
             {
                 if (args.Length == 1 && args[0] == "--shots") { RunForms(Shots); return 0; }
                 bool uxOnly = args.Length == 1 && args[0] == "--ux";
-                RunForms(SetupUxTests);
-                if (!uxOnly) { ProfileTests(); Tests(); }
+                bool maintenanceOnly = args.Length == 1 && args[0] == "--maintenance";
+                if (!maintenanceOnly) RunForms(SetupUxTests);
+                if (!uxOnly) { AppsEntryTests(); MaintenanceTests(); }
+                if (!uxOnly && !maintenanceOnly) { ProfileTests(); TransactionTests(); Tests(); }
             }
             catch (Exception e) { failures++; Console.WriteLine(e.GetType() + " " + e.Message + "\n" + e.StackTrace); }
             Console.WriteLine((failures == 0 ? "PASS " : "FAILED " + failures + " of ") + count + " checks");
@@ -204,6 +217,135 @@ namespace CompatTab
             i.Uninstall();
             Console.WriteLine("removed again " + i.GetStatus().State + " folder exists " + Directory.Exists(t.Folder));
             return i.GetStatus().State == SetupState.NotInstalled && !Directory.Exists(t.Folder) ? 0 : 1;
+        }
+
+        static void AppsEntryTests()
+        {
+            var t = NewTarget("apps-entry");
+            using (t.Root)
+            {
+                var i = new Installer(t);
+                string other = Directory.CreateDirectory(Path.Combine(t.WorkRoot, "Other copy")).FullName;
+                string manifest = Path.Combine(other, ReleaseInfo.Host + ".json");
+                string localCommand = "\"" + i.SetupPath + "\" --uninstall-ui";
+                string otherCommand = "\"" + Path.Combine(other, Installer.SetupName) + "\" --uninstall-ui";
+                File.WriteAllText(manifest, "{}");
+                Put(t, Installer.AppsKey, "DisplayVersion", "99.0.0");
+                Put(t, Installer.AppsKey, "InstallLocation", other);
+                Put(t, Installer.AppsKey, "UninstallString", otherCommand);
+                Put(t, Installer.IeModeKey, Installer.AppName, 11001);
+                string before = Snapshot(t);
+                Check(!i.GetStatus().HasOwnItems && Code(() => i.Install(null)) == SetupCode.Failed &&
+                    Code(() => i.Uninstall()) == SetupCode.Success && Snapshot(t) == before,
+                    "an unrelated Windows entry alone is neither replaced nor removed");
+
+                Put(t, Installer.HostKey, "", manifest);
+                Put(t, Installer.HostKey, Installer.IeModeMark, 1);
+                Check(i.GetStatus().State == SetupState.OtherLocation && !i.GetStatus().HasOwnItems &&
+                    Code(() => i.Uninstall()) == SetupCode.OtherLocation, "no local copy to offer for removal");
+
+                // There is a real local viewer, but the other copy's version must not block its removal.
+                Directory.CreateDirectory(t.Folder);
+                File.WriteAllBytes(i.AppPath, Payload(t));
+                SetupStatus status = i.GetStatus();
+                Check(status.State == SetupState.OtherLocation && status.InstalledVersion == Installer.CurrentVersion &&
+                    status.HasOwnItems && status.RegisteredPath == manifest, "local version excludes the other Windows entry");
+
+                Action<string> removeCopy = name =>
+                {
+                    string registry = Dump(t.Root, "");
+                    Directory.CreateDirectory(t.Folder);
+                    File.WriteAllText(i.ManifestPath, "{}");
+                    Check(Code(() => i.Uninstall()) == SetupCode.Success && !Directory.Exists(t.Folder) &&
+                        File.Exists(manifest) && Dump(t.Root, "") == registry && !i.GetStatus().HasOwnItems,
+                        "removal keeps the other registration, Windows entry and IE mode: " + name);
+                };
+                removeCopy("both paths elsewhere");
+                Put(t, Installer.AppsKey, "UninstallString", localCommand);
+                removeCopy("foreign location with local command");
+                Put(t, Installer.AppsKey, "InstallLocation", t.Folder);
+                Put(t, Installer.AppsKey, "UninstallString", otherCommand + " " + localCommand);
+                removeCopy("local setup only appears in the arguments");
+                Put(t, Installer.AppsKey, "UninstallString", "\"" + i.SetupPath + "\".bak");
+                removeCopy("no separator after quoted path");
+                Put(t, Installer.AppsKey, "UninstallString", localCommand);
+                Put(t, Installer.AppsKey, "QuietUninstallString", otherCommand);
+                removeCopy("conflicting quiet command");
+                Put(t, Installer.AppsKey, "QuietUninstallString", localCommand);
+                Put(t, Installer.AppsKey, "ModifyPath", otherCommand);
+                removeCopy("conflicting modify command");
+                using (var key = t.Root.OpenSubKey(Installer.AppsKey, true))
+                {
+                    key.DeleteValue("ModifyPath");
+                    key.DeleteValue("QuietUninstallString");
+                    key.DeleteValue("UninstallString");
+                }
+                removeCopy("unknown command");
+                using (var key = t.Root.OpenSubKey(Installer.AppsKey, true)) key.DeleteValue("InstallLocation");
+                Put(t, Installer.AppsKey, "UninstallString", otherCommand);
+                removeCopy("legacy command points elsewhere");
+
+                Put(t, Installer.AppsKey, "InstallLocation", t.Folder.ToUpperInvariant() + @"\");
+                Put(t, Installer.AppsKey, "UninstallString", localCommand);
+                Check(i.GetStatus().HasOwnItems && Code(() => i.Uninstall()) == SetupCode.Success &&
+                    !Has(t, Installer.AppsKey) && Equals(Get(t, Installer.HostKey, ""), manifest) &&
+                    Equals(Get(t, Installer.IeModeKey, Installer.AppName), 11001), "only the local Windows entry is removed");
+            }
+        }
+
+        static void MaintenanceTests()
+        {
+            var t = NewTarget("maintenance");
+            using (t.Root)
+            {
+                var i = new Installer(t);
+                PutOlder(t, i);
+                Check(i.GetStatus().State == SetupState.OlderInstalled && Code(() => i.Uninstall()) == SetupCode.Success &&
+                    !Has(t, Installer.AppsKey), "legacy uninstall command identifies the copy without InstallLocation");
+
+                i.Install(false);
+                string complete = Snapshot(t);
+                using (var key = t.Root.OpenSubKey(Installer.AppsKey, true)) key.DeleteValue("UninstallString");
+                Check(i.GetStatus().State == SetupState.NeedsRepair && Code(() => i.Install(null)) == SetupCode.Success &&
+                    i.GetStatus().State == SetupState.Installed && Snapshot(t) == complete,
+                    "repair a missing uninstall command when the remaining paths identify this installation");
+                using (File.Open(i.ManifestPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                    Check(i.GetStatus().State == SetupState.Unavailable, "a locked main manifest cannot default to Repair");
+                Thread scan = Scan(i.ManifestPath, FileShare.None);
+                try { Check(i.GetStatus(waitForVersion: true).State == SetupState.Installed, "worker rechecks after a manifest scan"); }
+                finally { scan.Join(); }
+                byte[] manifest = File.ReadAllBytes(i.ManifestPath);
+                manifest[0] ^= 1;
+                File.WriteAllBytes(i.ManifestPath, manifest);
+                Check(i.GetStatus().State == SetupState.NeedsRepair, "a readable same-length manifest mismatch needs repair");
+                manifest[0] ^= 1;
+                File.WriteAllBytes(i.ManifestPath, manifest);
+                Check(i.GetStatus().State == SetupState.Installed, "healthy current version after manifest recovery");
+
+                // A 1.2.x upgrade replaces all six viewers and setup, with the last profile briefly in use.
+                Put(t, Installer.AppsKey, "DisplayVersion", "1.2.0");
+                Put(t, Installer.IeModeKey, Exe(7), 11001);
+                string[] modes = IeValues(t);
+                byte[] older = Payload(t);
+                older[older.Length - 1] ^= 1;
+                File.WriteAllBytes(i.AppPath, older);
+                foreach (var profile in i.Profiles) File.WriteAllBytes(profile.AppPath, older);
+                File.WriteAllText(i.SetupPath, "older setup");
+                Check(i.GetStatus().State == SetupState.OlderInstalled, "1.2.x with existing profiles offers Update");
+                scan = Scan(ExePath(t, 11), FileShare.None);
+                SetupResult result;
+                try { result = i.Install(null); }
+                finally { scan.Join(); }
+                Check(i.GetStatus().State == SetupState.Installed && ProfilesReady(t, 7) &&
+                    File.ReadAllBytes(i.AppPath).SequenceEqual(Payload(t)) && File.ReadAllBytes(i.SetupPath).SequenceEqual(t.SetupImage) &&
+                    !Directory.EnumerateFileSystemEntries(t.WorkRoot).Any(), "1.2.x upgrade waits and replaces all programs");
+                Check(IeValues(t).SequenceEqual(modes) && !i.GetStatus().HasIeMode && result.KeptIeMode != null,
+                    "upgrade preserves IE11 opt-out and reports the existing profile mode");
+                Put(t, Installer.AppsKey, "Extra", "keep");
+                Check(Code(() => i.Uninstall()) == SetupCode.Success && i.GetStatus().State == SetupState.NotInstalled &&
+                    Equals(Get(t, Installer.AppsKey, "Extra"), "keep") && Equals(Get(t, Installer.IeModeKey, Exe(7)), 11001),
+                    "unrelated Windows metadata and custom IE mode survive a complete removal");
+            }
         }
 
         static void ProfileTests()
@@ -344,6 +486,35 @@ namespace CompatTab
                     app.Kill(); app.WaitForExit();
                 }
             Check(Snapshot(t) == running, "unchanged while a profile runs");
+
+            // A scanner can hold the last profile even when no process is running from that path.
+            string last = ExePath(t, 11);
+            File.SetAttributes(last, FileAttributes.ReadOnly);
+            try
+            {
+                using (File.Open(last, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    Check(Code(() => i.Install(false)) == SetupCode.AppRunning, "read-only profile lock stops reinstall");
+            }
+            finally { File.SetAttributes(last, FileAttributes.Normal); }
+            Check(Snapshot(t) == running, "locked profile leaves files and IE modes intact");
+            Thread scan = Scan(last);
+            Check(Code(() => i.Install(true)) == SetupCode.Success, "reinstall waits for a profile scan");
+            scan.Join();
+
+            // Only the installed path matters, even when both copies have identical names and bytes.
+            string outside = Path.Combine(Base, Exe(11));
+            File.Copy(last, outside);
+            using (var app = Process.Start(new ProcessStartInfo(outside, "--sleep") { UseShellExecute = false, CreateNoWindow = true }))
+            {
+                try
+                {
+                    Thread.Sleep(300);
+                    Check(!app.HasExited && Code(() => i.Install(true)) == SetupCode.Success, "same name in another folder allowed");
+                }
+                finally { if (!app.HasExited) app.Kill(); app.WaitForExit(); }
+            }
+            Check(Snapshot(t) == running, "reinstall with another copy running keeps the installation intact");
+
             // A foreign program with the same name does not block removal.
             var foreign = NewTarget("running-foreign"); var other = new Installer(foreign);
             PutOlder(foreign, other);
@@ -396,6 +567,194 @@ namespace CompatTab
             Check(Code(() => i.Install(false)) == 0 && Directory.GetFileSystemEntries(t.WorkRoot).Length == 0, "later setup clears the moved profile");
         }
 
+        // Use only throwaway viewer files. An earlier profile must still roll back on a conflict.
+        static void ChangedViewer(string name, bool replaced, Action<SetupTransaction, string> action)
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(Base, name)).FullName;
+            string path = Path.Combine(folder, Installer.AppName), saved = path + ".saved";
+            string profile = Path.Combine(folder, Exe(7));
+            File.WriteAllBytes(path, new byte[] { 1 });
+            File.WriteAllBytes(profile, new byte[] { 2 });
+            var change = new SetupTransaction(null, Path.Combine(folder, "work"));
+            try
+            {
+                change.LockApp(path);
+                change.LockApp(profile);
+                change.WriteApp(profile, new byte[] { 3 });
+                File.Move(path, saved);
+                if (replaced) File.WriteAllBytes(path, new byte[] { 1 }); // Identical bytes, different file.
+                bool refused = false;
+                try { action(change, path); }
+                catch (IOException) { refused = true; }
+                Check(change.Rollback() && refused, name + " refuses the change and rolls back");
+            }
+            finally { change.UnlockApps(); }
+            Check(File.ReadAllBytes(profile).Single() == 2 && File.ReadAllBytes(saved).Single() == 1 &&
+                (replaced ? File.ReadAllBytes(path).Single() == 1 : !File.Exists(path)), name + " leaves both files alone");
+        }
+
+        static void ViewerFileTests()
+        {
+            ChangedViewer("missing-unchanged", false, (tx, path) => tx.WriteApp(path, new byte[] { 1 }));
+            ChangedViewer("replaced-unchanged", true, (tx, path) => tx.WriteApp(path, new byte[] { 1 }));
+            ChangedViewer("missing-update", false, (tx, path) => tx.WriteApp(path, new byte[] { 4 }));
+            ChangedViewer("replaced-update", true, (tx, path) => tx.WriteApp(path, new byte[] { 4 }));
+            ChangedViewer("replaced-remove", true, (tx, path) => tx.RemoveFile(path));
+            ChangedViewer("replaced-retry", true, (tx, path) => { tx.UnlockApps(); tx.LockApp(path); });
+
+            string conflict = Directory.CreateDirectory(Path.Combine(Base, "viewer-undo")).FullName;
+            string pathToUndo = Path.Combine(conflict, Installer.AppName);
+            File.WriteAllBytes(pathToUndo, new byte[] { 1 });
+            var undo = new SetupTransaction(null, conflict);
+            try
+            {
+                undo.LockApp(pathToUndo);
+                undo.WriteApp(pathToUndo, new byte[] { 2 });
+                File.Move(pathToUndo, pathToUndo + ".moved");
+                File.WriteAllBytes(pathToUndo, new byte[] { 2 });
+                Check(!undo.Rollback() && File.ReadAllBytes(pathToUndo).Single() == 2,
+                    "rollback keeps another file with the same bytes");
+            }
+            finally { undo.UnlockApps(); }
+            string backup = Directory.GetFiles(conflict, "old-" + Installer.AppName, SearchOption.AllDirectories).Single();
+            Check(File.ReadAllBytes(backup).Single() == 1, "original stays backed up after replacement");
+
+            string folder = Directory.CreateDirectory(Path.Combine(Base, "viewer-links")).FullName;
+            string main = Path.Combine(folder, Installer.AppName), profile = Path.Combine(folder, Exe(7));
+            string work = Directory.CreateDirectory(Path.Combine(folder, "work")).FullName;
+            byte[] original = { 1, 2 }, updated = { 1, 3 };
+            File.WriteAllBytes(main, original);
+            if (!CreateHardLink(profile, main, IntPtr.Zero))
+            {
+                int error = Marshal.GetLastWin32Error();
+                if (error != 1 && error != 50) throw new System.ComponentModel.Win32Exception(error);
+                Console.WriteLine("SKIP hard links unsupported on test volume");
+                return;
+            }
+            File.SetAttributes(main, FileAttributes.ReadOnly);
+            var change = new SetupTransaction(null, work);
+            try
+            {
+                change.LockApp(main);
+                change.LockApp(profile);
+                change.WriteApp(profile, original);
+                change.WriteApp(main, original);
+                Check(!Directory.EnumerateFileSystemEntries(work).Any(), "both names compare from byte zero");
+                change.WriteApp(profile, updated);
+                change.WriteApp(main, updated);
+                Check(File.ReadAllBytes(main).SequenceEqual(updated) && File.ReadAllBytes(profile).SequenceEqual(updated),
+                    "two names sharing a viewer lock update independently");
+                Check(change.Rollback(), "both hard links roll back");
+            }
+            finally { change.UnlockApps(); }
+            Check(File.ReadAllBytes(main).SequenceEqual(original) && File.ReadAllBytes(profile).SequenceEqual(original) &&
+                (File.GetAttributes(profile) & FileAttributes.ReadOnly) != 0, "read-only linked viewer restored");
+            File.SetAttributes(main, FileAttributes.Normal);
+            Check((File.GetAttributes(profile) & FileAttributes.ReadOnly) == 0, "restored names still share the original");
+
+            // A retained link must keep its attributes when setup cleans up the old viewer.
+            File.SetAttributes(main, FileAttributes.ReadOnly);
+            change = new SetupTransaction(null, work);
+            try { change.LockApp(main); change.WriteApp(main, updated); }
+            finally { change.UnlockApps(); }
+            change.Commit();
+            Check(File.ReadAllBytes(main).SequenceEqual(updated) && File.ReadAllBytes(profile).SequenceEqual(original) &&
+                (File.GetAttributes(profile) & FileAttributes.ReadOnly) != 0, "retained hard link stays read-only after update");
+            File.SetAttributes(profile, FileAttributes.Normal);
+            new SetupTransaction(null, work).Commit();
+            Check(!Directory.EnumerateFileSystemEntries(work).Any() && File.ReadAllBytes(profile).SequenceEqual(original),
+                "later cleanup removes only the writable backup link");
+        }
+
+        static void TransactionTests()
+        {
+            ViewerFileTests();
+            var t = NewTarget("file-comparison");
+            Directory.CreateDirectory(t.Folder);
+            string path = ExePath(t, 11);
+            const int block = 32 * 1024;
+            byte[] original = new byte[2 * block + 1];
+            File.WriteAllBytes(path, original);
+            Check(SetupTransaction.HasContent(path, original), "two blocks and a one-byte tail");
+            var updated = (byte[])original.Clone();
+            foreach (int index in new[] { 0, block - 1, block, original.Length - 1 })
+            {
+                updated[index] = 1;
+                Check(!SetupTransaction.HasContent(path, updated), "same-length mismatch at " + index);
+                updated[index] = 0;
+            }
+            Check(!SetupTransaction.HasContent(path, new byte[2 * block]), "extra byte rejected");
+
+            // A new reader must not slip in between the process check and replacement.
+            var change = new SetupTransaction(t.Root, t.WorkRoot);
+            updated[0] = 1;
+            try
+            {
+                change.LockApp(path);
+                bool blocked = false;
+                try { using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { } }
+                catch (IOException error) { blocked = SetupTransaction.IsInUse(error); }
+                Check(blocked, "viewer stays locked until replacement");
+                change.WriteApp(path, updated);
+                Check(File.ReadAllBytes(path).SequenceEqual(updated), "locked viewer replaced");
+                Check(change.Rollback(), "locked viewer rolled back");
+            }
+            finally { change.UnlockApps(); }
+            Check(File.ReadAllBytes(path).SequenceEqual(original), "viewer unlocked with original bytes");
+
+            // An exclusive scan blocks the comparison even when no rename is needed.
+            var installer = new Installer(t);
+            File.WriteAllBytes(installer.ManifestPath, original);
+            File.WriteAllBytes(installer.SetupPath, original);
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            Thread scan = Scan(installer.ManifestPath, FileShare.None);
+            try { change.WriteFile(installer.ManifestPath, original); }
+            finally { scan.Join(); }
+            Check(!Directory.EnumerateFileSystemEntries(t.WorkRoot).Any(), "unchanged scanned manifest stays in place");
+            scan = Scan(installer.SetupPath, FileShare.None);
+            try { change.WriteFile(installer.SetupPath, updated); }
+            finally { scan.Join(); }
+            Check(File.ReadAllBytes(installer.SetupPath).SequenceEqual(updated), "same-size setup replaced after scan");
+            Check(change.Rollback() && File.ReadAllBytes(installer.SetupPath).SequenceEqual(original), "scanned setup restored");
+
+            // Setup did not lock this path. A file that appeared since the check must survive.
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            bool conflict = false;
+            try { change.WriteApp(path, updated); }
+            catch (IOException) { conflict = true; }
+            Check(change.Rollback() && conflict && File.ReadAllBytes(path).SequenceEqual(original), "late file not overwritten");
+
+            // Another writer changed only the last byte after setup put its file in place.
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.WriteFile(path, updated);
+            var replacement = (byte[])updated.Clone();
+            replacement[replacement.Length - 1] = 2;
+            File.WriteAllBytes(path, replacement);
+            Check(!change.Rollback() && File.ReadAllBytes(path).SequenceEqual(replacement), "same-length replacement kept");
+            string backup = Directory.GetFiles(t.WorkRoot, "old-" + Exe(11), SearchOption.AllDirectories).Single();
+            Check(File.ReadAllBytes(backup).SequenceEqual(original), "conflicting rollback retains the original");
+
+            t = NewTarget("typed-rollback");
+            const string key = @"Test\Settings", raw = @"%TEMP%\literal";
+            using (var k = t.Root.CreateSubKey(key))
+            {
+                k.SetValue("", raw, RegistryValueKind.ExpandString);
+                k.SetValue("mode", 8888, RegistryValueKind.DWord);
+            }
+            change = new SetupTransaction(t.Root, t.WorkRoot);
+            change.DeleteValue(key, "");
+            change.SetValue(key, "mode", "new", RegistryValueKind.String);
+            change.DeleteValue(key, "missing");
+            Put(t, key, "missing", "later");
+            Check(change.Rollback(), "typed registry rollback");
+            using (var k = t.Root.OpenSubKey(key))
+            {
+                Check(k.GetValueKind("") == RegistryValueKind.ExpandString && Equals(Get(t, key, ""), raw), "raw default restored");
+                Check(k.GetValueKind("mode") == RegistryValueKind.DWord && Equals(k.GetValue("mode"), 8888), "number restored");
+                Check(Equals(k.GetValue("missing"), "later"), "missing delete records no undo");
+            }
+        }
+
         static void Tests()
         {
             var t = NewTarget("fresh");
@@ -443,6 +802,9 @@ namespace CompatTab
             Check(i.GetStatus().State == SetupState.NeedsRepair && Code(() => i.Install(true)) == 0 && i.GetStatus().State == SetupState.Installed, "repair");
             t.Root.DeleteSubKeyTree(Installer.AppsKey);
             Check(i.GetStatus().State == SetupState.NeedsRepair && i.GetStatus().InstalledVersion == Installer.CurrentVersion, "file version fallback");
+            Thread versionScan = Scan(i.AppPath, FileShare.None);
+            Check(i.GetStatus(waitForVersion: true).InstalledVersion == Installer.CurrentVersion, "version fallback waits for exclusive scan");
+            versionScan.Join();
             i.Install(true);
 
             string running = Snapshot(t);
@@ -700,7 +1062,7 @@ namespace CompatTab
             }
         }
 
-        static void InstallWithoutManifest(SetupForm form, SetupTarget t, Installer i)
+        internal static void InstallWithoutManifest(SetupForm form, SetupTarget t, Installer i)
         {
             // Let the worker finish, but hold back the UI continuation until the
             // manifest is gone. A successful transaction alone must not count as done.
@@ -764,6 +1126,8 @@ namespace CompatTab
 
         static void SetupUxTests()
         {
+            SetupUi.RetryRepair(NewTarget("ux-retry-repair"), Offscreen, WaitForIdle, Check);
+            SetupUi.Run(NewTarget("ux-ui"), Offscreen, WaitForIdle, Check);
             OneClick(false);
             OneClick(true);
             StaleForm();

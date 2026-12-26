@@ -1,98 +1,284 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Windows.Forms.Automation;
 
 namespace CompatTab
 {
-    internal static class Launcher
+    internal sealed class Launcher : Form
     {
+        readonly Panel fields=new Panel { AutoScroll=true, TabIndex=0 };
+        readonly Label address=new Label { TabIndex=0 };
+        readonly TextBox url=new TextBox { TabIndex=1, MaxLength=4096 };
+        readonly Label trust=new Label { TabIndex=2, UseMnemonic=false };
+        readonly Label error=new Label { TabIndex=3, UseMnemonic=false, LiveSetting=AutomationLiveSetting.Assertive };
+        readonly Label modeLabel=new Label { TabIndex=4 };
+        readonly ComboBox mode=new ComboBox { TabIndex=5, DropDownStyle=ComboBoxStyle.DropDownList };
+        readonly Label languageLabel=new Label { TabIndex=6 };
+        readonly ComboBox language=new ComboBox { TabIndex=7, DropDownStyle=ComboBoxStyle.DropDownList };
+        readonly Button open=new Button { TabIndex=8 };
+        readonly Button cancel=new Button { TabIndex=9, DialogResult=DialogResult.Cancel };
+        readonly int[] modes;
+        Uri target;
+        Font body;
+        float scale;
+        Size maxClient;
+
         public static Uri Prompt(int[] modes, ref int selected)
         {
-            // Follow the Windows message font, including its accessibility text size.
-            using (var font=new Font(SystemFonts.MessageBoxFont.FontFamily,Math.Max(10f,SystemFonts.MessageBoxFont.SizeInPoints)))
-            using (var f = new Form {
-                Text="CompatTab", Icon=AppIcon.Shared, StartPosition=FormStartPosition.CenterScreen, Font=font,
-                FormBorderStyle=FormBorderStyle.FixedDialog, MinimizeBox=false, MaximizeBox=false,
-                AutoScaleMode=AutoScaleMode.None, AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink
-            })
+            using (var dialog=new Launcher(modes,selected))
             {
-                float scale;
-                using (Graphics g=f.CreateGraphics()) scale=g.DpiX/96f;
-                Func<int,int> px=value=>(int)Math.Round(value*scale);
-
-                var address=new Label {AutoSize=true, Margin=new Padding(0,0,0,px(6)), TabIndex=0};
-                var url=new TextBox {MaxLength=4096, Width=px(502), Margin=Padding.Empty, TabIndex=1};
-                var note=new Label {AutoSize=true, MinimumSize=new Size(px(502),font.Height*2),
-                    MaximumSize=new Size(px(502),0), Margin=new Padding(0,px(10),0,px(12)), TabIndex=2};
-                var modeLabel=new Label {AutoSize=true, Anchor=AnchorStyles.Left, Margin=new Padding(0,0,px(8),px(8)), TabIndex=3};
-                var mode=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList, Width=px(130),
-                    Anchor=AnchorStyles.Left, Margin=new Padding(0,0,0,px(8)), TabIndex=4};
-                mode.Items.Add(Strings.DefaultMode);
-                for (int i=modes.Length-1;i>=0;i--) mode.Items.Add("IE " + modes[i]);
-                mode.SelectedIndex=selected==0 ? 0 : modes.Length-Array.IndexOf(modes,selected);
-                var languageLabel=new Label {AutoSize=true, Anchor=AnchorStyles.Left, Margin=new Padding(0,0,px(8),0), TabIndex=5};
-                var language=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList, Width=px(130),
-                    Anchor=AnchorStyles.Left, Margin=Padding.Empty, TabIndex=6};
-                var open=new Button {AutoSize=true, MinimumSize=new Size(px(120),px(35)),
-                    Anchor=AnchorStyles.Right, Margin=Padding.Empty, TabIndex=7};
-
-                var grid=new TableLayoutPanel {AutoSize=true, AutoSizeMode=AutoSizeMode.GrowAndShrink,
-                    ColumnCount=3, RowCount=5, Padding=new Padding(px(24),px(18),px(24),px(18))};
-                grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-                grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-                grid.Controls.Add(address,0,0); grid.SetColumnSpan(address,3);
-                grid.Controls.Add(url,0,1); grid.SetColumnSpan(url,3);
-                grid.Controls.Add(note,0,2); grid.SetColumnSpan(note,3);
-                grid.Controls.Add(modeLabel,0,3);
-                grid.Controls.Add(mode,1,3);
-                modeLabel.Visible=mode.Visible=modes.Length>0;
-                grid.Controls.Add(languageLabel,0,4);
-                grid.Controls.Add(language,1,4);
-                grid.Controls.Add(open,2,4);
-                f.Controls.Add(grid);
-
-                bool invalid=false;
-                Action refresh=()=>{
-                    address.Text=Strings.Address;
-                    modeLabel.Text=Strings.Profile;
-                    mode.AccessibleName=Strings.Profile.Replace("(&M)","").Replace("&","");
-                    mode.Items[0]=Strings.DefaultMode;
-                    languageLabel.Text=Strings.Language;
-                    open.Text=Strings.Open;
-                    note.Text=invalid ? Strings.BadAddress : Strings.Trust;
-                    note.ForeColor=invalid && !SystemInformation.HighContrast ? Color.Firebrick : SystemColors.ControlText;
-                    url.AccessibleName=Strings.Address.Replace("(&A)","").Replace("&","");
-                    url.AccessibleDescription=note.Text;
-                    language.AccessibleName=Strings.Language.Replace("(&L)","").Replace("&","");
-                };
-                language.Items.AddRange(Strings.Names);
-                language.SelectedIndex=Strings.Index;
-                language.SelectedIndexChanged+=(s,e)=>{
-                    Strings.SetLanguage(Strings.Codes[language.SelectedIndex]);
-                    refresh();
-                };
-                refresh();
-
-                Uri uri=null;
-                open.Click+=(s,e)=>{
-                    uri=Target.ParseManual(url.Text);
-                    if (uri==null) {
-                        invalid=true;
-                        refresh();
-                        // Returning to the field makes screen readers announce the updated description.
-                        url.Focus();
-                        url.SelectAll();
-                        return;
-                    }
-                    f.DialogResult=DialogResult.OK;
-                };
-                f.AcceptButton=open;
-                f.ActiveControl=url;
-                if (f.ShowDialog()!=DialogResult.OK) return null;
-                selected=mode.SelectedIndex<=0 ? 0 : modes[modes.Length-mode.SelectedIndex];
-                return uri;
+                if (dialog.ShowDialog()!=DialogResult.OK) return null;
+                selected=dialog.SelectedMode;
+                return dialog.target;
             }
+        }
+
+        int SelectedMode { get { return mode.SelectedIndex<=0 ? 0 : modes[modes.Length-mode.SelectedIndex]; } }
+
+        internal Launcher(int[] modes,int selected)
+        {
+            this.modes=modes;
+            Text="CompatTab";
+            Icon=AppIcon.Shared;
+            AccessibleRole=AccessibleRole.Dialog;
+            StartPosition=FormStartPosition.CenterScreen;
+            FormBorderStyle=FormBorderStyle.FixedDialog;
+            MinimizeBox=MaximizeBox=false;
+            AutoScaleMode=AutoScaleMode.None;
+            error.ForeColor=SystemInformation.HighContrast ? SystemColors.ControlText : Color.Firebrick;
+
+            fields.Controls.AddRange(new Control[]{address,url,error,modeLabel,mode,languageLabel,language});
+            Controls.AddRange(new Control[]{fields,trust,open,cancel});
+            foreach (Control field in new Control[]{url,mode,language})
+                field.Enter+=(s,e)=>Reveal(field);
+            modeLabel.Visible=mode.Visible=modes.Length>0;
+            mode.Items.Add(Strings.DefaultMode);
+            for (int i=modes.Length-1;i>=0;i--) mode.Items.Add("IE "+modes[i]);
+            mode.SelectedIndex=selected==0 ? 0 : modes.Length-Array.IndexOf(modes,selected);
+            language.Items.AddRange(Strings.Names);
+            language.SelectedIndex=Strings.Index;
+            language.SelectedIndexChanged+=(s,e)=>{
+                if (language.SelectedIndex<0) return;
+                Strings.SetLanguage(Strings.Codes[language.SelectedIndex]);
+                Localize();
+            };
+            Localize();
+
+            url.TextChanged+=(s,e)=>{ if (error.Text.Length>0) SetError(false); };
+            open.Click+=(s,e)=>{
+                target=Target.ParseManual(url.Text);
+                if (target!=null) DialogResult=DialogResult.OK;
+                else {
+                    SetError(true);
+                    SelectAddress();
+                }
+            };
+            AcceptButton=open;
+            CancelButton=cancel;
+            ActiveControl=url;
+        }
+
+        static string Caption(string text,string mnemonic)
+        {
+            return text.Replace("(&"+mnemonic+")","").Replace("&","").Replace("  "," ");
+        }
+
+        void Localize()
+        {
+            address.Text=Strings.Address;
+            url.AccessibleName=Caption(address.Text,"A");
+            modeLabel.Text=Strings.Profile;
+            mode.AccessibleName=Caption(modeLabel.Text,"M");
+            mode.Items[0]=Strings.DefaultMode;
+            languageLabel.Text=Strings.Language;
+            language.AccessibleName=Caption(languageLabel.Text,"L");
+            open.Text=Strings.Open;
+            open.AccessibleName=Caption(open.Text,"O");
+            cancel.Text=cancel.AccessibleName=Strings.Cancel;
+            trust.Text=open.AccessibleDescription=Strings.Trust;
+            SetError(error.Text.Length>0);
+        }
+
+        static string ErrorText(string message)
+        {
+            return SystemInformation.HighContrast ? "["+Strings.AddressError+"] "+message : message;
+        }
+
+        void SetError(bool invalid)
+        {
+            error.Text=invalid ? ErrorText(String.IsNullOrWhiteSpace(url.Text) ? Strings.EmptyAddress : Strings.BadAddress) : "";
+            url.AccessibleDescription=invalid ? error.Text+" "+trust.Text : trust.Text;
+            if (body!=null) Fit();
+        }
+
+        // Include the label (or error) if it fits, always leaving the focused field visible.
+        void Reveal(Control field)
+        {
+            if (field==null || !fields.IsHandleCreated || !fields.VerticalScroll.Visible || !fields.Contains(field)) return;
+            Label context=field==url ? (error.Text.Length==0 ? address : error) :
+                field==mode ? modeLabel : languageLabel;
+            fields.ScrollControlIntoView(context);
+            fields.ScrollControlIntoView(field);
+        }
+
+        void SelectAddress()
+        {
+            ActiveControl=url;
+            url.SelectAll();
+            Reveal(url);
+        }
+
+        protected override bool ProcessCmdKey(ref Message message,Keys keys)
+        {
+            if (keys==(Keys.Control|Keys.L) || keys==(Keys.Alt|Keys.D))
+            {
+                SelectAddress();
+                return true;
+            }
+            if (fields.VerticalScroll.Visible && !(ActiveControl is ComboBox) && (keys==Keys.PageUp || keys==Keys.PageDown))
+            {
+                int step=Math.Max(1,fields.ClientSize.Height-body.Height);
+                int y=-fields.AutoScrollPosition.Y+(keys==Keys.PageUp ? -step : step);
+                fields.AutoScrollPosition=new Point(0,Math.Max(0,y));
+                return true;
+            }
+            return base.ProcessCmdKey(ref message,keys);
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            using (Graphics g=CreateGraphics())
+            using (Font system=SystemFonts.MessageBoxFont)
+                Arrange(g.DpiX/96f,Screen.FromHandle(Handle).WorkingArea.Size,system);
+            base.OnLoad(e);
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            using (Font system=SystemFonts.MessageBoxFont)
+                Arrange(e.DeviceDpiNew/96f,Screen.FromRectangle(e.SuggestedRectangle).WorkingArea.Size,system);
+        }
+
+        internal void Arrange(float dpiScale,Size area,Font system)
+        {
+            scale=dpiScale;
+            maxClient=new Size(area.Width-S(12),area.Height-Math.Max(S(36),Height-ClientSize.Height));
+            SetBody(system.FontFamily,Math.Max(10f,system.SizeInPoints)*96f/72f*scale);
+            Fit();
+        }
+
+        void SetBody(FontFamily family,float pixels)
+        {
+            // WinForms can keep the previous Font reference when the two fonts compare equal.
+            if (body==null || body.Size!=pixels || body.Name!=family.Name)
+            {
+                Font old=body;
+                Font=body=new Font(family,pixels,GraphicsUnit.Pixel);
+                if (old!=null) old.Dispose();
+            }
+        }
+
+        int S(int value) { return (int)Math.Round(value*scale); }
+
+        void Fit()
+        {
+            SuspendLayout();
+            fields.SuspendLayout();
+            fields.AutoScrollPosition=Point.Empty;
+            int width=Math.Min(maxClient.Width,Math.Max(S(550),body.Height*28));
+            if (!Place(width,false))
+            {
+                // Only step down if even one focused row cannot fit above the warning.
+                while (!Place(width,true))
+                {
+                    float previous=scale;
+                    scale=Math.Max(1f,scale-0.25f);
+                    SetBody(body.FontFamily,body.Size*scale/previous);
+                }
+            }
+            fields.ResumeLayout(true);
+            ResumeLayout(true);
+            Reveal(ActiveControl);
+        }
+
+        // Keep the ActiveX warning and both actions together, even when the fields need to scroll.
+        bool Place(int width,bool compact)
+        {
+            int left=S(compact ? 6 : width<S(420) ? 12 : 24), space=width-2*left;
+            int gap=S(compact ? 4 : 8), padding=S(compact ? 4 : 16);
+            int inset=Math.Max(0,left-(int)Math.Ceiling(body.Height/6f)), lineWidth=width-2*inset;
+            int warning=trust.GetPreferredSize(new Size(lineWidth,0)).Height;
+            int buttonHeight=Math.Max(S(35),body.Height+S(compact ? 8 : 12));
+            int buttonPadding=S(compact ? 12 : 28);
+            int openWidth=Math.Max(S(120),TextRenderer.MeasureText(open.Text,body).Width+buttonPadding);
+            int cancelWidth=Math.Max(S(88),TextRenderer.MeasureText(cancel.Text,body).Width+buttonPadding);
+            bool stack=openWidth+gap+cancelWidth>space;
+            int available=maxClient.Height-warning-gap*2-padding-buttonHeight-(stack ? buttonHeight+gap : 0);
+            if (compact && scale>1f && available<Math.Max(url.PreferredHeight,language.PreferredHeight)+gap+body.Height)
+                return false;
+            int height=PlaceFields(width,left,compact);
+            if (height>available)
+            {
+                if (!compact) return false;
+                height=PlaceFields(width-Math.Max(S(17),SystemInformation.VerticalScrollBarWidth),left,true);
+            }
+            fields.SetBounds(0,0,width,compact ? available : height);
+            fields.AutoScrollMinSize=new Size(0,height);
+            trust.SetBounds(inset,fields.Bottom+gap,lineWidth,warning);
+            int right=width-left, y=trust.Bottom+gap;
+            if (stack) {
+                open.SetBounds(left,y,space,buttonHeight);
+                cancel.SetBounds(left,open.Bottom+gap,space,buttonHeight);
+            } else {
+                open.SetBounds(right-openWidth-gap-cancelWidth,y,openWidth,buttonHeight);
+                cancel.SetBounds(right-cancelWidth,y,cancelWidth,buttonHeight);
+            }
+            ClientSize=new Size(width,cancel.Bottom+padding);
+            return true;
+        }
+
+        int PlaceFields(int width,int left,bool compact)
+        {
+            int space=width-2*left, gap=S(8);
+            // Labels already inset their text by about a sixth of the font height.
+            int inset=Math.Max(0,left-(int)Math.Ceiling(body.Height/6f)), lineWidth=width-2*inset;
+            address.SetBounds(inset,S(compact ? 4 : 16),lineWidth,address.GetPreferredSize(new Size(lineWidth,0)).Height);
+            url.SetBounds(left,address.Bottom+S(compact ? 2 : 5),space,url.PreferredHeight);
+            // Reserve a line on roomy screens. On short screens let the lists use it until needed.
+            int messageHeight=0;
+            if (compact)
+                messageHeight=error.Text.Length==0 ? 0 : error.GetPreferredSize(new Size(lineWidth,0)).Height;
+            else
+                foreach (string message in new[]{Strings.EmptyAddress,Strings.BadAddress})
+                    messageHeight=Math.Max(messageHeight,TextRenderer.MeasureText(ErrorText(message),body,new Size(lineWidth,0),
+                        TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height);
+            error.SetBounds(inset,url.Bottom+S(4),lineWidth,messageHeight);
+
+            int labelWidth=languageLabel.PreferredWidth;
+            if (modes.Length>0) labelWidth=Math.Max(labelWidth,modeLabel.PreferredWidth);
+            int listWidth=Math.Max(S(130),body.Height*7);
+            bool stack=labelWidth+gap+listWidth>space;
+            int y=error.Bottom+gap;
+            foreach (ComboBox list in new[]{mode,language})
+            {
+                if (list==mode && modes.Length==0) continue;
+                Label label=list==mode ? modeLabel : languageLabel;
+                int h=label.GetPreferredSize(new Size(space,0)).Height;
+                list.SetBounds(stack ? left : left+labelWidth+gap,stack ? y+h+S(4) : y,
+                    stack ? space : listWidth,list.PreferredHeight);
+                label.SetBounds(left,stack ? y : y+(list.Height-h)/2,stack ? space : labelWidth,h);
+                y=list.Bottom+gap;
+            }
+
+            return language.Bottom;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && body!=null) body.Dispose();
         }
     }
 }
