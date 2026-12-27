@@ -24,7 +24,7 @@ namespace CompatTab
             this.stallMs = stallMs;
         }
 
-        internal void Read(Stream input)
+        internal void Read(Stream input, Action whenFull = null)
         {
             try
             {
@@ -32,7 +32,7 @@ namespace CompatTab
                 {
                     Command next = Protocol.Read(input);
                     if (next.type == "open" || next.type == "hello") throw new InvalidDataException();
-                    if (!Enqueue(next)) return;
+                    if (!Enqueue(next, whenFull)) return;
                 }
             }
             finally
@@ -42,8 +42,9 @@ namespace CompatTab
             }
         }
 
-        internal bool Enqueue(Command next)
+        internal bool Enqueue(Command next, Action whenFull = null)
         {
+            bool first, full;
             lock (pending)
             {
                 // Hiding dismisses prompts and exits full screen. Keep every visibility
@@ -68,9 +69,15 @@ namespace CompatTab
                 }
                 if (stopped) return false;
                 pending.AddLast(next);
-                if (pending.Count > 1) return true;
+                first = pending.Count == 1;
+                full = pending.Count == Capacity;
             }
-            try { post(Dispatch); }
+            // Startup may block the reader here. FormClosed must still be able to Stop.
+            try
+            {
+                if (first) post(Dispatch);
+                if (full && whenFull != null) whenFull();
+            }
             catch { Stop(); throw; }
             return true;
         }
@@ -92,7 +99,9 @@ namespace CompatTab
                 // Receive can open a modal dialog. Its nested loop must still get
                 // layout and denyPopups, even if they were already queued.
                 if (more) post(Dispatch);
-                receive(next);
+                // The reader can reach EOF while the UI callback is being posted.
+                // Drop the dequeued action too if shutdown is already observable.
+                if (!stopped) receive(next);
             }
             catch { Stop(); throw; }
         }

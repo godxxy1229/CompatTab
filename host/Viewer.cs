@@ -483,6 +483,8 @@ namespace CompatTab
             StartFullscreenSupport();
             if (parent==IntPtr.Zero) Detach();
             else { follow.Enabled=first.visible; Sync(); }
+            // Showing the window can dispatch a close before the first navigation.
+            if (closing || IsDisposed) return;
             Navigate();
             Report(page);
         }
@@ -612,7 +614,13 @@ namespace CompatTab
                 return;
             }
             concealed=false;
-            if (viewerFull && Visible) { SetPace(IdleInterval); return; }
+            if (viewerFull && Visible) {
+                // Chrome can move or resize under full screen. Return to the
+                // latest verified tab area instead of resizing again next tick.
+                if (savedState==FormWindowState.Normal) savedBounds=area;
+                SetPace(IdleInterval);
+                return;
+            }
             if (Bounds!=area) {
                 Bounds=area;
                 if (closing) return;

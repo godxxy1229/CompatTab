@@ -2,11 +2,11 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-> **CompatTab 1.3.0** (Chrome extension and Windows app)
+> **CompatTab 1.4.0** (Chrome extension and Windows app)
 >
-> [Add to Chrome](https://chromewebstore.google.com/detail/bhekndcladimmpioiinnpjlcofeoeiio) · [Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe)
+> [Add to Chrome](https://chromewebstore.google.com/detail/bhekndcladimmpioiinnpjlcofeoeiio) · [Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe)
 >
-> [Build and test](BUILD.md#local-build) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.3.0) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
+> [Build and test](BUILD.md#local-build) · [Source and checksums](https://github.com/godxxy1229/CompatTab/releases/tag/v1.4.0) · [Report an issue](https://github.com/godxxy1229/CompatTab/issues)
 
 ## 한국어
 
@@ -16,9 +16,9 @@
 
 > [향상된 세이프 브라우징](https://support.google.com/chrome_webstore/answer/2664769?hl=ko)에서 경고가 뜨면 이름과 권한을 확인하고 신뢰할 때만 설치하세요.
 
-Windows 연결 프로그램이 없으면 [설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe)의 디지털 서명이 유효한지 확인한 뒤 실행하세요. **설치**를 한 번 누르고 CompatTab 탭으로 돌아가세요. 확인 화면이 나오면 주소를 살펴보고 **CompatTab으로 열기**를 누르세요.
+Windows 연결 프로그램이 없으면 [설치 파일](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe)의 디지털 서명이 유효한지 확인한 뒤 실행하세요. **설치**를 한 번 누르고 CompatTab 탭으로 돌아가세요. 확인 화면이 나오면 주소를 살펴보고 **CompatTab으로 열기**를 누르세요.
 
-Windows 연결 프로그램 1.2.0과 1.2.1도 계속 사용할 수 있습니다. **이 탭으로 가져오기**를 사용하려면 확장 프로그램과 Windows 연결 프로그램이 모두 1.3.0 이상이어야 합니다.
+Windows 연결 프로그램 1.2.0, 1.2.1, 1.3.0도 계속 사용할 수 있습니다. **이 탭으로 가져오기**를 사용하려면 확장 프로그램과 Windows 연결 프로그램이 모두 1.3.0 이상이어야 합니다.
 
 - **별도 창**에서 작업한 뒤 원래 CompatTab 탭에서 **이 탭으로 가져오기**를 누르면 입력한 내용이 유지됩니다.
 - 탭마다 IE7~IE11을 선택할 수 있습니다. Java 애플릿이 감지되면 32비트 Java 플러그인의 등록 여부를 확인합니다.
@@ -39,9 +39,9 @@ Windows 연결 프로그램 1.2.0과 1.2.1도 계속 사용할 수 있습니다.
 
 > [Enhanced Safe Browsing](https://support.google.com/chrome_webstore/answer/2664769?hl=en) may flag the extension as untrusted. Check its name and permissions and install only if you trust it.
 
-If you need the Windows app, check that the [Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe) has a valid digital signature before running it. Click **Install** once and return to the CompatTab tab. If prompted, check the address and click **Open with CompatTab**.
+If you need the Windows app, check that the [Windows installer](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe) has a valid digital signature before running it. Click **Install** once and return to the CompatTab tab. If prompted, check the address and click **Open with CompatTab**.
 
-You can keep using Windows app 1.2.0 or 1.2.1. **Return to tab** requires version 1.3.0 or later of both the extension and the Windows app.
+You can keep using Windows app 1.2.0, 1.2.1 or 1.3.0. **Return to tab** requires version 1.3.0 or later of both the extension and the Windows app.
 
 - After using **Separate window**, click **Return to tab** in the original CompatTab tab to keep your form entries.
 - Choose IE7 through IE11 for each tab. The viewer checks for a 32-bit Java plug-in when it detects an applet.
@@ -62,9 +62,9 @@ The viewer can follow a site from HTTP to HTTPS and asks before opening another 
 
 > [セーフ ブラウジングの保護強化機能](https://support.google.com/chrome_webstore/answer/2664769?hl=ja)で警告が出たら、名前と権限を確認し、信頼できる場合のみインストールしてください。
 
-Windows 連携アプリがない場合は、[インストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe)のデジタル署名が有効であることを確認してから実行します。**インストール**を 1 回クリックし、CompatTab タブに戻ります。確認画面が表示されたら、アドレスを確認して **CompatTab で開く** をクリックします。
+Windows 連携アプリがない場合は、[インストーラー](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe)のデジタル署名が有効であることを確認してから実行します。**インストール**を 1 回クリックし、CompatTab タブに戻ります。確認画面が表示されたら、アドレスを確認して **CompatTab で開く** をクリックします。
 
-Windows 連携アプリ 1.2.0 と 1.2.1 も引き続き使えます。**このタブに戻す**には、拡張機能と Windows 連携アプリの両方が 1.3.0 以降である必要があります。
+Windows 連携アプリ 1.2.0、1.2.1、1.3.0 も引き続き使えます。**このタブに戻す**には、拡張機能と Windows 連携アプリの両方が 1.3.0 以降である必要があります。
 
 - **別ウィンドウ**で作業した後、元の CompatTab タブで**このタブに戻す**をクリックすると、入力内容を保ったまま戻れます。
 - タブごとに IE7～IE11 を選べます。Java アプレットを検出すると、32 ビット版プラグインの有無を確認します。
@@ -85,9 +85,9 @@ Windows 連携アプリ 1.2.0 と 1.2.1 も引き続き使えます。**この�
 
 > [安全浏览增强型保护](https://support.google.com/chrome_webstore/answer/2664769?hl=zh-Hans)可能会提示扩展程序不受信任。请核对名称和权限，确认可信后再安装。
 
-如果尚未安装 Windows 配套应用，请先确认[安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe)的数字签名有效，再运行安装程序。点击一次**安装**，然后返回 CompatTab 标签页。如果出现确认页面，请核对网址并点击**使用 CompatTab 打开**。
+如果尚未安装 Windows 配套应用，请先确认[安装程序](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe)的数字签名有效，再运行安装程序。点击一次**安装**，然后返回 CompatTab 标签页。如果出现确认页面，请核对网址并点击**使用 CompatTab 打开**。
 
-Windows 配套应用 1.2.0 和 1.2.1 仍可使用。要使用**移回此标签页**，扩展程序和 Windows 配套应用都需要 1.3.0 或更高版本。
+Windows 配套应用 1.2.0、1.2.1 和 1.3.0 仍可使用。要使用**移回此标签页**，扩展程序和 Windows 配套应用都需要 1.3.0 或更高版本。
 
 - 在**独立窗口**中操作后，回到原来的 CompatTab 标签页，点击**移回此标签页**即可保留已填写的内容。
 - 可为每个标签页选择 IE7 至 IE11。检测到 Java 小程序时，查看器会检查 32 位 Java 插件。
@@ -108,9 +108,9 @@ Windows 配套应用 1.2.0 和 1.2.1 仍可使用。要使用**移回此标签�
 
 > [安全瀏覽加強防護功能](https://support.google.com/chrome_webstore/answer/2664769?hl=zh-Hant)可能會提示擴充功能不受信任。請核對名稱與權限，確認可信後再安裝。
 
-如果尚未安裝 Windows 配套應用程式，請先確認[安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe)的數位簽章有效，再執行安裝程式。按一下**安裝**，然後返回 CompatTab 分頁。如果出現確認畫面，請核對網址並按一下**使用 CompatTab 開啟**。
+如果尚未安裝 Windows 配套應用程式，請先確認[安裝程式](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe)的數位簽章有效，再執行安裝程式。按一下**安裝**，然後返回 CompatTab 分頁。如果出現確認畫面，請核對網址並按一下**使用 CompatTab 開啟**。
 
-Windows 配套應用程式 1.2.0 和 1.2.1 仍可使用。若要使用**移回這個分頁**，擴充功能和 Windows 配套應用程式都需要 1.3.0 或更新版本。
+Windows 配套應用程式 1.2.0、1.2.1 和 1.3.0 仍可使用。若要使用**移回這個分頁**，擴充功能和 Windows 配套應用程式都需要 1.3.0 或更新版本。
 
 - 在**獨立視窗**中操作後，回到原本的 CompatTab 分頁，按一下**移回這個分頁**即可保留已填寫的內容。
 - 可為各分頁選擇 IE7 至 IE11。偵測到 Java 小程式時，檢視器會檢查 32 位元 Java 外掛程式。

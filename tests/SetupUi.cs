@@ -68,6 +68,10 @@ namespace CompatTab
             var text = Field<SetupText>("text");
             check(form.ActiveControl == primary && form.AcceptButton == primary && form.CancelButton == close,
                 "initial keyboard actions");
+            SetWorkArea(640, 880, 250);
+            Refresh();
+            check(!remove.Visible && Fits(primary) && Fits(close) && !form.HorizontalScroll.Visible,
+                "fresh setup fits without reserving a place for Remove");
             Rectangle start = primary.Bounds, closeBounds = close.Bounds;
             // Hold the worker at its first read. Even a fast machine must see the busy state.
             var open = target.OpenPayload;
@@ -123,13 +127,22 @@ namespace CompatTab
                 button.ClientSize.Width >= caption.Width && button.ClientSize.Height >= caption.Height;
         }
 
-        void Layout(int width, int height, int percent)
+        void SetTextSize(float points)
+        {
+            if (form.Font.SizeInPoints != points)
+                typeof(SetupForm).GetMethod("SetTextSize", Hidden).Invoke(form, new object[] { points });
+        }
+
+        void Layout(int width, int height, int percent, float points = 9f)
         {
             Rectangle work = SetWorkArea(width, height, percent);
             for (int i = 0; i < SetupText.LanguageNames.Length; i++)
             {
                 languages.SelectedIndex = i;
-                string name = SetupText.LanguageNames[i] + " " + percent + "% ";
+                SetTextSize(points);
+                string name = SetupText.LanguageNames[i] + " " + width + "px " + percent + "% " + points + "pt ";
+                check(languages.IsHandleCreated && languages.SelectedIndex == i &&
+                    languages.Text == SetupText.LanguageNames[i], name + "selected language has a visible label");
                 form.ActiveControl = options;
                 check(Press(Keys.Enter) && ieOption.Visible && form.ActiveControl == options, name + "opens options");
                 check(form.Width <= work.Width && form.Height <= work.Height && !form.HorizontalScroll.Visible &&
@@ -137,15 +150,24 @@ namespace CompatTab
                     name + "only content scrolls vertically");
                 check(content.ClientRectangle.Contains(options.Bounds) && content.ClientRectangle.Contains(ieOption.Bounds) &&
                     content.ClientRectangle.Contains(Field<Label>("ieHint").Bounds), name + "reveals IE11 and its hint");
+                check(ieOption.Font.SizeInPoints == points && options.Height >= TextRenderer.MeasureText(options.Text, options.Font).Height &&
+                    ieOption.Height >= TextRenderer.MeasureText(ieOption.Text, ieOption.Font, new Size(ieOption.Width, 0),
+                        TextFormatFlags.WordBreak).Height, name + "options fit at the requested text size");
                 var text = new SetupText(i);
-                check(content.Bottom <= primary.Top && remove.Right < primary.Left && primary.Right < close.Left &&
+                check(content.Bottom <= remove.Top && (remove.Right < primary.Left || remove.Bottom < primary.Top) &&
+                    (primary.Right < close.Left || primary.Bottom < close.Top) &&
                     Fits(remove) && Fits(primary) && Fits(close) && remove.Text == text[SetupMessage.Remove] &&
                     primary.Text == text[SetupMessage.Reinstall] && close.Text == text[SetupMessage.Close] &&
                     form.AcceptButton == close, name + "maintenance actions fit and default to Close");
-                check(!languages.Bounds.IntersectsWith(Field<Label>("subtitle").Bounds) &&
+                check(languages.Width >= TextRenderer.MeasureText(languages.Text, languages.Font).Width + SystemInformation.VerticalScrollBarWidth &&
+                    !languages.Bounds.IntersectsWith(Field<Label>("title").Bounds) &&
+                    !languages.Bounds.IntersectsWith(Field<Label>("subtitle").Bounds) &&
                     Field<Label>("stateTitle").Bottom <= Field<Label>("stateDetail").Top, name + "headings fit");
                 ScrollToPath(name);
                 check(Press(Keys.Enter) && !ieOption.Visible && form.ActiveControl == options, name + "folds options");
+                TabTo(languages, true);
+                int top = Field<Panel>("header").Top + languages.Top;
+                check(top >= 0 && top + languages.Height <= content.ClientSize.Height, name + "focused language list is in view");
             }
         }
 
@@ -339,10 +361,17 @@ namespace CompatTab
                 primary.Visible && primary.Enabled && primary.Text == text[SetupMessage.Reinstall],
                 "a completed update moves focus to Close with Reinstall available");
             TabTo(primary, true);
+            SetWorkArea(800, 875, 250);
+            SetTextSize(16f);
             Refresh();
+            Rectangle closeBounds = close.Bounds;
+            check(content.ClientRectangle.Contains(Field<Label>("stateTitle").Bounds),
+                "large text leaves the installation status in view");
             MessageBox.Last = null;
             check(form.ActiveControl == primary && Press(Keys.Enter), "Enter honors an explicitly focused Reinstall");
             waitForIdle(form);
+            check(close.Bounds == closeBounds && content.ClientRectangle.Contains(Field<Label>("stateDetail").Bounds),
+                "large text keeps Close in place and reveals the return-to-Chrome instruction");
             check(MessageBox.Last == null && Field<Label>("stateTitle").Text == text[SetupMessage.DoneTitle] &&
                 form.ActiveControl == close && !primary.Visible &&
                 Field<System.Windows.Forms.Timer>("autoClose").Enabled == !SetupForm.ScreenReaderPresent,
@@ -367,6 +396,8 @@ namespace CompatTab
 
             Layout(1024, 680, 200);
             Layout(860, 700, 250);
+            Layout(640, 880, 250);
+            Layout(800, 1200, 250, 16f);
 
             var open = target.OpenPayload;
             target.OpenPayload = () => null;
@@ -380,6 +411,14 @@ namespace CompatTab
             finally { target.OpenPayload = open; }
         }
 
+        void AcceptRemoval(Action<SetupForm> waitForIdle)
+        {
+            MessageBox.ConfirmRemoval = form;
+            try { Press(Keys.Enter); }
+            finally { MessageBox.ConfirmRemoval = null; }
+            waitForIdle(form);
+        }
+
         void ConfirmRemoval(Action<SetupForm> waitForIdle, SetupMessage title)
         {
             var text = Field<SetupText>("text");
@@ -390,10 +429,7 @@ namespace CompatTab
                 if (remove.Text == text[SetupMessage.Working])
                     working = remove.Visible && remove.Bounds == start && primary.Text != remove.Text;
             };
-            MessageBox.ConfirmRemoval = form;
-            try { Press(Keys.Enter); }
-            finally { MessageBox.ConfirmRemoval = null; }
-            waitForIdle(form);
+            AcceptRemoval(waitForIdle);
             check(working && !remove.Visible && Field<Label>("stateTitle").Text == text[title],
                 "progress appears on Remove, including when Install is hidden");
             check(form.ActiveControl == close && form.AcceptButton == close, "removal defaults to Close");
@@ -420,7 +456,8 @@ namespace CompatTab
                 var text = new SetupText(i);
                 string name = SetupText.LanguageNames[i] + " ";
                 check(form.Width <= work.Width && form.Height <= work.Height && !form.HorizontalScroll.Visible &&
-                    !content.HorizontalScroll.Visible && content.Bottom <= remove.Top && remove.Right < close.Left &&
+                    !content.HorizontalScroll.Visible && content.Bottom <= remove.Top &&
+                    (remove.Right < close.Left || remove.Bottom < close.Top) &&
                     Fits(remove) && Fits(close) && !primary.Visible && !options.Visible && form.AcceptButton == close &&
                     remove.Text == text[SetupMessage.RemoveCopy] && remove.Text != text[SetupMessage.Remove] &&
                     close.Text == text[SetupMessage.Close], name + "copy removal and Close fit on a narrow screen");
@@ -461,8 +498,10 @@ namespace CompatTab
             check(content.AutoScrollPosition.Y < 0, "short screen scrolls to the options");
             InstallerCheck.InstallWithoutManifest(form, target, installer);
             var title = Field<Label>("stateTitle");
+            var detail = Field<Label>("stateDetail");
             check(title.Text == text[SetupMessage.RepairTitle] && primary.Text == text[SetupMessage.Repair] &&
-                content.ClientRectangle.Contains(title.Bounds) && content.ClientRectangle.Contains(Field<Label>("stateDetail").Bounds) &&
+                content.ClientRectangle.Contains(title.Bounds) && (content.ClientRectangle.Contains(detail.Bounds) ||
+                    (detail.Bottom - title.Top > content.ClientSize.Height && Press(Keys.PageDown) && detail.Bottom <= content.ClientSize.Height)) &&
                 !Field<System.Windows.Forms.Timer>("autoClose").Enabled, "interrupted setup reveals repair instructions");
 
             // Hold the UI continuation until a local item has reappeared after removal.
@@ -531,6 +570,16 @@ namespace CompatTab
                     ui.Refresh();
                     check(!ui.ieOption.Visible && !ui.primary.Visible && ui.remove.Visible &&
                         form.ActiveControl == ui.close && form.AcceptButton == ui.close, "hidden option yields focus to Close");
+
+                    // The dialog mock returns Yes without reactivating setup. The local copy is now the registered one.
+                    form.ActiveControl = ui.remove;
+                    using (var key = target.Root.OpenSubKey(Installer.HostKey, true)) key.SetValue("", installer.ManifestPath);
+                    ui.AcceptRemoval(waitForIdle);
+                    check(MessageBox.Last == ui.Field<SetupText>("text").Format(SetupMessage.ConfirmRemoveCopy, installer.Folder) &&
+                        ui.Field<SetupStatus>("status").State == SetupState.NeedsRepair && form.ActiveControl == ui.close &&
+                        File.Exists(installer.ManifestPath), "copy-only confirmation cannot remove the newly registered copy");
+                    using (var key = target.Root.OpenSubKey(Installer.HostKey, true)) key.SetValue("", elsewhere);
+                    ui.Refresh();
                     ui.RemoveCopy(installer, elsewhere, waitForIdle);
                 }
                 using (var form = offscreen(installer, 1))

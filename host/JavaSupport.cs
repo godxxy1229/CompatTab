@@ -15,7 +15,7 @@ namespace CompatTab
     {
         internal const string Missing="missing", Registered="registered", Unknown="unknown";
         internal const int MaxElements=256, MaxFrames=16, MaxDepth=4;
-        const int MaxValue=256;
+        const int MaxValue=256, MimeLimit=128;
         const RegexOptions Plain=RegexOptions.IgnoreCase|RegexOptions.CultureInvariant;
 
         // Every Java Plug-in registers the first class ID. The second one means "latest version".
@@ -87,17 +87,24 @@ namespace CompatTab
         {
             foreach (string tag in new[]{"applet","object","embed"})
             {
+                // Once we have a generic match, only an object can change the
+                // result. Save the remaining visits for those, even in frames.
+                bool canSpecifyVersion=tag=="object";
+                if (budget.Found && !canSpecifyVersion) continue;
                 // The page can change or unload an element at any time. Skip what cannot be read.
                 try
                 {
                     HtmlElementCollection found=document.GetElementsByTagName(tag);
                     int count=found.Count;
-                    for (int i=0;i<count && budget.Elements-->0;i++)
+                    for (int i=0;i<count && budget.Elements>0;i++)
                     {
+                        budget.Elements--;
                         try
                         {
-                            if (IsApplet(tag,found[i],budget)) budget.Found=true;
+                            if (!IsApplet(tag,found[i],budget)) continue;
+                            budget.Found=true;
                             if (budget.Required.HasValue) return;
+                            if (!canSpecifyVersion) break;
                         }
                         catch (Exception) { }
                     }
@@ -109,8 +116,9 @@ namespace CompatTab
             if (depth>=MaxDepth || budget.Frames<=0) return;
             HtmlWindowCollection frames=document.Window.Frames;
             int total=frames.Count;
-            for (int i=0;i<total && budget.Frames-->0;i++)
+            for (int i=0;i<total && budget.Frames>0;i++)
             {
+                budget.Frames--;
                 // Windows refuses access to a frame from another origin. Respect that.
                 try
                 {
@@ -129,26 +137,33 @@ namespace CompatTab
             {
                 // An empty tag embeds nothing. Never read the "object" property, which is the control.
                 if (Read(element,"code")!="" || Read(element,"archive")!="") return true;
+                if (budget.Elements<=0) return false;
                 HtmlElementCollection list=element.GetElementsByTagName("param");
                 int count=list.Count;
-                for (int i=0;i<count && budget.Elements-->0;i++)
+                for (int i=0;i<count && budget.Elements>0;i++)
+                {
+                    budget.Elements--;
                     if (AppletParam.Value.IsMatch(Read(list[i],"name"))) return true;
+                }
                 return false;
             }
             string cls=tag=="object" ? Read(element,"classid") : "";
-            // Reject unrelated controls before another COM call. For possible matches,
-            // still skip the element if its type can no longer be read.
-            if (cls==null || (cls!="" && !IsApplet(cls,""))) return false;
-            string type=Read(element,"type");
-            if (cls=="" && !IsApplet(cls,type)) return false;
+            if (cls==null) return false;
+            if (cls=="") return !budget.Found && IsApplet("",Read(element,"type"));
+            if (!IsApplet(cls,"")) return false;
             // Only an allowlisted Java CLSID can become a registry key. Keep
             // the two generic IDs on the existing shared registration path.
+            Guid? required=null;
             if (cls.StartsWith("clsid:",StringComparison.OrdinalIgnoreCase))
             {
                 Guid id;
                 if (!Guid.TryParse(cls.Substring(6),out id)) return false;
-                if (Array.IndexOf(Plugins,id.ToString("B").ToUpperInvariant())<0) budget.Required=id;
+                if (Array.IndexOf(Plugins,id.ToString("B").ToUpperInvariant())<0) required=id;
             }
+            if (budget.Found && !required.HasValue) return false;
+            // As before, skip a candidate if its type can no longer be read.
+            Read(element,"type");
+            budget.Required=required;
             return true;
         }
 
@@ -165,9 +180,15 @@ namespace CompatTab
             IAttribute node=((IElement)element.DomElement).GetAttributeNode(name);
             string value=node==null ? null : node.GetValue() as string;
             if (value==null) return "";
-            // A truncated class ID must never select a registry key.
-            if (name=="classid" && value.Length>MaxValue) return null;
-            return (value.Length>MaxValue ? value.Substring(0,MaxValue) : value).Trim();
+            // MSHTML can expose just the first 128 chars of an object/embed
+            // type. Without a semicolon the end of the token is unconfirmed.
+            if (name=="type" && value.Length>=MimeLimit && value.IndexOf(';',0,MimeLimit)<0) return "";
+            if (value.Length<=MaxValue) return value.Trim();
+            // A cut-off class ID must also block fallback to the MIME type.
+            if (name=="classid") return null;
+            // Trimming a prefix can turn "code   ...other" into "code".
+            if (name=="name") return "";
+            return value.Substring(0,MaxValue).Trim();
         }
 
         static string Installed(Guid? required)

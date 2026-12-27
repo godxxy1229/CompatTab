@@ -16,7 +16,7 @@ namespace CompatTab
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
-        [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT pt);
+        [DllImport("user32.dll")] static extern bool GetWindowInfo(IntPtr hWnd, ref WINDOWINFO info);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint command);
         [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetWindowLong(IntPtr window,int index);
@@ -48,7 +48,24 @@ namespace CompatTab
         public struct RECT { public int Left, Top, Right, Bottom; }
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct POINT { public int X, Y; }
+        struct WINDOWINFO
+        {
+            public int cbSize;
+            public RECT rcWindow, rcClient;
+            public uint dwStyle, dwExStyle, dwWindowStatus, cxWindowBorders, cyWindowBorders;
+            public ushort atomWindowType, wCreatorVersion;
+        }
+        static readonly int WindowInfoSize = Marshal.SizeOf(typeof(WINDOWINFO));
+
+        // A top/left resize can move the origin between GetClientRect and
+        // ClientToScreen. rcClient also uses screen-left for mirrored windows.
+        internal static bool GetClientScreenRect(IntPtr hWnd, out RECT rect)
+        {
+            var info = new WINDOWINFO { cbSize = WindowInfoSize };
+            bool ok = GetWindowInfo(hWnd, ref info);
+            rect = info.rcClient;
+            return ok;
+        }
 
         [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hWnd);
@@ -200,7 +217,7 @@ namespace CompatTab
             result = Rectangle.Empty;
             if (layout.width < 480 || layout.height - layout.bar < 240) return false;
             Native.RECT client;
-            if (!Native.GetClientRect(browser, out client)) return false;
+            if (!Native.GetClientScreenRect(browser, out client)) return false;
             int cw = client.Right - client.Left;
             int ch = client.Bottom - client.Top;
             int topOffset = ch - layout.height;
@@ -208,12 +225,8 @@ namespace CompatTab
             if (Math.Abs(cw - layout.width) > 8 || topOffset < -2 ||
                 (topOffset > 0 && topOffset > 350 * Native.Scale(browser))) return false;
 
-            Native.POINT origin;
-            origin.X = 0;
-            origin.Y = 0;
-            if (!Native.ClientToScreen(browser, ref origin)) return false;
             int top = Math.Max(0, topOffset) + layout.bar;
-            result = new Rectangle(origin.X, origin.Y + top, cw, ch - top);
+            result = new Rectangle(client.Left, client.Top + top, cw, ch - top);
             return true;
         }
     }

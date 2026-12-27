@@ -1,21 +1,21 @@
 # Review and test instructions
 
-For Chrome Web Store reviewers and release testers of extension 1.3.0 and Windows app 1.3.0.
+For Chrome Web Store reviewers and release testers of extension 1.4.0 and Windows app 1.4.0.
 
 ## Text for reviewers
 
 ```text
-Use CompatTab extension 1.3.0 in Chrome with the free Windows app 1.3.0. No account, payment, Java or special hardware is needed for this test.
-Windows apps 1.2.0 and 1.2.1 remain compatible. "Return to tab" requires version 1.3.0 or later of both components.
+Use CompatTab extension 1.4.0 in Chrome with the free Windows app 1.4.0. No account, payment, Java or special hardware is needed for this test.
+Windows apps 1.2.0, 1.2.1 and 1.3.0 remain compatible. "Return to tab" requires version 1.3.0 or later of both components.
 
 Windows installer
-https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe
+https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe
 
 Installer SHA-256
-906e562a0f95278d7da00d12ccb973ddff922b1935e7b5817d5a4daa4c95bb03
+929c71cb7519ad3ccebf93073b216e8b2cf5b50b4362ce087a6da622c853fe1b
 
 Local test page
-Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.3.0.zip
+Extract https://github.com/godxxy1229/CompatTab/archive/refs/tags/v1.4.0.zip
 In the extracted project folder, run node tests/demo.cjs with Node.js 20 or later. The page runs only on this PC. Skip "External link".
 
 1. With the submitted extension installed, open the printed address in Chrome and click CompatTab. The connection check sends no site address to the app.
@@ -31,7 +31,7 @@ In the extracted project folder, run node tests/demo.cjs with Node.js 20 or late
 For a dashboard field that cannot hold the full text. It stays under 500 characters.
 
 ```text
-Windows only. No account needed. Open the local test page in Chrome, click CompatTab, verify and install the app if prompted, then click "Open with CompatTab". With both components at 1.3.0, choose "Separate window", type sample in "Test text (local only)" and click "Return to tab" in the CompatTab tab. The text should remain. For the test page, steps and installer hash, see https://github.com/godxxy1229/CompatTab/blob/v1.3.0/docs/store/review-instructions.md
+Windows only. No account needed. Open the local test page in Chrome, click CompatTab, verify and install the app if prompted, then click "Open with CompatTab". With both components at 1.4.0, choose "Separate window", type sample in "Test text (local only)" and click "Return to tab" in the CompatTab tab. The text should remain. For the test page, steps and installer hash, see https://github.com/godxxy1229/CompatTab/blob/v1.4.0/docs/store/review-instructions.md
 ```
 
 ## Source builds and offline preview
@@ -53,9 +53,9 @@ Use a clean Windows test account, a temporary Chrome profile and local test page
 | Other addresses | Test a domain, public IP address, localhost and IPv6 | The address is shown and needs confirmation every time. |
 | Rejected addresses | Use fixtures for `file:`, `chrome:` and URLs with embedded credentials | The address is not opened. |
 | IE and ActiveX | Open the test page with the IE11 option on and off | The document mode and ActiveX result are recorded separately. A policy block is recorded as a failure to run. |
-| Document modes | Choose **IE 8** and confirm **Reopen**. Visit **Second page**, then use **Back** and **Forward**. | The original page reopens in the selected mode. The second page requests IE 11. **Site details** distinguishes the selected mode from the mode in use. |
+| Document modes | Choose **IE 8** and confirm **Reopen in IE 8**. Visit **Second page**, then use **Back** and **Forward**. | The original page reopens in the selected mode. The second page requests IE 11. **Site details** distinguishes the selected mode from the mode in use. |
 | Tabs and windows | Switch tabs, resize, minimize, change zoom, detach and close | The attached viewer hides with its tab. Closing the tab ends the session even in a separate window. |
-| Return to tab | Repeat step 5 above with both components at 1.3.0. Detach again and move the CompatTab tab to another Chrome window. | Returning preserves the document and input. After the move, **Show window** remains available and **Return to tab** stays hidden for this session. |
+| Return to tab | Repeat step 5 above with both components at 1.4.0. Detach again and move the CompatTab tab to another Chrome window. | Returning preserves the document and input. After the move, **Show window** remains available and **Return to tab** stays hidden for this session. |
 | Full screen | Enter with the toolbar button and F11, in the tab and in a separate window. Let the exit button hide, then move the mouse to the top center. Leave with the exit button, F11 and Esc. | The viewer fills its current monitor. The exit button appears at the top center for 2 seconds, hides and returns when the mouse moves there. F11 and Esc work in the viewer while it is hidden. The previous size and position return. |
 | HTTP to HTTPS | Move from port 80 to port 443 on the same host | Navigation continues without a question. The toolbar shows the HTTPS site. |
 | HTTP only | Open the local demo | It opens over HTTP. CompatTab does not switch it to HTTPS. |
@@ -68,10 +68,14 @@ Use a clean Windows test account, a temporary Chrome profile and local test page
 | Frames | Load a page with a frame from another site | The app does not offer approval for the frame. Record which parts of the page work. |
 | Warnings and prompts | Test an invalid certificate and a server sign-in prompt | CompatTab does not bypass or answer them. Record the result. |
 | Site shown | Inspect messages from the app after a move to a URL with a path, query and fragment, and after a pop-up opens | The extension receives only the scheme, host and port of the main page. |
-| Mixed versions | Pair 1.3.0 with 1.2.0 and 1.2.1 in both directions using protocol 1 | Pages open without an update prompt. IE modes and **Show window** remain available. **Return to tab** is absent. |
-| Older versions | Pair 1.3.0 with 1.1.5 and 1.1.4 in both directions | With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
+| Previous release | Pair 1.4.0 with 1.3.0 in both directions using protocol 1 | Pages open and **Return to tab** keeps the existing session. |
+| Empty tab | Leave the blank address form in the background for at least 30 seconds and return to it | The unused native connection is released and checked again on return. An active session, a requested site, a typed address or an explicit IE mode keeps the connection. |
+| Mixed versions | Pair 1.4.0 with 1.2.0 and 1.2.1 in both directions using protocol 1 | Pages open without an update prompt. IE modes and **Show window** remain available. **Return to tab** is absent. |
+| Older versions | Pair 1.4.0 with 1.1.5 and 1.1.4 in both directions | With 1.1.5, site approval and the full screen button in the tab work. With 1.1.4, that button is hidden, and navigation and pop-ups stay on the original protocol, host and port. |
 | Required update | Use an app below the minimum version, 1.1.0 | Installed and required versions are shown. No address is sent. |
 | Connection failures | Test a missing registration, Chrome policy block and an app that does not respond | Each state offers suitable recovery steps. |
+| Slow response | Simulate delayed tab details, an app that stalls during startup and a delayed return to the original tab | A failed tab check allows retry. A stalled viewer offers recovery without resending the URL. A late return is distinguished from a failed return. |
+| Long address | Paste an address over 4,096 characters or one that exceeds the limit after encoding | The viewer does not open a shortened address. |
 | Existing Local IE | Simulate installation and removal beside a Local IE test fixture | The other app's files and settings stay intact. |
 | Installation failure | Run setup while a viewer is open and simulate a failed file change | Open work is not closed by force. Previous files and registration are restored. |
 | Removal | Remove the app from Windows Settings and the extension from Chrome. Repeat with the installer. | Only items created by CompatTab are removed. The saved confirmation is deleted with the extension. |

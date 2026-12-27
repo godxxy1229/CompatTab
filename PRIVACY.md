@@ -2,7 +2,7 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [繁體中文](#繁體中文)
 
-Effective 2026-12-26 (KST) for extension 1.3.0 and Windows app 1.3.0. This notice also covers versions 1.2.0 and 1.2.1 of both components, extension versions 1.1.2 through 1.1.6 and Windows app versions 1.1.0 and 1.1.3 through 1.1.6. Current site reporting and site approval in extension sessions require both components to be 1.1.5 or later.
+Effective 2026-12-27 (KST) for extension 1.4.0 and Windows app 1.4.0. This notice also covers versions 1.2.0, 1.2.1 and 1.3.0 of both components, extension versions 1.1.2 through 1.1.6 and Windows app versions 1.1.0 and 1.1.3 through 1.1.6. Current site reporting and site approval in extension sessions require both components to be 1.1.5 or later.
 
 [Project support](https://github.com/godxxy1229/CompatTab/issues) is public. Do not post private addresses, screenshots, access codes or credentials.
 
@@ -17,15 +17,15 @@ CompatTab은 사용자가 고른 웹사이트를 열기 위해 그 주소를 같
 - **Java (1.2.0)** Windows 뷰어는 열린 문서에서 Java 애플릿 관련 태그와 속성을 확인합니다. 감지 시 이 PC의 32비트 플러그인 등록과 파일 유무를 확인해 상태만 확장에 전달합니다.
 - **현재 사이트.** 확장과 Windows 프로그램이 모두 1.1.5 이상이면 프로그램이 뷰어 본 화면의 프로토콜, 호스트, 포트를 확장에 알려 현재 사이트를 표시합니다. 이동한 페이지의 전체 주소, 경로, 쿼리와 팝업 주소는 보내지 않습니다. 확장은 이 정보를 세션이 끝날 때까지 메모리에만 둡니다.
 - **사이트 허용.** 둘 다 1.1.5 이상이면 링크나 스크립트가 아직 허용하지 않은 다른 HTTPS 사이트를 열기 전에 Windows 프로그램이 묻습니다. 같은 호스트에서 HTTP를 HTTPS로 전환할 때 양쪽 모두 기본 포트를 쓰면 따로 묻지 않습니다. 허용 기록은 해당 뷰어의 메모리에만 있고 파일로 저장하지 않습니다.
-- **첫 확인 여부.** 확장의 로컬 저장소(localStorage)에 `confirmed.v1`이라는 이름으로 값 `1`만 저장합니다. 확장 1.3.0은 선택한 IE 모드의 Windows 연결 프로그램에 열기 요청(`open`)을 성공적으로 보낸 뒤에만 저장합니다. 모드 확인이 실패하거나 취소되면 새 기록을 남기지 않습니다. 확장 1.2.0과 1.2.1에서는 **CompatTab으로 열기**를 누를 때 저장합니다. 이 기록은 이후 사설 IPv4 주소를 바로 여는 데 사용합니다. 웹사이트 주소, 시각, 사용자 식별 정보는 들어 있지 않고 외부로 전송하지 않습니다. Chrome에서 확장을 삭제하면 함께 지워집니다.
+- **첫 확인 여부.** 확장의 로컬 저장소(localStorage)에 `confirmed.v1`이라는 이름으로 값 `1`만 저장합니다. 확장 1.3.0과 1.4.0은 선택한 IE 모드의 Windows 연결 프로그램에 열기 요청(`open`)을 성공적으로 보낸 뒤에만 저장합니다. 모드 확인이 실패하거나 취소되면 새 기록을 남기지 않습니다. 확장 1.2.0과 1.2.1에서는 **CompatTab으로 열기**를 누를 때 저장합니다. 이 기록은 이후 사설 IPv4 주소를 바로 여는 데 사용합니다. 웹사이트 주소, 시각, 사용자 식별 정보는 들어 있지 않고 외부로 전송하지 않습니다. Chrome에서 확장을 삭제하면 함께 지워집니다.
 
 연결 프로그램의 설치 여부와 버전을 확인할 때는 확장의 표시 언어만 보내고 주소는 보내지 않습니다. 확인이 끝나면 주소 사용 안내와 **CompatTab으로 열기** 버튼을 함께 표시하고, 처음에는 이 버튼을 눌러야 주소를 전달합니다. 첫 확인 기록이 저장된 뒤에는 사설 IPv4 사이트에서 확장 버튼을 누르면 주소가 바로 전달됩니다. 다른 주소는 매번 **CompatTab으로 열기**를 눌러야 전달됩니다. Chrome의 쿠키, 비밀번호, 방문 기록, 폼 내용, 페이지 내용은 읽거나 옮기지 않습니다.
 
-### 확장 1.3.0의 사이트 정보와 탭 제어
+### 확장 1.4.0의 사이트 정보와 탭 제어
 
 - **사이트 주소 복사**를 눌렀을 때만 확장이 이 PC의 클립보드에 주소를 씁니다(`navigator.clipboard.writeText`). 연결된 Windows 프로그램을 통해 마지막으로 확인한 본 화면의 출처(프로토콜, 호스트, 포트)만 복사합니다. 로그인 정보, 경로, 쿼리, 프래그먼트와 팝업 주소는 제외합니다. 확장은 클립보드를 읽거나 클립보드 권한을 요청하지 않습니다. 운영체제 설정에 따라 복사한 내용이 보관되거나 동기화될 수 있습니다.
 - **새 탭에서 주소 입력**을 누르면 기존 주소나 입력 내용을 전달하지 않고 빈 뷰어 탭을 엽니다. 복사하거나 빈 탭을 열 때 확장은 웹사이트에 요청을 보내거나 별도 기록을 저장하지 않습니다.
-- **이 탭으로 가져오기**를 누르면 별도 창으로 분리한 뷰어가 원래 탭으로 돌아옵니다. 확장은 주소를 다시 보내거나 페이지 입력 내용을 읽지 않습니다. Windows 연결 프로그램 1.2.0과 1.2.1도 계속 사용할 수 있지만, 이 기능은 확장과 연결 프로그램이 모두 1.3.0 이상일 때만 사용할 수 있습니다.
+- **이 탭으로 가져오기**를 누르면 별도 창으로 분리한 뷰어가 원래 탭으로 돌아옵니다. 확장은 주소를 다시 보내거나 페이지 입력 내용을 읽지 않습니다. Windows 연결 프로그램 1.2.0, 1.2.1, 1.3.0도 계속 사용할 수 있지만, 이 기능은 확장과 연결 프로그램이 모두 1.3.0 이상일 때만 사용할 수 있습니다.
 
 ### 권한
 
@@ -67,15 +67,15 @@ CompatTab passes the address of a website you choose to its Windows app on the s
 - **Java (1.2.0)** The Windows viewer checks applet-related tags and attributes in its document. When detected, it checks the 32-bit Java plug-in registration and file locally. Only a status is returned to the extension.
 - **Current site.** When the extension and the Windows app are both 1.1.5 or later, the app tells the extension the protocol, host and port of the main page so the tab can show the current site. It does not send the full address, path or query of pages you move to, or any pop-up address. The extension keeps this in memory only until the session ends.
 - **Site approval.** When both are 1.1.5 or later, the Windows app asks before a link or script opens another HTTPS site you have not yet approved. Switching from HTTP to HTTPS on the same host using the default ports needs no prompt. Your approval stays in that viewer's memory and is not saved to a file.
-- **First confirmation.** The extension stores only the value `1` under `confirmed.v1` in its local storage (localStorage). Extension 1.3.0 saves this flag only after it successfully sends the `open` message to the Windows app for the selected IE mode. A failed or cancelled mode check creates no flag. Versions 1.2.0 and 1.2.1 save it when you click **Open with CompatTab**. The flag lets you open private IPv4 addresses directly. It contains no website address, time or user identifier and is not sent anywhere. Removing the extension from Chrome deletes it.
+- **First confirmation.** The extension stores only the value `1` under `confirmed.v1` in its local storage (localStorage). Extensions 1.3.0 and 1.4.0 save this flag only after it successfully sends the `open` message to the Windows app for the selected IE mode. A failed or cancelled mode check creates no flag. Versions 1.2.0 and 1.2.1 save it when you click **Open with CompatTab**. The flag lets you open private IPv4 addresses directly. It contains no website address, time or user identifier and is not sent anywhere. Removing the extension from Chrome deletes it.
 
 Checking whether the Windows app is installed and compatible sends only the extension's display language and no address. After that check, CompatTab shows how the address is used next to the **Open with CompatTab** button. You must click that button to send the first address. Once the confirmation is saved, private IPv4 addresses are passed when you click the extension button. Other addresses are passed only when you click **Open with CompatTab** each time. CompatTab does not read or transfer Chrome cookies, passwords, browsing history, form entries or page content.
 
-### Site details and tab controls in extension 1.3.0
+### Site details and tab controls in extension 1.4.0
 
 - The extension writes to the local clipboard using `navigator.clipboard.writeText` only when you click **Copy site address**. It copies only the main page's last confirmed origin (protocol, host and port) reported by the connected Windows app. It excludes credentials, paths, queries, fragments and pop-up addresses. The extension never reads the clipboard or requests clipboard permissions. Your operating system may retain or sync copied text depending on your settings.
 - **Enter an address in a new tab** opens a blank viewer tab with no address or other input carried over. The extension makes no website request and stores no additional record for either action.
-- **Return to tab** brings the same viewer back from a separate window to its original tab. The extension does not resend the address or read form entries. Windows app versions 1.2.0 and 1.2.1 remain supported. Returning to the tab requires both the extension and the Windows app to be 1.3.0 or later.
+- **Return to tab** brings the same viewer back from a separate window to its original tab. The extension does not resend the address or read form entries. Windows app versions 1.2.0, 1.2.1 and 1.3.0 remain supported. Returning to the tab requires both the extension and the Windows app to be 1.3.0 or later.
 
 ### Permissions
 
@@ -117,15 +117,15 @@ CompatTab は、ユーザーが選んだウェブサイトを開くため、そ�
 - **Java (1.2.0)** Windows ビューアが文書のアプレット関連タグと属性を確認します。検出時にこの PC の 32 ビット版 Java プラグインの登録とファイルの有無を調べ、状態だけを拡張機能に返します。
 - **現在のサイト。** 拡張機能と Windows アプリの両方が 1.1.5 以降の場合、アプリは現在のサイトを表示するため、メインページのプロトコル、ホスト、ポートを拡張機能に伝えます。移動先の完全なアドレス、パス、クエリ、ポップアップのアドレスは送りません。拡張機能はこの情報をセッションが終わるまでメモリにのみ保持します。
 - **サイトの許可。** 両方が 1.1.5 以降の場合、リンクやスクリプトがまだ許可していない別の HTTPS サイトを開く前に、Windows アプリが確認します。同じホストで標準ポートを使って HTTP から HTTPS に切り替わる場合は確認しません。許可の記録はそのビューアのメモリにのみ保持され、ファイルには保存されません。
-- **初回の確認。** 拡張機能はローカルストレージ（localStorage）に `confirmed.v1` という名前で値 `1` だけを保存します。拡張機能 1.3.0 は、選択した IE モードに対応する Windows 連携アプリに `open` メッセージを正常に送信した後にだけ記録します。モードの確認に失敗した場合やキャンセルした場合は記録されません。1.2.0 と 1.2.1 では、**CompatTab で開く**をクリックしたときに保存します。この記録は、以後プライベート IPv4 アドレスを直接開くために使用します。ウェブサイトのアドレス、日時、ユーザーを識別する情報は含まれず、外部に送信することもありません。Chrome から拡張機能を削除すると消去されます。
+- **初回の確認。** 拡張機能はローカルストレージ（localStorage）に `confirmed.v1` という名前で値 `1` だけを保存します。拡張機能 1.3.0 と 1.4.0 は、選択した IE モードに対応する Windows 連携アプリに `open` メッセージを正常に送信した後にだけ記録します。モードの確認に失敗した場合やキャンセルした場合は記録されません。1.2.0 と 1.2.1 では、**CompatTab で開く**をクリックしたときに保存します。この記録は、以後プライベート IPv4 アドレスを直接開くために使用します。ウェブサイトのアドレス、日時、ユーザーを識別する情報は含まれず、外部に送信することもありません。Chrome から拡張機能を削除すると消去されます。
 
 Windows アプリのインストール状況とバージョンを確認するときは、拡張機能の表示言語だけを送り、アドレスは送信しません。確認が終わると、アドレスの取り扱いに関する説明と**CompatTab で開く**ボタンを表示します。最初のアドレスを渡すには、このボタンをクリックする必要があります。初回の確認が記録されると、プライベート IPv4 アドレスは拡張機能のボタンをクリックした時点で渡され、その他のアドレスは毎回**CompatTab で開く**をクリックしたときに渡されます。Chrome の Cookie、パスワード、閲覧履歴、フォームの入力内容、ページの内容を読み取ったり移したりすることはありません。
 
-### 拡張機能 1.3.0 のサイト情報とタブ操作
+### 拡張機能 1.4.0 のサイト情報とタブ操作
 
 - **サイトのアドレスをコピー**をクリックしたときだけ、拡張機能は `navigator.clipboard.writeText` でこの PC のクリップボードに書き込みます。コピーするのは、接続中の Windows 連携アプリからの通知で最後に確認できたメインページのオリジン（プロトコル、ホスト、ポート）だけです。ログイン情報、パス、クエリ、フラグメント、ポップアップのアドレスは含みません。クリップボードの読み取りや権限の要求は行いません。OS の設定によっては、コピーした内容が保存または同期されることがあります。
 - **新しいタブでアドレスを入力**をクリックすると、アドレスや入力内容を引き継がずに空のビューアが開きます。コピーや空のタブを開く操作で、拡張機能がウェブサイトにリクエストを送ったり、新たな記録を残したりすることはありません。
-- **このタブに戻す**をクリックすると、別ウィンドウに切り離したビューアが元のタブに戻ります。拡張機能がアドレスを再送したり、フォームの入力内容を読み取ったりすることはありません。Windows 連携アプリ 1.2.0 と 1.2.1 も引き続き使えますが、この機能には拡張機能と連携アプリの両方で 1.3.0 以降が必要です。
+- **このタブに戻す**をクリックすると、別ウィンドウに切り離したビューアが元のタブに戻ります。拡張機能がアドレスを再送したり、フォームの入力内容を読み取ったりすることはありません。Windows 連携アプリ 1.2.0、1.2.1、1.3.0 も引き続き使えますが、この機能には拡張機能と連携アプリの両方で 1.3.0 以降が必要です。
 
 ### 権限
 
@@ -167,15 +167,15 @@ CompatTab は、リモートサーバーで新しいバージョンを確認し�
 - **Java (1.2.0)** Windows 查看器检查文档中与 Java 小程序相关的标记和属性。检测到小程序时，在本机检查 32 位插件注册信息和文件，仅向扩展程序返回状态。
 - **当前网站。** 扩展程序和 Windows 应用均为 1.1.5 或更高版本时，应用会将主页面的协议、主机和端口告知扩展程序，用于显示当前网站。不会发送所前往页面的完整网址、路径、查询参数或弹出窗口的网址。扩展程序仅在会话结束前将此信息保存在内存中。
 - **网站授权。** 两者均为 1.1.5 或更高版本时，链接或脚本打开尚未获准访问的其他 HTTPS 网站之前，Windows 应用会询问您。同一主机使用默认端口从 HTTP 切换到 HTTPS 时无需确认。授权记录只保存在该查看器的内存中，不会写入文件。
-- **首次确认。** 扩展程序只在本地存储（localStorage）中以 `confirmed.v1` 为名保存值 `1`，用于以后直接打开私有 IPv4 地址。扩展程序 1.3.0 仅在向所选 IE 模式对应的 Windows 配套应用成功发送 `open` 消息后才会保存此记录。模式检查失败或取消时不会新增记录。1.2.0 和 1.2.1 版在您点击**使用 CompatTab 打开**时保存此记录。其中不包含网址、时间或用户标识信息，也不会发送到任何地方。从 Chrome 中移除扩展程序时会一并删除。
+- **首次确认。** 扩展程序只在本地存储（localStorage）中以 `confirmed.v1` 为名保存值 `1`，用于以后直接打开私有 IPv4 地址。扩展程序 1.3.0 和 1.4.0 仅在向所选 IE 模式对应的 Windows 配套应用成功发送 `open` 消息后才会保存此记录。模式检查失败或取消时不会新增记录。1.2.0 和 1.2.1 版在您点击**使用 CompatTab 打开**时保存此记录。其中不包含网址、时间或用户标识信息，也不会发送到任何地方。从 Chrome 中移除扩展程序时会一并删除。
 
 检查 Windows 应用是否已安装及其版本时，只会发送扩展程序的显示语言，不会发送网址。检查完成后，CompatTab 会同时显示网址使用说明和**使用 CompatTab 打开**按钮。首次使用时，只有点击该按钮才会传送网址。保存首次确认记录后，点击扩展程序按钮即会传送私有 IPv4 地址，其他地址则每次都要点击**使用 CompatTab 打开**后才会传送。CompatTab 不会读取或转移 Chrome 的 Cookie、密码、浏览记录、表单内容或网页内容。
 
-### 扩展程序 1.3.0 的网站详情和标签页操作
+### 扩展程序 1.4.0 的网站详情和标签页操作
 
 - 只有点击**复制网站地址**时，扩展程序才会使用 `navigator.clipboard.writeText` 将最近确认的主页面的源（协议、主机和端口）写入本机剪贴板。扩展程序根据已连接的 Windows 配套应用提供的信息确认该来源。复制内容不包含登录凭据、路径、查询参数、片段或弹出窗口的网址。扩展程序不会读取剪贴板或请求剪贴板权限。操作系统可能会根据您的设置保留或同步复制的内容。
 - 点击**在新标签页中输入网址**会打开空白查看器，不会带入网址或其他输入内容。复制地址和打开空白标签页都不会向网站发送请求，也不会在扩展程序中新增记录。
-- 点击**移回此标签页**会将独立窗口中的同一查看器移回原标签页。扩展程序不会重新发送网址或读取表单内容。您仍可使用 Windows 配套应用 1.2.0 和 1.2.1，但此功能要求扩展程序和配套应用均为 1.3.0 或更高版本。
+- 点击**移回此标签页**会将独立窗口中的同一查看器移回原标签页。扩展程序不会重新发送网址或读取表单内容。您仍可使用 Windows 配套应用 1.2.0、1.2.1 和 1.3.0，但此功能要求扩展程序和配套应用均为 1.3.0 或更高版本。
 
 ### 权限
 
@@ -217,15 +217,15 @@ CompatTab 不会通过远程服务器检查新版本。从 Chrome 应用商店�
 - **Java (1.2.0)** Windows 檢視器會檢查文件中與 Java 小程式有關的標記和屬性。偵測到時會在本機檢查 32 位元外掛程式的登錄和檔案，只向擴充功能傳回狀態。
 - **目前網站。** 擴充功能和 Windows 應用程式都是 1.1.5 以上版本時，應用程式會將主頁面的通訊協定、主機和連接埠告知擴充功能，用於顯示目前網站。不會傳送所前往頁面的完整網址、路徑、查詢參數或彈出式視窗的網址。擴充功能只會在工作階段結束前將此資訊保留在記憶體中。
 - **網站授權。** 兩者都是 1.1.5 以上版本時，連結或指令碼開啟尚未獲准瀏覽的其他 HTTPS 網站之前，Windows 應用程式會詢問您。同一主機使用預設連接埠從 HTTP 切換至 HTTPS 時無須確認。授權紀錄只保留在該檢視器的記憶體中，不會寫入檔案。
-- **首次確認。** 擴充功能只在本機儲存空間（localStorage）中以 `confirmed.v1` 為名儲存值 `1`，用於之後直接開啟私人 IPv4 位址。擴充功能 1.3.0 只有在成功將 `open` 訊息傳送至所選 IE 模式對應的 Windows 配套應用程式後，才會儲存這筆紀錄。模式檢查失敗或取消時不會新增紀錄。1.2.0 和 1.2.1 版會在您按一下**使用 CompatTab 開啟**時儲存這筆紀錄。其中不包含網址、時間或使用者識別資訊，也不會傳送到任何地方。從 Chrome 移除擴充功能時會一併刪除。
+- **首次確認。** 擴充功能只在本機儲存空間（localStorage）中以 `confirmed.v1` 為名儲存值 `1`，用於之後直接開啟私人 IPv4 位址。擴充功能 1.3.0 和 1.4.0 只有在成功將 `open` 訊息傳送至所選 IE 模式對應的 Windows 配套應用程式後，才會儲存這筆紀錄。模式檢查失敗或取消時不會新增紀錄。1.2.0 和 1.2.1 版會在您按一下**使用 CompatTab 開啟**時儲存這筆紀錄。其中不包含網址、時間或使用者識別資訊，也不會傳送到任何地方。從 Chrome 移除擴充功能時會一併刪除。
 
 檢查 Windows 應用程式是否已安裝及其版本時，只會傳送擴充功能的顯示語言，不會傳送網址。檢查完成後，CompatTab 會同時顯示網址使用說明和**使用 CompatTab 開啟**按鈕。第一次使用時，只有按下該按鈕才會傳送網址。儲存首次確認紀錄後，按一下擴充功能按鈕即會傳送私人 IPv4 位址，其他網址則每次都要按下**使用 CompatTab 開啟**後才會傳送。CompatTab 不會讀取或轉移 Chrome 的 Cookie、密碼、瀏覽紀錄、表單內容或網頁內容。
 
-### 擴充功能 1.3.0 的網站詳細資料與分頁操作
+### 擴充功能 1.4.0 的網站詳細資料與分頁操作
 
 - 只有按一下**複製網站位址**時，擴充功能才會使用 `navigator.clipboard.writeText` 將最近確認的主頁面來源（通訊協定、主機和連接埠）寫入本機剪貼簿。擴充功能會根據已連線的 Windows 配套應用程式提供的資訊確認來源。複製的內容不包含登入憑證、路徑、查詢參數、片段或彈出式視窗的網址。擴充功能不會讀取剪貼簿或要求剪貼簿權限。作業系統可能會依您的設定保留或同步複製的內容。
 - 按一下**在新分頁輸入網址**會開啟空白檢視器，不會帶入網址或其他輸入內容。複製位址和開啟空白分頁都不會向網站傳送要求，也不會在擴充功能中新增紀錄。
-- 按一下**移回這個分頁**會將獨立視窗中的同一個檢視器移回原本的分頁。擴充功能不會重新傳送網址或讀取表單內容。您仍可使用 Windows 配套應用程式 1.2.0 和 1.2.1，但此功能需要擴充功能和配套應用程式皆為 1.3.0 以上版本。
+- 按一下**移回這個分頁**會將獨立視窗中的同一個檢視器移回原本的分頁。擴充功能不會重新傳送網址或讀取表單內容。您仍可使用 Windows 配套應用程式 1.2.0、1.2.1 和 1.3.0，但此功能需要擴充功能和配套應用程式皆為 1.3.0 以上版本。
 
 ### 權限
 

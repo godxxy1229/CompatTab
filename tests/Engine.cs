@@ -149,8 +149,89 @@ namespace CompatTab
             }
             Check(Key(viewer,control,Keys.F11) && viewer.Fullscreen &&
                   Key(viewer,control,Keys.Escape) && !viewer.Fullscreen && viewer.Bounds==area,"full screen after returning");
+            // The tab can move or resize while an attached viewer is full screen.
+            // Do not briefly paint over the old tab on the way out.
+            Check(Key(viewer,control,Keys.F11) && viewer.Fullscreen,"full screen before parent resize");
+            var oldBounds=parent.Bounds;
+            parent.SetBounds(parent.Left+13,parent.Top+17,parent.Width-29,parent.Height-30);
+            var resized=new Command {type="layout",visible=true,width=parent.ClientSize.Width,
+                height=parent.ClientSize.Height,bar=82};
+            viewer.Receive(resized);
+            var latest=System.Drawing.Rectangle.Empty;
+            Check(viewer.Fullscreen && WindowFinder.GetContentRect(parent.Handle,resized,out latest),
+                "tab's new position behind full screen");
+            var placements=new System.Collections.Generic.List<System.Drawing.Rectangle>();
+            EventHandler changed=(s,e)=>placements.Add(viewer.Bounds);
+            viewer.LocationChanged+=changed;
+            try { Check(Key(viewer,control,Keys.Escape) && !viewer.Fullscreen,"Escape after parent resize"); }
+            finally { viewer.LocationChanged-=changed; }
+            Check(placements.Count>0 && placements.TrueForAll(r=>r.Location==latest.Location) &&
+                viewer.Bounds==latest && control.Handle==handle &&
+                Object.ReferenceEquals(document,control.Document.DomDocument) &&
+                control.Document.GetElementById("draft").GetAttribute("value")=="unsaved",
+                "returned directly to the resized content area with the same document");
+            parent.Bounds=oldBounds;
+            viewer.Receive(layout);
+            Check(viewer.Bounds==area,"original parent restored");
+            Console.Error.WriteLine("PASS Escape restores the resized tab without going through its old position");
             Console.Error.WriteLine("PASS return to original tab, input and IE document preserved, missing owner and small viewport refused");
+            if (Environment.GetEnvironmentVariable("COMPATTAB_ENGINE_STRESS")=="1")
+                CheckRepeatedReturns(viewer,control,layout);
             CheckWindowChanges(viewer,control,layout);
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern uint GetGuiResources(IntPtr process,uint type);
+
+        // Only this fixture's resources. Use the same collection boundary for
+        // each sample and keep it outside the simulated user actions.
+        static int[] ResourceCounts()
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Application.DoEvents();
+            using (Process p=Process.GetCurrentProcess())
+                return new[]{(int)GetGuiResources(p.Handle,0),(int)GetGuiResources(p.Handle,1),p.HandleCount};
+        }
+
+        static void CheckRepeatedReturns(Viewer viewer,LegacyBrowser control,Command layout)
+        {
+            object document=control.Document.DomDocument;
+            IntPtr handle=control.Handle;
+            var area=viewer.Bounds;
+            var initial=ResourceCounts();
+            Console.Error.WriteLine("Repeated returns, GDI/USER/handles at 0: "+String.Join("/",initial));
+            for (int i=1;i<=100;i++) {
+                viewer.Receive(new Command {type="detach"});
+                Application.DoEvents();
+                Check(viewer.Visible && viewer.ShowInTaskbar,"detached at "+i);
+                var detached=viewer.Bounds;
+                Check(Key(viewer,control,Keys.F11) && viewer.Fullscreen &&
+                    Key(viewer,control,Keys.Escape) && !viewer.Fullscreen && viewer.Bounds==detached,
+                    "standalone F11 and Esc at "+i);
+                viewer.Receive(new Command {type="attach"});
+                Application.DoEvents();
+                Check(viewer.Visible && !viewer.ShowInTaskbar && Native.IsWindowVisible(viewer.Handle) &&
+                    viewer.Bounds==area && control.Hooked && control.Handle==handle,"live return at "+i);
+                Check(Key(viewer,control,Keys.F11) && viewer.Fullscreen &&
+                    Key(viewer,control,Keys.Escape) && !viewer.Fullscreen && viewer.Bounds==area,
+                    "attached F11 and Esc at "+i);
+                viewer.Receive(new Command {type="layout",visible=false});
+                Check(!viewer.Visible && !viewer.ScreenWatchEnabled,"hidden at "+i);
+                viewer.Receive(layout);
+                Application.DoEvents();
+                Check(viewer.Visible && Native.IsWindowVisible(control.Handle) && viewer.Bounds==area &&
+                    control.Handle==handle && Object.ReferenceEquals(document,control.Document.DomDocument) &&
+                    control.Document.GetElementById("draft").GetAttribute("value")=="unsaved",
+                    "one document with retained input at "+i);
+                if (i%25==0) {
+                    var now=ResourceCounts();
+                    Console.Error.WriteLine("Repeated returns, GDI/USER/handles at "+i+": "+String.Join("/",now));
+                    Check(now[0]>0 && now[1]>0 && now[2]>0,"resource counters at "+i);
+                }
+            }
+            Console.Error.WriteLine("PASS 100 detach, return and tab switches, 200 F11/Esc pairs, same browser and draft");
         }
 
         // Use the fixture's own viewer to model a stale monitor position. Never
@@ -381,6 +462,26 @@ namespace CompatTab
             Console.Error.WriteLine("PASS keyboard access and full screen placement in a narrow separate window");
         }
 
+        static void CheckClosedOnShow(Uri home)
+        {
+            using (var viewer=new Viewer(IntPtr.Zero,true,home)) {
+                var browser=(LegacyBrowser)viewer.Controls[0];
+                bool closed=false, requested=false;
+                browser.Before=(raw,top)=>{
+                    if (top && raw==home.AbsoluteUri) requested=true;
+                    return raw=="about:blank";
+                };
+                viewer.VisibleChanged+=(s,e)=>{
+                    if (!viewer.Visible || closed) return;
+                    closed=true;
+                    viewer.Close();
+                };
+                viewer.Start(new Command { type="open",navigation=true,visible=true });
+                Check(closed && viewer.IsDisposed && !requested,"closed during Show skips initial navigation");
+            }
+            Console.Error.WriteLine("PASS closing while the window first appears skips navigation");
+        }
+
         // Disposing a viewer that has never been shown does not raise FormClosed.
         static void CheckDirectDisposal(Uri home)
         {
@@ -413,6 +514,7 @@ namespace CompatTab
                 if (args.Length==3 && args[2]=="fullscreen") WindowStack.Verify(home);
                 CheckWindowToolbar(home);
                 CheckDirectDisposal(home);
+                CheckClosedOnShow(home);
                 using (var parent=new Form())
                 using (var wb=new LegacyBrowser())
                 {

@@ -117,6 +117,27 @@ async function main(){
     }
     await page.locator("#url").waitFor();
     assert.equal(await page.locator("#url").inputValue(),"");
+    if (process.argv.includes("--idle")) {
+      // This fixture owns a temporary browser profile and the extension under test.
+      // A blank launcher must not keep an unused Windows app open indefinitely.
+      const probe=()=>page.evaluate(()=>({active:selected,connected:!!port}));
+      assert.deepEqual(await probe(),{active:true,connected:true});
+      const [blank]=await Promise.all([ctx.waitForEvent("page",{timeout:8000}),page.evaluate(async()=>{
+        const tab=await chrome.tabs.getCurrent();
+        await chrome.tabs.create({windowId:tab.windowId,url:"about:blank"});
+      })]);
+      await blank.bringToFront();
+      await wait(async()=>!(await probe()).active,"blank launcher hidden");
+      await wait(async()=>!(await probe()).connected,"idle native connection to close",50000);
+      assert.deepEqual(requests,[]);
+      await page.bringToFront();
+      await wait(async()=>(await probe()).connected,"new connection after showing blank tab");
+      await page.locator("#url").waitFor();
+      assert.equal(await page.inputValue("#url"),"");
+      assert.deepEqual(requests,[]);
+      await blank.close();
+      console.log("PASS hidden blank launcher disconnects and reconnects without opening a site");
+    }
     if (process.env.COMPATTAB_PREVIEW) await page.screenshot({path:process.env.COMPATTAB_PREVIEW});
     await page.fill("#url","file:///C:/example");
     await page.click("button.primary[type=submit]");

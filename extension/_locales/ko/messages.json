@@ -39,7 +39,7 @@
     "message": "계속 사용"
   },
   "focus": {
-    "message": "창 표시"
+    "message": "별도 창 보기"
   },
   "fullscreen": {
     "message": "전체 화면"
@@ -51,10 +51,10 @@
     "message": "별도 창에서 열렸습니다"
   },
   "windowInfo": {
-    "message": "뷰어가 보이지 않으면 ‘창 표시’를 누르세요. 이 탭을 닫으면 뷰어도 함께 닫힙니다."
+    "message": "이 탭을 닫으면 뷰어도 함께 닫힙니다."
   },
   "hiddenInfo": {
-    "message": "Chrome 창을 키우거나 사이드 패널을 닫아 보세요. ‘별도 창’으로 열 수도 있습니다."
+    "message": "Chrome 창을 키우거나 사이드 패널을 닫아 보세요."
   },
   "loading": {
     "message": "연결 중"
@@ -69,7 +69,7 @@
     "message": "응답 지연"
   },
   "blocked": {
-    "message": "다른 사이트로 이동 차단됨"
+    "message": "사이트 이동 차단됨"
   },
   "popup": {
     "message": "팝업 차단됨"
@@ -93,7 +93,7 @@
     "message": "구형 사이트 열기"
   },
   "intro": {
-    "message": "주소를 입력하거나 원하는 탭에서 Chrome 도구 모음의 CompatTab을 누르세요."
+    "message": "공개·내부 사이트 주소를 입력하거나 원하는 탭에서 CompatTab을 누르세요."
   },
   "urlLabel": {
     "message": "웹사이트 주소"
@@ -105,13 +105,13 @@
     "message": "일부 사이트는 별도의 32비트 ActiveX 설치가 필요합니다."
   },
   "privacy": {
-    "message": "전체 주소를 이 PC의 앱에 보냅니다. Chrome 쿠키와 비밀번호는 보내지 않습니다."
+    "message": "로그인 코드가 포함될 수 있는 전체 주소를 이 PC의 앱에 보냅니다. Chrome 쿠키와 저장된 비밀번호는 보내지 않습니다."
   },
   "agreement": {
-    "message": "공개·내부 사이트를 열 수 있습니다. ‘자세히 알아보기’에서 다음부터 확인 없이 열리는 주소를 살펴보세요."
+    "message": "다음부터 일부 내부 IP는 첫 방문에도 확인 없이 열립니다. ‘자세히 보기’에서 범위를 확인하세요."
   },
   "more": {
-    "message": "자세히 알아보기"
+    "message": "자세히 보기"
   },
   "limits": {
     "message": "다른 사이트로의 이동과 팝업은 제한됩니다. 여러 사이트를 거치는 로그인은 실패할 수 있습니다."
@@ -132,7 +132,7 @@
     "message": "Windows용 앱이 필요합니다"
   },
   "setupInfo": {
-    "message": "무료 앱을 설치한 뒤 이 탭으로 돌아오세요."
+    "message": "구형 사이트를 이 PC에서 보여 주는 무료 앱입니다. 한 번 설치한 뒤 이 탭으로 돌아오세요."
   },
   "publisher": {
     "message": "실행하기 전에 설치 프로그램의 디지털 서명이 유효한지 확인하세요."
@@ -213,7 +213,7 @@
     "message": "이 PC에서 실행"
   },
   "controlWarning": {
-    "message": "믿을 수 있는 사이트만 여세요. 사이트가 이 PC에서 프로그램을 실행할 수 있습니다."
+    "message": "사이트가 이 PC에서 프로그램을 실행할 수 있습니다. 신뢰하는 사이트만 여세요."
   },
   "hiddenTitle": {
     "message": "뷰어가 보이지 않나요?"
@@ -225,10 +225,10 @@
     "message": "전체 주소에는 사이트 이름 뒤에 붙은 검색어나 로그인 코드도 포함될 수 있습니다."
   },
   "unverified": {
-    "message": "이동할 사이트를 확인하지 못해 중지됨"
+    "message": "이동할 사이트 확인 불가"
   },
   "unsupported": {
-    "message": "지원하지 않는 이동이라 중지됨"
+    "message": "지원하지 않는 이동"
   },
   "originHintApproved": {
     "message": "이 사이트와 직접 허용한 HTTPS 사이트로 이동할 수 있습니다."
@@ -249,7 +249,7 @@
     "message": "기본 모드"
   },
   "modeHint": {
-    "message": "기본 모드는 이 PC의 설정을 따릅니다. 사이트에서 요구할 때만 바꾸세요."
+    "message": "사이트에서 특정 버전을 요구할 때만 바꾸세요."
   },
   "modeConfirm": {
     "message": "선택한 모드로 처음 주소를 다시 열까요? 저장하지 않은 입력은 사라지고, 다시 로그인해야 할 수 있습니다."
@@ -331,5 +331,44 @@
   },
   "editAddress": {
     "message": "다른 주소 입력"
+  },
+  "navHelp": {
+    "message": "신뢰하는 최종 HTTPS 주소를 안다면 새 탭에 직접 입력하세요. 다시 로그인해야 할 수 있습니다."
+  },
+  "detachHere": {
+    "message": "별도 창으로 열기"
+  },
+  "installNext": {
+    "message": "다운로드가 끝나면 설치 파일을 실행하세요. 설치 후 이 탭으로 돌아오면 연결을 자동으로 확인합니다."
+  },
+  "slowHelp": {
+    "message": "조금 더 기다리거나 세션을 종료한 뒤 주소를 다시 입력하세요."
+  },
+  "typedSite": {
+    "message": "열릴 사이트"
+  },
+  "startupTitle": {
+    "message": "탭을 확인할 수 없습니다"
+  },
+  "startupInfo": {
+    "message": "Chrome에서 탭 정보를 받지 못했습니다. 앱에 주소를 보내지 않았으니 다시 시도하세요."
+  },
+  "stopShort": {
+    "message": "종료"
+  },
+  "popupAllow": {
+    "message": "팝업 허용"
+  },
+  "modeReopenIn": {
+    "message": "{mode} 모드로 다시 열기"
+  },
+  "attaching": {
+    "message": "탭으로 가져오는 중…"
+  },
+  "attachDelayed": {
+    "message": "아직 응답이 없습니다. ‘별도 창 보기’로 확인하거나 다시 시도하세요."
+  },
+  "addressTooLong": {
+    "message": "주소가 너무 깁니다. 더 짧은 주소를 입력하세요."
   }
 }

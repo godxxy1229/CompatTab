@@ -15,8 +15,11 @@ namespace CompatTab
             int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr data);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern bool SetWindowText(IntPtr window, string text);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after,
+            int x, int y, int width, int height, uint flags);
         [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr window);
 
+        const int Child = 0x40000000;
         const int X = -1100, Y = -900, Width = 1000, Height = 2400;
         const string Marker = "CompatTab · ";
 
@@ -39,6 +42,37 @@ namespace CompatTab
             int top = Math.Max(0, offset) + bar;
             var expected = valid ? new Rectangle(X, Y + top, Width, Height - top) : Rectangle.Empty;
             Check(found == valid && actual == expected, "area " + width + "/" + offset + "/" + bar);
+        }
+
+        static void Resize(IntPtr messageOnly)
+        {
+            const int LayoutRtl = 0x00400000, Border = 0x00800000;
+            const uint NoZOrder = 4, NoActivate = 0x10;
+            IntPtr window = CreateWindowEx(LayoutRtl, "STATIC", "", Child | Border, X, Y, Width, Height,
+                messageOnly, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            try
+            {
+                Check(window != IntPtr.Zero && !Native.IsWindowVisible(window), "mirrored message-only window");
+                Native.RECT client;
+                Check(Native.GetClientRect(window, out client), "bordered client size");
+                int left = X + (Width - client.Right) / 2, top = Y + (Height - client.Bottom) / 2;
+                const int Offset = 120;
+                var layout = new Command { width = client.Right, height = client.Bottom - Offset, bar = 48 };
+                Rectangle area;
+                var expected = new Rectangle(left, top + Offset + layout.bar, client.Right, layout.height - layout.bar);
+                Check(WindowFinder.GetContentRect(window, layout, out area) && area == expected,
+                    "mirrored client starts at the physical left edge inside the border");
+
+                // Drag the top and left edges, leaving the right and bottom fixed.
+                Check(SetWindowPos(window, IntPtr.Zero, X + 8, Y + 80, Width - 8, Height - 80,
+                    NoZOrder | NoActivate), "resize message-only window");
+                layout.width -= 8;
+                layout.height -= 80;
+                Check(WindowFinder.GetContentRect(window, layout, out area) &&
+                    area == Rectangle.FromLTRB(left + 8, expected.Top + 80, expected.Right, expected.Bottom),
+                    "resize uses the current client edges");
+            }
+            finally { if (window != IntPtr.Zero) DestroyWindow(window); }
         }
 
         // Physical pixels, with a top taskbar on the main display and a left
@@ -90,7 +124,6 @@ namespace CompatTab
             try { Detached(); }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
             if (args.Length == 1 && args[0] == "--geometry-only") return 0;
-            const int Child = 0x40000000;
             IntPtr messageOnly = new IntPtr(-3);
             IntPtr window = CreateWindowEx(0, "STATIC", "", Child, X, Y, Width, Height,
                 messageOnly, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
@@ -123,7 +156,8 @@ namespace CompatTab
                 Area(window, Width, limit + 1, 72, false);
                 Area(window, Width, 120, Height - 120 - 240, true);
                 Area(window, Width, 120, Height - 120 - 239, false);
-                Console.WriteLine("PASS title changes, truncation, negative coordinates, side panels and DPI bounds");
+                Resize(messageOnly);
+                Console.WriteLine("PASS titles, negative coordinates, side panels, DPI bounds and mirrored resize");
                 return 0;
             }
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }

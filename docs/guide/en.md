@@ -2,9 +2,9 @@
 
 [한국어](ko.md) · **English** · [日本語](ja.md) · [简体中文](zh_CN.md) · [繁體中文](zh_TW.md)
 
-> **Extension 1.3.0 · Windows app 1.3.0**
+> **Extension 1.4.0 · Windows app 1.4.0**
 >
-> Windows app versions 1.2.0 and 1.2.1 still work. **Return to tab** requires both the extension and the Windows app to be version 1.3.0 or later.
+> Windows app versions 1.2.0, 1.2.1 and 1.3.0 still work. **Return to tab** requires both the extension and the Windows app to be version 1.3.0 or later.
 
 CompatTab opens websites that need the Internet Explorer engine or ActiveX in a Windows viewer placed over a Chrome tab. It’s free and requires no account.
 
@@ -19,7 +19,7 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 
 1. [Add CompatTab from the Chrome Web Store](https://chromewebstore.google.com/detail/bhekndcladimmpioiinnpjlcofeoeiio?hl=en).
 2. Open the website you need and click the CompatTab button. Your original tab stays open.
-3. CompatTab checks for its Windows app without sending the website address. If prompted, click **Download Windows installer** to save [CompatTab-Setup.exe](https://github.com/godxxy1229/CompatTab/releases/download/v1.3.0/CompatTab-Setup.exe).
+3. CompatTab checks for its Windows app without sending the website address. If prompted, click **Download Windows installer** to save [CompatTab-Setup.exe](https://github.com/godxxy1229/CompatTab/releases/download/v1.4.0/CompatTab-Setup.exe).
 4. Right-click the file and open **Properties > Digital Signatures**. Select the signature and click **Details**. Run the file only if Windows says "This digital signature is OK."
 5. Run the file and click **Install** once. If the window stays open after installation, read any notices and click **Close**.
 6. Return to the CompatTab tab. It checks the connection again automatically. If the screen does not change, click **Check connection**.
@@ -27,7 +27,7 @@ CompatTab opens websites that need the Internet Explorer engine or ActiveX in a 
 
 Under **Options**, you can view the install location or change the IE11 setting. **Use IE11 by default (recommended)** is preselected for new installs. Setup preserves existing preferences.
 
-For an additional check, run `Get-FileHash .\CompatTab-Setup.exe` in PowerShell from the download folder. Compare the result with the installer entry in `SHA256SUMS.txt` on the [1.3.0 release page](https://github.com/godxxy1229/CompatTab/releases/tag/v1.3.0).
+For an additional check, run `Get-FileHash .\CompatTab-Setup.exe` in PowerShell from the download folder. Compare the result with the installer entry in `SHA256SUMS.txt` on the [1.4.0 release page](https://github.com/godxxy1229/CompatTab/releases/tag/v1.4.0).
 
 The app is installed for your Windows account only, in `%LOCALAPPDATA%\Programs\CompatTab`. Windows may show a warning for a newly released file even when its signature is valid.
 
@@ -41,7 +41,7 @@ No site registration is needed. To change the address on the confirmation screen
 | Private IPv4 address | Opens directly after your first confirmation. |
 | Chrome page or new tab | Enter an HTTP or HTTPS address. |
 
-If CompatTab can’t get the address from the original tab, enter it manually or try again from that tab. Include `https://` for HTTPS sites. Without a protocol, CompatTab uses HTTP.
+If CompatTab can’t get the address, enter it or try again from the original tab. Include `https://` for HTTPS sites. If you omit the protocol, check the HTTP site shown above the field.
 
 When you open a site, the Windows app receives the full address. The extension records your first confirmation only after it successfully sends the request. This record contains no address.
 
@@ -50,7 +50,7 @@ Chrome cookies, passwords, form entries and POST requests are not transferred. S
 ## Use the viewer
 
 - **Default mode** uses your setup preference. Choose IE7 through IE11 under **IE mode** before opening a site or in the tab toolbar. In the standalone app, use **Compatibility mode**.
-- To switch modes, save your work, choose a mode and click **Reopen**. This starts a new session at the original address. Form entries and pop-up permissions do not carry over.
+- Save your work, choose a mode, then check the version on the button (for example, **Reopen in IE 8**). Reopening starts a new session at the original address. Form entries and pop-up permissions are lost.
 - The viewer checks the plug-in only when it detects Java applet markup. For a Java notice, ask the site provider about its signed applet and the 32-bit Java 8 browser plug-in. Keep security settings unchanged. Java is not bundled.
 - **Back** and **Forward** move through pages. **Reopen the original address** returns to the page you started with.
 
@@ -64,7 +64,7 @@ Click the site address in the tab toolbar to compare **Selected mode** with **Mo
 ### Pop-ups and full screen
 
 - **Pop-ups blocked** is the default. Click it to change to **Pop-ups allowed**, then repeat the action on the page. Up to four pop-ups can be open. The permission ends with the session.
-- Click a pop-up notice or **Response delayed** at the top of the tab for help.
+- Click a pop-up alert, a blocked navigation notice or **Response delayed** for help. After a pop-up is blocked, click **Allow pop-ups** only if you trust the site.
 - Click **Full screen** in the tab or **Full screen (F11)** in a separate window. You can also click inside the page and press **F11**.
 - To leave full screen, press **Esc** or **F11**, or click **Exit full screen (Esc)** at the top center. The button hides after 2 seconds. Move the pointer to the center of the screen's top edge to show it again. It stays visible while the pointer is over it.
 - Some website controls have their own full screen, which may behave differently. Use the viewer's full screen button where you can.
@@ -88,11 +88,11 @@ Click the site address in the tab toolbar to compare **Selected mode** with **Mo
 - An approval covers only the protocol, host and port shown, in the current viewer. A new viewer asks again.
 - A pop-up from another HTTPS site needs both **Pop-ups allowed** and site approval. Moving to a new site inside a pop-up may ask again.
 - CompatTab does not bypass certificate or security warnings. Frames from another site are blocked, even if you approved that site. Sign-in through other domains or authentication services and server sign-in prompts may not work.
-- If **Stopped, destination not confirmed** or **Stopped, navigation not supported** appears, try opening the final address directly. Some sites cannot be used this way.
+- If navigation stops and you know the final HTTPS address, choose **Enter an address in a new tab**. Only enter a trusted address. You may need to sign in again.
 
 ## Update
 
-Chrome automatically updates the extension installed from the store. Version 1.3.0 needs no additional Chrome permissions.
+Chrome automatically updates the extension installed from the store. Version 1.4.0 needs no additional Chrome permissions.
 
 The extension checks the Windows app version on your PC. If the app is too old, CompatTab shows the installed and required versions without sending the website address.
 

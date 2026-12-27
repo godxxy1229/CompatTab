@@ -174,6 +174,23 @@ internal static class CommandPumpCheck
         }
     }
 
+    static void ShutdownDuringRepost()
+    {
+        var ui = new Queue<Action>();
+        int posts = 0, delivered = 0;
+        CommandPump pump = null;
+        pump = new CommandPump(action =>
+        {
+            ui.Enqueue(action);
+            // Simulate the reader reaching EOF while Dispatch posts the next callback.
+            if (++posts == 2) pump.Stop();
+        }, cmd => delivered++);
+        pump.Enqueue(new Command { type = "allowPopups" });
+        pump.Enqueue(Layout(false, 900));
+        while (ui.Count != 0) ui.Dequeue()();
+        Check(posts == 2 && delivered == 0, "Delivered a command after shutdown during repost");
+    }
+
     static void Disconnect(object unexpected)
     {
         var ui = new Queue<Action>();
@@ -205,6 +222,7 @@ internal static class CommandPumpCheck
             StalledReader();
             FailedDispatch();
             ShutdownDuringPost();
+            ShutdownDuringRepost();
             Disconnect(null);
             Disconnect(new { type = "hello", locale = "ko" });
             Disconnect(new { type = "open", url = "https://office/", confirmed = true,

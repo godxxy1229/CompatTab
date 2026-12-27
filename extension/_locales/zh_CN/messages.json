@@ -51,10 +51,10 @@
     "message": "已在独立窗口中打开"
   },
   "windowInfo": {
-    "message": "如果看不到查看器，请点击“显示窗口”。关闭此标签页也会关闭查看器。"
+    "message": "关闭此标签页也会关闭查看器。"
   },
   "hiddenInfo": {
-    "message": "请放大 Chrome 窗口或关闭侧边栏，也可以点击“独立窗口”。"
+    "message": "请放大 Chrome 窗口或关闭侧边栏。"
   },
   "loading": {
     "message": "正在连接"
@@ -69,7 +69,7 @@
     "message": "响应延迟"
   },
   "blocked": {
-    "message": "已阻止前往其他网站"
+    "message": "已阻止跳转"
   },
   "popup": {
     "message": "已阻止弹出窗口"
@@ -93,7 +93,7 @@
     "message": "打开旧版网站"
   },
   "intro": {
-    "message": "请输入网址，或切换到要打开的网页，再点击 Chrome 工具栏中的 CompatTab。"
+    "message": "输入公网或内网网址，或在要打开的页面上点击 CompatTab。"
   },
   "urlLabel": {
     "message": "网址"
@@ -105,10 +105,10 @@
     "message": "请仅打开您信任的网站。ActiveX 会在此电脑上运行。部分网站需要另行安装 32 位 ActiveX 控件。"
   },
   "privacy": {
-    "message": "完整网址会传给这台电脑上的配套应用。不会传送 Chrome 的 Cookie 或密码。"
+    "message": "此电脑上的应用会收到完整网址，其中可能包含登录代码。不会发送 Chrome 的 Cookie 和已保存的密码。"
   },
   "agreement": {
-    "message": "公网和内网网站都可以打开。下次无需确认即可打开的地址，请见“使用须知”。"
+    "message": "此后，点击工具栏按钮时，即使是首次打开的内网 IP 地址也可能无需确认。具体范围请见“使用须知”。"
   },
   "more": {
     "message": "使用须知"
@@ -132,7 +132,7 @@
     "message": "需要 Windows 配套应用"
   },
   "setupInfo": {
-    "message": "安装免费应用后，请返回此标签页。"
+    "message": "这款免费应用可在此电脑上显示旧版网站。只需安装一次，然后返回此标签页。"
   },
   "publisher": {
     "message": "运行前，请确认安装程序的数字签名有效。"
@@ -213,7 +213,7 @@
     "message": "在此电脑上运行"
   },
   "controlWarning": {
-    "message": "请仅打开您信任的网站。网站可能会在此电脑上运行程序。"
+    "message": "网站可能会在此电脑上运行程序。请仅打开您信任的网站。"
   },
   "hiddenTitle": {
     "message": "查看器未显示"
@@ -225,10 +225,10 @@
     "message": "完整网址中，网站名称后面可能包含搜索词或登录码。"
   },
   "unverified": {
-    "message": "无法确认目标网站，已停止"
+    "message": "无法确认目标网站"
   },
   "unsupported": {
-    "message": "不支持此导航方式，已停止"
+    "message": "不支持此跳转方式"
   },
   "originHintApproved": {
     "message": "可以浏览此网站以及您允许的其他 HTTPS 网站。"
@@ -249,7 +249,7 @@
     "message": "默认模式"
   },
   "modeHint": {
-    "message": "默认使用此电脑的设置。仅在网站需要时更改模式。"
+    "message": "仅在网站指定版本时更改。"
   },
   "modeConfirm": {
     "message": "要用所选模式重新打开初始地址吗？未保存的输入内容会丢失，并且可能需要重新登录。"
@@ -331,5 +331,44 @@
   },
   "editAddress": {
     "message": "输入其他网址"
+  },
+  "navHelp": {
+    "message": "如果您知道并信任最终的 HTTPS 网址，请在新标签页中直接输入。您可能需要重新登录。"
+  },
+  "detachHere": {
+    "message": "在独立窗口中打开"
+  },
+  "installNext": {
+    "message": "下载完成后，请运行安装程序。安装后返回此标签页，系统会自动检查连接。"
+  },
+  "slowHelp": {
+    "message": "请再等一会儿，或结束会话后重新输入网址。"
+  },
+  "typedSite": {
+    "message": "将要打开的网站"
+  },
+  "startupTitle": {
+    "message": "无法检查此标签页"
+  },
+  "startupInfo": {
+    "message": "无法从 Chrome 获取标签页信息。尚未向应用发送网址，请重试。"
+  },
+  "stopShort": {
+    "message": "结束"
+  },
+  "popupAllow": {
+    "message": "允许弹出窗口"
+  },
+  "modeReopenIn": {
+    "message": "以 {mode} 模式重新打开"
+  },
+  "attaching": {
+    "message": "正在移回标签页…"
+  },
+  "attachDelayed": {
+    "message": "查看器尚未响应。请查看独立窗口或重试。"
+  },
+  "addressTooLong": {
+    "message": "网址过长。请输入较短的网址。"
   }
 }

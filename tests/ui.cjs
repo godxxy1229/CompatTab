@@ -15,11 +15,12 @@ const vm=require("node:vm");
 const {once}=require("node:events");
 
 const root=path.join(__dirname,"..");
-const folder=path.join(root,"extension");
+const reference=process.argv.includes("--study") && process.env.COMPATTAB_STUDY_SOURCE;
+const folder=reference ? path.resolve(reference) : path.join(root,"extension");
 const shots=path.resolve(root,process.env.COMPATTAB_TEST_SHOTS||path.join("bin","screenshots"));
 const read=name=>fs.readFileSync(path.join(folder,name),"utf8");
 const manifest=JSON.parse(read("manifest.json"));
-const {CONFIG}=require("../extension/config.js");
+const {CONFIG}=require(path.join(folder,"config.js"));
 const LOCALES=["en","ko","ja","zh_CN","zh_TW"];
 const text=Object.fromEntries(LOCALES.map(locale=>[locale,Object.fromEntries(
   Object.entries(JSON.parse(read("_locales/"+locale+"/messages.json"))).map(([key,value])=>[key,value.message]))]));
@@ -45,6 +46,7 @@ const PARTS=["requested","versions","installation","verified","preview","address
   "open","download","retry","cancel","upgrade","session","actions","buttons","modes","modeError","tools","panel"];
 const SCREENS={
   manual:{heading:"heading",body:"intro",status:"readyLabel",show:["addressForm","manual","open"]},
+  startup:{heading:"startupTitle",body:"startupInfo",status:"startupTitle",warn:true,retry:"reconnect",show:["retry"]},
   confirm:{heading:"confirmTitle",body:"originHint",approved:"originHintApproved",status:"readyLabel",show:["addressForm","open"]},
   checking:{heading:"checking",body:"checkingInfo",status:"checking",show:[]},
   setup:{heading:"setupTitle",body:"setupInfo",status:"waiting",warn:true,retry:"retry",
@@ -416,7 +418,7 @@ async function perLocale(locale) {
     assert.equal(await page.innerText("#sessionTitle"),strings.blocked);
     assert.equal(await page.getAttribute("#popups","title"),strings.popupHint);
     assert.ok((await page.locator("header").boundingBox()).height<=48,"desktop toolbar exceeds 48 CSS pixels");
-    assert.deepEqual([await page.textContent("#popups"),await page.textContent("#detail")],[strings.popupOff,strings.hiddenInfo]);
+    assert.deepEqual([await page.textContent("#popups"),await page.textContent("#detail")],[strings.popupOff,strings.navHelp]);
     assert.deepEqual(await layouts(page,"session"),[]);
     await emit(page,{...STATE,page:"blocked",window:true,popups:true});
     assert.equal(await page.getAttribute("#popups","title"),strings.popupBlockHint);
@@ -505,7 +507,7 @@ async function perLocale(locale) {
     const panel=async(name,buttons)=>{
       assert.equal(await page.innerText("#panelText"),strings[name]);
       assert.deepEqual(await page.locator("#panel button:visible").allInnerTexts(),buttons.map(key=>strings[key]||key),name+" buttons");
-      await localized(page,strings,allowed);
+      await localized(page,strings,[...allowed,strings.modeReopenIn.replace("{mode}","IE 8")]);
       assert.deepEqual(await layouts(page,name,TOOL_SIZES),[]);
       for (const [width,height] of [[1280,800],[1024,700],[480,800]]) {
         await page.setViewportSize({width,height});
@@ -523,7 +525,7 @@ async function perLocale(locale) {
     await panel("javaUnknownInfo",["dismiss"]);
     await page.click("#dismiss");
     await page.selectOption("#sessionMode","8");
-    await panel("modeConfirm",["modeReopen","cancel"]);
+    await panel("modeConfirm",["cancel",strings.modeReopenIn.replace("{mode}","IE 8")]);
     await page.evaluate(host=>{ window.fake.replies[host]={error:"Native host has exited."}; },modeHost(8));
     await page.click("#reopen");
     await until(async()=>await page.innerText("#panelText")===strings.modeFailed,"the failure note");
@@ -624,6 +626,24 @@ async function consent() {
     await page.press("#url","Enter");
     const open=(await sent(page))[1];
     assert.deepEqual([open.url,open.confirmed],["http://intranet.example/start",true]);
+  }));
+  await check("an oversized paste never opens a truncated address",()=>visit({reply:HELLO,locale:"ko"},async(page,strings)=>{
+    await at(page,strings,"manual");
+    const limit=(SITE+"/").padEnd(4096,"a");
+    for (const value of [limit+"?continue=next",limit+" ".repeat(5000)+"suffix",SITE+"/"+"가".repeat(460)]) {
+      await page.fill("#url","");
+      await page.keyboard.insertText(value);
+      await page.press("#url","Enter");
+      assert.deepEqual((await sent(page)).map(m=>m.type),["hello"],"the entire address must fit");
+      assert.equal(await page.isVisible("#error"),true);
+      assert.equal(await page.textContent("#error"),strings.addressTooLong);
+      assert.equal(await page.getAttribute("#url","aria-invalid"),"true");
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"url");
+    }
+    await page.fill("#url",limit);
+    assert.equal(await page.isVisible("#error"),false);
+    await page.press("#url","Enter");
+    assert.equal((await sent(page))[1].url,limit);
   }));
   await check("the address error is linked to its field",()=>visit({reply:HELLO},async(page,strings)=>{
     await at(page,strings,"manual");
@@ -738,6 +758,66 @@ async function approvals() {
     }
     assert.equal((await view(page)).status,"IE 11 · Open","the rest of the message still applies");
   }));
+}
+
+async function idleLauncher() {
+  const activate=(page,id)=>page.evaluate(tabId=>window.fake.tabs.onActivated.emit({tabId,windowId:3}),id);
+  const ports=page=>page.evaluate(()=>window.fake.ports.map(item=>item.open));
+  const setup=run=>visit({...MODES,clock:true},async(page,strings)=>{
+    await at(page,strings,"manual","",["modes"]);
+    await run(page,strings);
+  });
+  await check("an inactive blank tab releases the app and rechecks without opening anything",()=>setup(async(page,strings)=>{
+    await activate(page,8);
+    await page.clock.fastForward(31000);
+    assert.deepEqual(await ports(page),[false]);
+    await activate(page,7);
+    await at(page,strings,"manual","",["modes"]);
+    assert.deepEqual(await ports(page),[false,true]);
+    assert.deepEqual((await sent(page)).map(m=>m.type),["hello","hello"]);
+    assert.equal(await page.evaluate(()=>localStorage.length),0);
+    await page.fill("#url",SITE);
+    await page.click("#open");
+    assert.equal((await sent(page)).at(-1).url,SITE+"/");
+  }));
+  await check("a quick tab switch cancels the blank tab timer",()=>setup(async page=>{
+    await activate(page,8);
+    await page.clock.fastForward(12000);
+    await activate(page,7);
+    await page.clock.fastForward(60000);
+    assert.deepEqual(await ports(page),[true]);
+  }));
+  await check("an app removed during idle time shows setup on return",()=>setup(async(page,strings)=>{
+    await activate(page,8);
+    await page.clock.fastForward(31000);
+    await reply(page,MISSING);
+    await activate(page,7);
+    await at(page,strings,"setup");
+    assert.deepEqual((await sent(page)).map(m=>m.type),["hello","hello"]);
+  }));
+  for (const kind of ["draft","chosen mode","confirmation","live page","separate window"]) {
+    const address=kind==="confirmation"?SECRET:null;
+    await check("background inactivity preserves "+kind,()=>visit({...MODES,address,clock:true},async(page,strings)=>{
+      await at(page,strings,address?"confirm":"manual",address?SITE:"",["modes"]);
+      if (kind==="chosen mode") await page.selectOption("#mode","8");
+      if (kind==="draft") await page.fill("#url",SECRET);
+      if (kind==="live page" || kind==="separate window") {
+        await page.fill("#url",SITE);
+        await page.click("#open");
+        const detached=kind==="separate window";
+        await emit(page,{...FULLSCREEN,window:detached,canAttach:detached});
+      }
+      await activate(page,8);
+      await page.clock.fastForward(65000);
+      await activate(page,7);
+      assert.deepEqual(await ports(page),[true]);
+      if (kind==="draft") assert.equal(await page.inputValue("#url"),SECRET);
+      if (kind==="chosen mode") assert.equal(await page.inputValue("#mode"),"8");
+      if (address) await at(page,strings,"confirm",SITE,["modes"]);
+      assert.equal((await sent(page)).filter(m=>m.type==="open").length,
+        kind==="live page"||kind==="separate window"?1:0);
+    }));
+  }
 }
 
 async function connection() {
@@ -1271,8 +1351,7 @@ async function modes() {
     assert.deepEqual([await page.inputValue("#sessionMode"),await focused(page),await panel(page)],["10","sessionMode",strings.modeConfirm]);
     await until(async()=>await bar()>compact,"room for the question above the native viewer");
     await page.keyboard.press("Tab");
-    assert.equal(await focused(page),"reopen","the answer comes right after the list");
-    await page.keyboard.press("Tab");
+    assert.equal(await focused(page),"dismiss","Cancel is the first answer after the list");
     await page.keyboard.press("Enter");
     assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await focused(page)],["","0","sessionMode"]);
     await until(async()=>await bar()===compact,"the compact header");
@@ -1335,8 +1414,10 @@ async function modes() {
     assert.deepEqual([await panel(page),await focused(page)],["","sessionMode"],"the current mode needs no question");
     await page.keyboard.press("Enter");
     await page.click("#choices button:nth-child(5)");
-    assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await focused(page)],[strings.modeConfirm,"8","reopen"]);
+    assert.deepEqual([await panel(page),await page.inputValue("#sessionMode"),await focused(page)],[strings.modeConfirm,"8","dismiss"]);
     assert.equal((await ports(page)).length,1,"a choice alone starts nothing");
+    await page.keyboard.press("Tab");
+    assert.equal(await focused(page),"reopen");
     await page.keyboard.press("Enter");
     await until(async()=>(await ports(page))[1]?.sent.length>1,"the new session");
     assert.equal((await ports(page))[1].host,modeHost(8));
@@ -1465,6 +1546,162 @@ async function modes() {
     await emit(page,{...FULLSCREEN,java:"missing"});
     assert.deepEqual([await page.isVisible("#java"),await page.isVisible("#sessionMode")],[true,false]);
     assert.deepEqual(await layouts(page,"Java alone",TOOL_SIZES),[]);
+  }));
+}
+
+async function recovery() {
+  for (const lookup of ["sendMessage","getCurrent","getPlatformInfo"]) {
+    await check("Chrome "+lookup+" timeout is recoverable without replaying a ticket",()=>visit({
+      address:PRIVATE,reply:HELLO,accepted:true,clock:true
+    },async(page,strings)=>{
+      await page.addInitScript(method=>document.addEventListener("readystatechange",()=>{
+        const api=method==="getCurrent"?chrome.tabs:chrome.runtime, original=api[method];
+        api[method]=(...args)=>{
+          api[method]=original;
+          const answer=original(...args);
+          return new Promise(resolve=>{window.fake.release=()=>resolve(answer);});
+        };
+      },{once:true}),lookup);
+      await page.goto(base+"/viewer.html?test#one-use-ticket");
+      await until(()=>page.evaluate(()=>!!window.fake.release),"a suspended Chrome request");
+      await page.clock.fastForward(8100);
+      const requested=lookup==="sendMessage"?"":new URL(PRIVATE).origin;
+      await at(page,strings,"startup",requested);
+      await noAddress(page,PRIVATE);
+      assert.equal((await sent(page)).length,0);
+      await page.click("#retry");
+      if (requested) await at(page,strings,"confirm",requested);
+      else {
+        await page.waitForSelector("#url");
+        assert.equal(await page.innerText("#description"),strings.handoffFailed);
+      }
+      await page.evaluate(()=>window.fake.release());
+      await noAddress(page,PRIVATE);
+      assert.equal(await page.evaluate(()=>window.fake.takes),1);
+      assert.equal((await sent(page)).length,1);
+      if (!requested) await page.fill("#url",SITE);
+      await page.click("#open");
+      assert.equal((await sent(page)).find(m=>m.type==="open").visible,true);
+      await page.evaluate(()=>{for (const tabId of [8,7]) window.fake.tabs.onActivated.emit({tabId,windowId:3});});
+      assert.deepEqual((await sent(page)).filter(m=>m.type==="layout").slice(-2).map(m=>m.visible),[false,true]);
+    }));
+  }
+  await check("a missing current tab can be looked up again before any host connects",()=>visit({
+    address:SECRET,reply:HELLO
+  },async(page,strings)=>{
+    await page.addInitScript(()=>document.addEventListener("readystatechange",()=>{
+      const {tabs}=chrome, original=tabs.getCurrent;
+      tabs.getCurrent=async()=>{tabs.getCurrent=original;return undefined;};
+    },{once:true}));
+    await page.goto(base+"/viewer.html?missing#one-use-ticket");
+    await at(page,strings,"startup",SITE);
+    assert.deepEqual(await sent(page),[]);
+    await page.click("#retry");
+    await at(page,strings,"confirm",SITE);
+    await noAddress(page,SECRET);
+    assert.equal(await page.evaluate(()=>window.fake.takes),1);
+  }));
+  for (const input of ["mouse","Space"]) {
+    const press=async(page,id)=>{
+      if (input==="mouse") {
+        await page.hover("#"+id);
+        await page.mouse.down();
+      } else {
+        await page.focus("#"+id);
+        await page.keyboard.down(input);
+      }
+    };
+    const release=page=>input==="mouse" ? page.mouse.up() : page.keyboard.up(input);
+    await check(input+" Cancel pressed before a private shortcut handshake prevents auto-open",()=>visit({
+      address:PRIVATE,accepted:true,reply:null
+    },async(page,strings)=>{
+      await page.waitForSelector("#cancel");
+      await press(page,"cancel");
+      await emit(page,HELLO.message);
+      await noAddress(page,PRIVATE);
+      await release(page);
+      await noAddress(page,PRIVATE);
+      assert.equal(await page.isVisible("#open"),true);
+    }));
+    await check(input+" Cancel pressed before a mode reply keeps the live document",()=>visit({
+      address:SECRET,...MODES
+    },async(page,strings)=>{
+      await page.click("#open");
+      await emit(page,FULLSCREEN);
+      await page.evaluate(host=>{window.fake.replies[host]=null;},modeHost(8));
+      await page.selectOption("#sessionMode","8");
+      await page.click("#reopen");
+      await press(page,"dismiss");
+      await emit(page,profile(8).message);
+      await release(page);
+      assert.deepEqual(await page.evaluate(()=>window.fake.ports.map(p=>p.open)),[true,false]);
+      assert.equal((await sent(page)).filter(m=>m.type==="open").length,1);
+      assert.equal(await page.isVisible("main"),false);
+    }));
+  }
+  await check("a stalled loading state offers help without reopening and recovers on a late reply",()=>visit({
+    address:SITE,...MODES,clock:true
+  },async(page,strings)=>{
+    await page.click("#open");
+    await emit(page,{...STATE,page:"loading"});
+    await page.clock.fastForward(21000);
+    await emit(page,{...STATE,page:"loading"});
+    await page.clock.fastForward(4100);
+    assert.equal(await page.innerText("#detail"),strings.slowHelp);
+    await page.click("#statusAction");
+    assert.equal(await page.innerText("#siteHelp"),strings.slowHelp);
+    await emit(page,FULLSCREEN);
+    assert.equal(await page.isVisible("#statusAction"),false);
+    assert.equal(await page.isVisible("#siteHelp"),false);
+    assert.equal(await page.isVisible("main"),false);
+    await emit(page,{...STATE,page:"timeout"});
+    assert.equal(await page.innerText("#detail"),strings.timeoutHelp);
+    assert.equal(await page.isVisible("#detachHere"),false);
+    assert.equal((await sent(page)).filter(m=>m.type==="open").length,1);
+  }));
+  await check("setup displays the next step and never claims a download or install succeeded",()=>visit({
+    address:SECRET,reply:MISSING
+  },async(page,strings)=>{
+    await at(page,strings,"setup",SITE);
+    await page.evaluate(()=>document.getElementById("download").addEventListener("click",event=>event.preventDefault()));
+    await page.click("#download");
+    assert.equal(await page.innerText("#description"),strings.installNext);
+    assert.equal(await page.isVisible("#retry.primary"),true);
+    assert.equal(await page.isVisible("#verified"),true);
+    await page.click("#retry");
+    await page.waitForSelector("#retry.primary");
+    assert.equal(await page.innerText("#description"),strings.installNext);
+    await noAddress(page,SECRET);
+    await reply(page,HELLO);
+    await page.click("#retry");
+    await at(page,strings,"confirm",SITE);
+    await noAddress(page,SECRET);
+  }));
+  await check("an update keeps its save and close reminder after requesting the installer",()=>visit({
+    address:SECRET,reply:hello("1.0.9")
+  },async(page,strings)=>{
+    await at(page,strings,"update",SITE);
+    await page.evaluate(()=>document.getElementById("download").addEventListener("click",event=>event.preventDefault()));
+    await page.click("#download");
+    assert.equal(await page.innerText("#description"),strings.updateInfo);
+    assert.equal(await page.isVisible("#retry.primary"),true);
+    assert.equal(await page.isVisible("#verified"),true);
+    await noAddress(page,SECRET);
+  }));
+  await check("manual entry previews the actual origin only and removes it on edit and close",()=>visit(MODES,async(page,strings)=>{
+    await at(page,strings,"manual","",["modes"]);
+    for (const [value,origin] of [["office:8080/signin?token=demo-secret","http://office:8080"],
+      ["https://예시.한국/path#demo-secret","https://xn--vv4b11d.xn--3e0b707e"],["https//office",""],
+      ["http://me:demo-secret@office/",""],[SECRET,""]]) {
+      await page.fill("#url",value);
+      assert.equal(await page.textContent("#typedOrigin"),origin);
+      assert.equal(await page.isVisible("#typed"),!!origin);
+      await noAddress(page,SECRET);
+    }
+    await page.fill("#url","office:8080");
+    await page.click("#open");
+    assert.equal(await page.textContent("#typedOrigin"),"");
+    assert.equal(await page.inputValue("#url"),"");
   }));
 }
 
@@ -1706,6 +1943,7 @@ async function features() {
   for (const locale of LOCALES) await check(locale+" provides contextual help without changing pop-up consent",()=>viewer({locale,...MODES},async(page,strings)=>{
     const before=await traffic(page);
     for (const [name,popups,button,key,caption=name,supportsPopups=true] of [
+      ["blocked",false,null,"navHelp"],["unverified",false,null,"navHelp"],["unsupported",false,null,"navHelp"],
       ["popup",false,"popups","popupHelp"],["popup",false,null,"popupsUnavailableHelp","popupsUnavailable",false],
       ["popup",true,"popups","popupLimitHelp","popupFailed"],["timeout",true,"reload","timeoutHelp"],["ready",true,null,null]]) {
       await emit(page,{...live,page:name,popups,supportsPopups});
@@ -1726,6 +1964,66 @@ async function features() {
     await emit(page,{...live,popups:false});
     assert.equal(await page.innerText("#panelText"),strings.modeConfirm);
     await page.keyboard.press("Escape");
+    assert.deepEqual(await traffic(page),before);
+  }));
+
+  for (const locale of LOCALES) await check(locale+" hidden viewer actions match the reason and avoid navigation",()=>viewer({locale,...MODES},async(page,strings)=>{
+    const before=await traffic(page);
+    for (const name of ["blocked","unverified","unsupported"]) {
+      await emit(page,{...live,page:name,shown:false});
+      assert.equal(await page.innerText("#detail"),strings.navHelp);
+      assert.equal(await page.isVisible("#navHere"),true);
+      assert.equal(await page.isVisible("#detachHere"),false);
+      await page.press("#navHere","Enter");
+      assert.deepEqual(await traffic(page),before);
+    }
+    assert.deepEqual(await page.evaluate(()=>window.fake.created),Array(3).fill({url:rootURL+"viewer.html"}));
+    await emit(page,{...live,page:"popup"});
+    assert.equal(await page.innerText("#popups"),strings.popupAllow);
+    assert.equal(await page.getAttribute("#popups","aria-pressed"),"false");
+    await emit(page,{...live,shown:false});
+    assert.equal(await page.innerText("#detail"),strings.hiddenInfo);
+    assert.equal(await page.isVisible("#navHere"),false);
+    await page.press("#detachHere","Enter");
+    assert.deepEqual((await traffic(page)).slice(before.length),[{type:"detach"}]);
+    await emit(page,detached);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"focus");
+    assert.equal(await page.isVisible("#detachHere"),false);
+  }));
+
+  await check("an address recovery error ends with its session",()=>viewer({locale:"ko",...MODES},async(page,strings)=>{
+    await emit(page,{...live,page:"blocked",shown:false});
+    await page.evaluate(()=>{chrome.tabs.create=async()=>{throw new Error("Test tab unavailable");};});
+    await page.press("#navHere","Enter");
+    await until(async()=>await page.innerText("#navFeedback")===strings.newTabFailed,"new tab failure");
+    await emit(page,{type:"close"});
+    await page.waitForSelector("#url");
+    await page.fill("#url",SITE);
+    await page.click("#open");
+    await emit(page,{...live,page:"blocked",shown:false});
+    assert.equal(await page.textContent("#navFeedback"),"");
+    assert.equal(await page.isVisible("#navHere"),true);
+  }));
+
+  for (const locale of LOCALES) await check(locale+" different address lengths keep the site and the session controls available",()=>viewer({locale,...MODES},async page=>{
+    const origin="https://portal.warehouse-12.central-ops.business-tools.example:8443";
+    const before=await traffic(page);
+    await page.setViewportSize({width:1024,height:600});
+    await emit(page,{...live,origin:SITE});
+    const height=async()=>Math.ceil((await page.locator("header").boundingBox()).height);
+    assert.ok(await height()<=48,"short address must leave space for the site");
+    await emit(page,{...live,origin});
+    for(const width of [800,1024,1080]) {
+      await page.setViewportSize({width,height:600});
+      assert.ok(await height()<=84,"at most two rows");
+      assert.ok(await page.locator("#origin").evaluate(b=>b.scrollWidth<=b.clientWidth+1),"address should fit at "+width);
+    }
+    await page.setViewportSize({width:1280,height:720});
+    assert.ok(await height()<=48,"wide windows keep one row");
+    await page.setViewportSize({width:360,height:600});
+    await page.press("#origin","Enter");
+    assert.equal(await address(page),origin,"the complete site stays accessible");
+    await escape(page,"origin");
     assert.deepEqual(await traffic(page),before);
   }));
 
@@ -1965,6 +2263,49 @@ async function features() {
     assert.equal(await page.evaluate(()=>window.fake.port.open),true);
   }));
 
+  await check("a timed-out return cannot unlock a later attempt, hide its success or affect a new session",()=>viewer({
+    locale:"ko",...MODES,clock:true
+  },async(page,strings)=>{
+    await emit(page,detached);
+    const retry=async()=>{
+      await page.click("#attach");
+      assert.equal(await page.getAttribute("#attach","aria-busy"),"true");
+      assert.equal(await page.innerText("#attach"),strings.attaching);
+      await page.clock.fastForward(8100);
+      assert.equal(await page.isVisible("#attachError"),true);
+      assert.equal(await page.innerText("#attachError"),strings.attachDelayed);
+      assert.equal(await page.innerText("#attach"),strings.attach);
+      assert.equal(await page.getAttribute("#attach","aria-busy"),null);
+      assert.equal(await page.isEnabled("#attach"),true);
+      await page.click("#attach");
+      assert.equal(await page.isDisabled("#attach"),true);
+      await emit(page,{type:"attachFailed"});
+      assert.equal(await page.isDisabled("#attach"),true,"a stale refusal cannot unlock the current request");
+      assert.equal(await page.isVisible("#attachError"),false);
+      await page.dispatchEvent("#attach","click");
+    };
+    await retry();
+    await emit(page,{type:"attachFailed"});
+    assert.equal(await page.innerText("#attachError"),strings.attachFailed);
+    assert.equal(await page.isEnabled("#attach"),true);
+    await retry();
+    await emit(page,live);
+    assert.equal(await page.isVisible("#attachError"),false);
+    assert.equal(await page.isVisible("#detach"),true);
+    assert.equal((await traffic(page)).filter(m=>m.type==="attach").length,4);
+    await emit(page,detached);
+    await page.click("#attach");
+    await page.clock.fastForward(8100);
+    await emit(page,{type:"close"});
+    await page.waitForSelector("#url");
+    await page.fill("#url",SITE);
+    await page.click("#open");
+    await emit(page,detached);
+    await page.click("#attach");
+    await emit(page,{type:"attachFailed"});
+    assert.equal(await page.isVisible("#attachError"),true,"timeouts belong to the old connection");
+  }));
+
   await check("moving this viewer invalidates even a delayed canAttach from its previous window",()=>viewer({...MODES},async page=>{
     await emit(page,detached);
     await page.evaluate(()=>window.fake.tabs.onAttached.emit(9,{newWindowId:5}));
@@ -2007,11 +2348,12 @@ async function focus() {
     for (let i=0;i<4;i++) await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(()=>document.activeElement.textContent),"IE 8");
     await page.keyboard.down("Enter");
-    assert.equal(await focused(page),"reopen");
+    assert.equal(await focused(page),"dismiss");
     await page.keyboard.down("Enter"); // Auto-repeat on the newly focused button, before keyup.
     await page.keyboard.up("Enter");
     assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host]);
-    assert.equal(await focused(page),"reopen");
+    assert.equal(await focused(page),"dismiss");
+    await tab(page,"reopen");
     await page.keyboard.press("Enter");
     await until(async()=>(await sent(page)).filter(m=>m.type==="open").length===2,"a fresh Enter to reopen");
     assert.deepEqual(await page.evaluate(()=>window.fake.hosts),[CONFIG.host,modeHost(8)]);
@@ -2121,6 +2463,28 @@ async function rendering() {
     await run(page,nextFrame);
     assert.deepEqual((await sent(page)).filter(m=>m.type!=="layout").map(m=>m.type),["hello","open"]);
   }));
+  await monitor("duplicate browser notifications skip measurement but a real panel still moves the viewer",async(page,nextFrame)=>{
+    await nextFrame();
+    const result=await page.evaluate(()=>{
+      const node=document.querySelector("header"),get=node.getBoundingClientRect;
+      const start=window.fake.sent.length;
+      let reads=0;
+      node.getBoundingClientRect=()=>{reads++;return get.call(node);};
+      try {
+        for (let i=0;i<100;i++) {
+          window.dispatchEvent(new Event("resize"));
+          window.dispatchEvent(new Event("focus"));
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
+        return {reads,messages:window.fake.sent.length-start};
+      } finally { delete node.getBoundingClientRect; }
+    });
+    assert.deepEqual(result,{reads:0,messages:0});
+    await page.click("#origin");
+    await nextFrame();
+    const bar=await page.evaluate(()=>Math.ceil(document.querySelector("header").getBoundingClientRect().height*devicePixelRatio));
+    assert.equal((await sent(page)).at(-1).bar,bar);
+  });
   await monitor("monitor scale changes keep the same document and correct physical viewport",async(page,nextFrame)=>{
     const session=await page.context().newCDPSession(page);
     const layouts=async()=>(await sent(page)).filter(m=>m.type==="layout");
@@ -2245,7 +2609,7 @@ async function layoutMatrix() {
     {name:"dark forced colors and 24px text",dark:true,forced:true,font:24}
   ];
   for (const theme of themes) for (const locale of LOCALES) {
-    await check(locale+" / "+theme.name+" / "+sizes.length+" widths",()=>visit({locale,address:SITE,...MODES},async(page,strings)=>{
+    await check(locale+" / "+theme.name+" / "+sizes.length+" widths",()=>visit({locale,address:SITE,...MODES,clock:true},async(page,strings)=>{
       await page.emulateMedia({colorScheme:theme.dark?"dark":"light",forcedColors:theme.forced?"active":"none",reducedMotion:"reduce"});
       await at(page,strings,"confirm",SITE,["modes"]);
       if (theme.font) {
@@ -2260,6 +2624,8 @@ async function layoutMatrix() {
       const inspect=async name=>issues.push(...await layouts(page,name,sizes));
       await inspect("confirm");
       await page.click("#cancel");
+      await page.fill("#url","intranet.example:8080/team");
+      await inspect("resolved address");
       await page.fill("#url","https://orders.example/team");
       await inspect("manual");
       await page.click("#open");
@@ -2277,7 +2643,15 @@ async function layoutMatrix() {
       await page.click("#java");
       await inspect("java");
       await page.click("#dismiss");
+      await emit(page,{...shown,page:"blocked",shown:false});
+      await inspect("blocked navigation");
       await emit(page,{...shown,window:true,canAttach:true});
+      await page.click("#attach");
+      await inspect("return pending");
+      await page.clock.fastForward(8100);
+      assert.equal(await page.innerText("#attachError"),strings.attachDelayed);
+      await inspect("return delayed");
+      await emit(page,{type:"attachFailed"});
       await page.click("#attach");
       await emit(page,{type:"attachFailed"});
       await inspect("separate window");
@@ -2292,15 +2666,20 @@ async function main() {
   base="http://127.0.0.1:"+server.address().port;
   browser=await chromium.launch({executablePath:process.env.COMPATTAB_TEST_CHROME||undefined,headless:true,
     args:["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
-  if (process.argv.includes("--layouts")) await layoutMatrix();
+  if (process.argv.includes("--study")) return require("./study.cjs")({
+    visit,emit,shots,folder,locales:LOCALES,site:SITE,modes:MODES,missing:MISSING,shown:FULLSCREEN,browser
+  });
+  else if (process.argv.includes("--layouts")) await layoutMatrix();
   else {
     await files();
     for (const locale of LOCALES) await perLocale(locale);
     await consent();
     await approvals();
+    await idleLauncher();
     await connection();
     await session();
     await modes();
+    await recovery();
     await flow();
     await focus();
     await rendering();

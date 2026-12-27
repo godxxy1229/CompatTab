@@ -1,6 +1,6 @@
 # Chrome Web Store privacy answers
 
-These **Privacy practices** answers cover extension 1.3.0 and Windows app 1.3.0. Before certifying, compare them with the final build, the extension notice and [PRIVACY.md](../../PRIVACY.md), effective 2026-12-26 (KST).
+These **Privacy practices** answers cover extension 1.4.0 and Windows app 1.4.0. Before certifying, compare them with the final build, the extension notice and [PRIVACY.md](../../PRIVACY.md), effective 2026-12-27 (KST).
 
 ## Single purpose
 
@@ -10,7 +10,7 @@ CompatTab opens a user-selected HTTP or HTTPS page that requires the Internet Ex
 
 ## Permission justifications
 
-Extension 1.3.0 requests the same two permissions as 1.2.0 and 1.2.1. It requests no clipboard permissions. Navigation between sites takes place in the Windows viewer.
+Extension 1.4.0 requests the same two permissions as 1.2.0, 1.2.1 and 1.3.0. It requests no clipboard permissions. Navigation between sites takes place in the Windows viewer.
 
 ### activeTab
 
@@ -48,10 +48,10 @@ The three certification statements about selling data, unrelated use and creditw
 
 - **Document modes.** The extension keeps the starting address in memory for the session when mode switching is available. Switching reopens that address only after confirmation. The choice is not saved.
 - **Java.** The Windows viewer checks applet-related markup locally, then checks the 32-bit plug-in registration and file if an applet was detected. Only the status is sent to the extension. The extension has no access to the page markup.
-- **Local storage.** The extension saves only `confirmed.v1` with the value `1` in `localStorage` to allow direct opening of private IPv4 addresses. The flag contains no URL, site name, time or identifier. Removing the extension deletes it. Extension 1.3.0 saves it only after successfully sending the `open` message to the Windows app for the selected IE mode. A failed or cancelled mode check creates no flag. Versions 1.2.0 and 1.2.1 save it when the user clicks **Open with CompatTab**.
+- **Local storage.** The extension saves only `confirmed.v1` with the value `1` in `localStorage` to allow direct opening of private IPv4 addresses. The flag contains no URL, site name, time or identifier. Removing the extension deletes it. Extensions 1.3.0 and 1.4.0 save it only after successfully sending the `open` message to the Windows app for the selected IE mode. A failed or cancelled mode check creates no flag. Versions 1.2.0 and 1.2.1 save it when the user clicks **Open with CompatTab**.
 - **Clipboard.** The extension writes to the local clipboard using `navigator.clipboard.writeText` only when the user clicks **Copy site address**. It copies only the main page's last confirmed origin (scheme, host and port) reported by the connected Windows app. The requested address alone does not enable copying. Credentials, paths, queries, fragments and pop-up addresses are excluded. The extension never reads the clipboard. The operating system may retain or sync the copied text depending on its settings.
 - **New tab.** **Enter an address in a new tab** opens a blank extension page without carrying over any address or input. Neither copying nor opening the blank tab sends a website request or adds an extension storage record.
-- **Return to tab.** This command reuses the same viewer in the original tab. The extension does not resend the URL or read form entries. Extension 1.3.0 still supports Windows app versions 1.2.0 and 1.2.1. Returning to the tab requires both components to be 1.3.0 or later.
+- **Return to tab.** This command reuses the same viewer in the original tab. The extension does not resend the URL or read form entries. Extension 1.4.0 still supports Windows app versions 1.2.0, 1.2.1 and 1.3.0. Returning to the tab requires both components to be 1.3.0 or later.
 - **Site approval.** With both components at 1.1.5 or later, the Windows app asks before a link or script opens another HTTPS site the user has not yet approved. Switching from HTTP to HTTPS on the same host using the default ports needs no prompt. Approvals stay in memory for that viewer only.
 - **Redirects.** CompatTab stops and hides a redirect to a site it could not confirm. The server may already have received the request.
 - **Connections.** Websites connect through the Windows IE components. They receive normal connection information and anything the previous page sends in the address or a form. Site approval does not limit page resources or ActiveX controls.
@@ -61,7 +61,7 @@ The three certification statements about selling data, unrelated use and creditw
 
 https://github.com/godxxy1229/CompatTab/blob/main/PRIVACY.md
 
-Before submitting, open the public notice while signed out. Check that it covers both 1.3.0 components and matches the [v1.3.0 notice](https://github.com/godxxy1229/CompatTab/blob/v1.3.0/PRIVACY.md).
+Before submitting, open the public notice while signed out. Check that it covers both 1.4.0 components and matches the [v1.4.0 notice](https://github.com/godxxy1229/CompatTab/blob/v1.4.0/PRIVACY.md).
 
 ## References
 

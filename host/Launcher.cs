@@ -9,7 +9,8 @@ namespace CompatTab
     {
         readonly Panel fields=new Panel { AutoScroll=true, TabIndex=0 };
         readonly Label address=new Label { TabIndex=0 };
-        readonly TextBox url=new TextBox { TabIndex=1, MaxLength=4096 };
+        // Keep the input bounded but allow the parser to detect a paste longer than a valid URL.
+        readonly TextBox url=new TextBox { TabIndex=1, MaxLength=Target.UrlLimit*2 };
         readonly Label trust=new Label { TabIndex=2, UseMnemonic=false };
         readonly Label error=new Label { TabIndex=3, UseMnemonic=false, LiveSetting=AutomationLiveSetting.Assertive };
         readonly Label modeLabel=new Label { TabIndex=4 };
@@ -20,8 +21,10 @@ namespace CompatTab
         readonly Button cancel=new Button { TabIndex=9, DialogResult=DialogResult.Cancel };
         readonly int[] modes;
         Uri target;
+        bool tooLong;
         Font body;
-        float scale;
+        float scale, dpiScale, pixelsAt96;
+        Rectangle workArea;
         Size maxClient;
 
         public static Uri Prompt(int[] modes, ref int selected)
@@ -67,7 +70,7 @@ namespace CompatTab
 
             url.TextChanged+=(s,e)=>{ if (error.Text.Length>0) SetError(false); };
             open.Click+=(s,e)=>{
-                target=Target.ParseManual(url.Text);
+                target=Target.ParseManual(url.Text,out tooLong);
                 if (target!=null) DialogResult=DialogResult.OK;
                 else {
                     SetError(true);
@@ -97,7 +100,17 @@ namespace CompatTab
             open.AccessibleName=Caption(open.Text,"O");
             cancel.Text=cancel.AccessibleName=Strings.Cancel;
             trust.Text=open.AccessibleDescription=Strings.Trust;
+            // A shorter translation can fit at a larger size. The window may also have
+            // moved to a different monitor with the same DPI since the last layout.
+            if (body!=null)
+            {
+                if (IsHandleCreated) workArea=Screen.FromHandle(Handle).WorkingArea;
+                ResetSize(body.FontFamily);
+            }
             SetError(error.Text.Length>0);
+            if (body!=null && !workArea.Contains(Bounds))
+                Location=new Point(Math.Max(workArea.Left,Math.Min(Left,workArea.Right-Width)),
+                    Math.Max(workArea.Top,Math.Min(Top,workArea.Bottom-Height)));
         }
 
         static string ErrorText(string message)
@@ -107,7 +120,8 @@ namespace CompatTab
 
         void SetError(bool invalid)
         {
-            error.Text=invalid ? ErrorText(String.IsNullOrWhiteSpace(url.Text) ? Strings.EmptyAddress : Strings.BadAddress) : "";
+            error.Text=invalid ? ErrorText(tooLong ? Strings.AddressTooLong :
+                String.IsNullOrWhiteSpace(url.Text) ? Strings.EmptyAddress : Strings.BadAddress) : "";
             url.AccessibleDescription=invalid ? error.Text+" "+trust.Text : trust.Text;
             if (body!=null) Fit();
         }
@@ -150,7 +164,7 @@ namespace CompatTab
         {
             using (Graphics g=CreateGraphics())
             using (Font system=SystemFonts.MessageBoxFont)
-                Arrange(g.DpiX/96f,Screen.FromHandle(Handle).WorkingArea.Size,system);
+                Arrange(g.DpiX/96f,Screen.FromHandle(Handle).WorkingArea,system);
             base.OnLoad(e);
         }
 
@@ -158,19 +172,34 @@ namespace CompatTab
         {
             base.OnDpiChanged(e);
             using (Font system=SystemFonts.MessageBoxFont)
-                Arrange(e.DeviceDpiNew/96f,Screen.FromRectangle(e.SuggestedRectangle).WorkingArea.Size,system);
+                Arrange(e.DeviceDpiNew/96f,Screen.FromRectangle(e.SuggestedRectangle).WorkingArea,system);
         }
 
         internal void Arrange(float dpiScale,Size area,Font system)
         {
-            scale=dpiScale;
-            maxClient=new Size(area.Width-S(12),area.Height-Math.Max(S(36),Height-ClientSize.Height));
-            SetBody(system.FontFamily,Math.Max(10f,system.SizeInPoints)*96f/72f*scale);
+            Arrange(dpiScale,new Rectangle(Point.Empty,area),system);
+        }
+
+        internal void Arrange(float dpiScale,Rectangle area,Font system)
+        {
+            this.dpiScale=dpiScale;
+            workArea=area;
+            pixelsAt96=Math.Max(10f,system.SizeInPoints)*96f/72f;
+            ResetSize(system.FontFamily);
             Fit();
         }
 
-        void SetBody(FontFamily family,float pixels)
+        void ResetSize(FontFamily family)
         {
+            scale=dpiScale;
+            SetBody(family);
+            maxClient=new Size(Math.Min(workArea.Width-S(12),Math.Max(S(550),body.Height*28)),
+                workArea.Height-Math.Max(S(36),Height-ClientSize.Height));
+        }
+
+        void SetBody(FontFamily family)
+        {
+            float pixels=pixelsAt96*scale;
             // WinForms can keep the previous Font reference when the two fonts compare equal.
             if (body==null || body.Size!=pixels || body.Name!=family.Name)
             {
@@ -187,15 +216,14 @@ namespace CompatTab
             SuspendLayout();
             fields.SuspendLayout();
             fields.AutoScrollPosition=Point.Empty;
-            int width=Math.Min(maxClient.Width,Math.Max(S(550),body.Height*28));
+            int width=maxClient.Width;
             if (!Place(width,false))
             {
                 // Only step down if even one focused row cannot fit above the warning.
                 while (!Place(width,true))
                 {
-                    float previous=scale;
                     scale=Math.Max(1f,scale-0.25f);
-                    SetBody(body.FontFamily,body.Size*scale/previous);
+                    SetBody(body.FontFamily);
                 }
             }
             fields.ResumeLayout(true);
@@ -251,7 +279,7 @@ namespace CompatTab
             if (compact)
                 messageHeight=error.Text.Length==0 ? 0 : error.GetPreferredSize(new Size(lineWidth,0)).Height;
             else
-                foreach (string message in new[]{Strings.EmptyAddress,Strings.BadAddress})
+                foreach (string message in new[]{Strings.EmptyAddress,Strings.BadAddress,Strings.AddressTooLong})
                     messageHeight=Math.Max(messageHeight,TextRenderer.MeasureText(ErrorText(message),body,new Size(lineWidth,0),
                         TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height);
             error.SetBounds(inset,url.Bottom+S(4),lineWidth,messageHeight);

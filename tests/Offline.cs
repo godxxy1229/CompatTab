@@ -28,8 +28,41 @@ internal static class Offline
         try { return Run(); }
         catch(Exception e) { Console.Error.WriteLine(e.GetType().Name+" "+e.Message); return 1; }
     }
+    static void CheckInternationalAddress(string input,string address)
+    {
+        Uri site=Target.ParseManual(input);
+        Check(site!=null && site.AbsoluteUri==address && !Target.IsPrivate(site));
+        Check(Target.SameOrigin(site,SiteSession.Destination(address)));
+        Check(Target.SameOrigin(site,Target.Parse(address,true)));
+        Check(Target.Parse(address,false)==null);
+    }
     static void CheckSites()
     {
+        CheckInternationalAddress(" 사내망:8080/결재 ","http://xn--220bt7omtf:8080/%EA%B2%B0%EC%9E%AC");
+        CheckInternationalAddress("https://예시.한국:443/a%20b?next=/home#1","https://xn--vv4b11d.xn--3e0b707e/a%20b?next=/home#1");
+        CheckInternationalAddress("예시.한국".Normalize(System.Text.NormalizationForm.FormD),"http://xn--vv4b11d.xn--3e0b707e/");
+        CheckInternationalAddress("예시.xn--3e0b707e","http://xn--vv4b11d.xn--3e0b707e/");
+        CheckInternationalAddress("xn--vv4b11d.한국","http://xn--vv4b11d.xn--3e0b707e/");
+        CheckInternationalAddress("例え.テスト:8443","http://xn--r8jz45g.xn--zckzah:8443/");
+        CheckInternationalAddress("https://例子.测试","https://xn--fsqu00a.xn--0zwm56d/");
+        CheckInternationalAddress("https://例子.測試","https://xn--fsqu00a.xn--g6w251d/");
+        CheckInternationalAddress("office/📄","http://office/%F0%9F%93%84");
+        foreach (string bad in new[]{"https//office","HTTP//intranet/","//예시.한국","https://@예시.한국/",
+            "https://예시.한국/a b","https://예시.한국:0/","https://예시.123/","https://예시_1.한국/",
+            "https://ｅｘａｍｐｌｅ.test/","office/\ud83d","office/\udcc4","https://예시.한국/q#\ud83d"})
+            Check(Target.ParseManual(bad)==null);
+        string limit="http://office/"+new string('가',453)+"12345";
+        Check(Target.ParseManual(limit).AbsoluteUri.Length==4096 && Target.ParseManual(limit+"6")==null);
+        bool tooLong;
+        Check(Target.ParseManual(limit+"6",out tooLong)==null && tooLong);
+        Check(Target.ParseManual("http://office/".PadRight(4096,'a')+" ",out tooLong)==null && tooLong);
+        Check(Target.ParseManual("office/".PadRight(4095,'a'),out tooLong)==null && tooLong);
+        Check(Target.ParseManual("https://예시.한국/".PadRight(4096,'a'),out tooLong)==null && tooLong);
+        Check(Target.ParseManual("two words",out tooLong)==null && !tooLong);
+        Check(Target.ParseManual("https://예시.한국/"+new string('가',452))==null);
+        Check(Target.Parse("사내망:8080/결재",true)==null && Target.Parse("https://예시.한국",false)==null);
+        Check(SiteSession.Destination("https://예시.한국")==null);
+        Check(Target.IsPrivate(Target.ParseManual("192.168.1.2:8080/결재")));
         var start=new Uri("http://office:80/tasks?type=active#current");
         Check(Target.ParseManual(" office:8080/login?next=https://office/home ").AbsoluteUri=="http://office:8080/login?next=https://office/home");
         Check(Target.ParseManual("HTTPS://office:8443/").Scheme=="https");

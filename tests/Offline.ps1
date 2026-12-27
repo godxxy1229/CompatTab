@@ -15,6 +15,10 @@ try {
     if ($LASTEXITCODE) {throw 'Command pump test build failed'}
     & .\bin\CommandPumpCheck.exe
     if ($LASTEXITCODE) {throw 'Command pump checks failed'}
+    & $csc /nologo /noconfig /platform:x86 /codepage:65001 /target:exe /r:System.dll /r:System.Core.dll /r:System.Web.Extensions.dll /main:CompatTab.StartupCheck /out:bin\StartupCheck.exe host\Program.cs host\CommandPump.cs host\Protocol.cs host\Target.cs tests\Startup.cs
+    if ($LASTEXITCODE) {throw 'Startup test build failed'}
+    & .\bin\StartupCheck.exe
+    if ($LASTEXITCODE) {throw 'Startup checks failed'}
     & $csc /nologo /platform:x86 /codepage:65001 /target:exe /out:bin\GeometryCheck.exe host\WindowFinder.cs tests\WindowGeometry.cs
     if ($LASTEXITCODE) {throw 'Window geometry test build failed'}
     & .\bin\GeometryCheck.exe

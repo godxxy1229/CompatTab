@@ -30,7 +30,7 @@ button:disabled,select:disabled {color:var(--disabled);cursor:default}
 #heading:focus,header:focus {outline:none}
 header,.brand,#actions,#buttons,.controls,#requested,#versions,summary {display:flex;align-items:center}
 header {
-  padding:clamp(12px,40vh - 216px,156px) var(--gutter) 0;gap:12px;
+  padding:clamp(12px,27vh - 132px,120px) var(--gutter) 0;gap:12px;
   background:var(--bar);border-bottom:1px solid var(--tab-line);font-size:13px;
 }
 /* The diagonal follows the front edge of the folder in the icon. */
@@ -62,10 +62,14 @@ h1 {font-size:clamp(24px,3.4vw,29px);font-weight:650;letter-spacing:-.03em;line-
 :lang(ja) h1,:lang(zh) h1 {letter-spacing:0}
 p {color:var(--copy);margin-top:8px}
 #description {font-size:16px;text-wrap:pretty}
+#entryNote {display:grid}
+#description,#typed {grid-area:1/1;min-width:0}
+/* Keep the input in place when the prompt changes to the resolved site. */
+#entryNote:has(#typed:not([hidden])) #description {visibility:hidden}
 #requested {gap:10px;margin-top:18px;background:var(--tint);border-radius:5px;padding:12px 14px;font-size:14px;color:var(--muted)}
 #requested svg {color:var(--accent)}
 #requested span {flex:none}
-#site,#origin,#siteAddress,input {font-family:Consolas,"Cascadia Mono",monospace;letter-spacing:0;word-break:normal}
+#site,#origin,#siteAddress,#typedOrigin,input {font-family:Consolas,"Cascadia Mono",monospace;letter-spacing:0;word-break:normal}
 #site,#siteAddress {min-width:0;color:var(--ink);line-height:1.45;user-select:all}
 #site {font-size:16px}
 [data-screen=confirm] #requested {gap:12px}
@@ -77,6 +81,8 @@ p {color:var(--copy);margin-top:8px}
 #versions {gap:4px 24px;flex-wrap:wrap}
 #versions b {font-weight:600;color:var(--ink);margin-left:6px}
 #manual {margin-bottom:16px}
+#typed {align-self:center;color:var(--muted);font-size:14px}
+#typedOrigin {margin-left:4px;color:var(--ink);font-size:15px;font-weight:600}
 label {display:block;font-weight:600;margin-bottom:6px}
 input {display:block;width:100%;padding:9px 12px;font-size:16px}
 input::placeholder {color:var(--muted)}
@@ -92,15 +98,15 @@ input[aria-invalid] {border-color:var(--error);outline-color:var(--error)}
 #mode {justify-self:start;max-width:100%;min-height:36px;padding:5px 8px;font-size:14px}
 #modeHint {color:var(--muted);text-wrap:balance;grid-column:3;grid-row:1}
 #modeError {color:var(--error);grid-column:1/-1}
-#privacy,#agreement,aside {font-size:15px;line-height:1.65;text-wrap:pretty}
-#agreement {max-width:40em}
+#privacy,aside {font-size:15px;line-height:1.6;text-wrap:pretty}
+#agreement {color:var(--muted);font-size:14px;line-height:1.5;text-wrap:pretty}
 aside {display:flex;align-items:flex-start;gap:9px;margin-top:12px;color:var(--warn)}
 aside svg {margin-top:3px;color:var(--amber)}
 .controls {flex-wrap:wrap;gap:10px;margin-top:24px}
 .controls:not(:has(> :not([hidden]))) {display:none}
 #cancel {min-width:80px}
 #download:not([hidden])~button,#retry:not([hidden])~#cancel {border-color:transparent}
-#download:not([hidden])~#retry {color:var(--accent)}
+#download.primary:not([hidden])~#retry,#download:not(.primary) {color:var(--accent)}
 details {font-size:14px;margin-top:16px}
 summary {cursor:pointer;gap:6px;min-height:36px;width:fit-content;color:var(--muted);font-weight:600;list-style:none}
 summary:hover,details[open] summary {color:var(--accent)}
@@ -118,7 +124,7 @@ details[open] summary svg {transform:rotate(180deg)}
   #addressForm:not([hidden])~details {margin-top:24px}
   #addressForm:not([hidden])~details summary {margin-left:auto;min-height:42px}
 }
-#session {padding-top:clamp(12px,12vh,160px);text-align:center}
+#session {padding-top:clamp(8px,20vh - 68px,140px);text-align:center}
 .desktop {display:block;margin:0 auto 20px}
 #session:has(#detail:empty) .desktop {display:none}
 #session h1 {font-size:23px}
@@ -129,7 +135,9 @@ details[open] summary svg {transform:rotate(180deg)}
 }
 [data-screen=viewing]:has(#focus:not([hidden])) .desktop {grid-row:1/5;width:80px;height:auto;margin:2px 0 0}
 #windowActions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px}
-#windowActions:has(#focus[hidden]) {display:none}
+#windowActions:not(:has(button:not([hidden]))),#navFeedback:empty {display:none}
+#windowActions:has(#focus[hidden]) {justify-content:center}
+#navFeedback {color:var(--error);font-size:14px}
 #windowActions button {min-width:0;max-width:100%}
 #attach:disabled {background:var(--tint);border-color:var(--tab-line);color:var(--copy);cursor:progress}
 #attachError {margin-top:12px;max-width:48ch;color:var(--error);font-size:14px;text-wrap:pretty}
@@ -137,11 +145,16 @@ details[open] summary svg {transform:rotate(180deg)}
 /* Keep every row in the measured header, including expanded panels. */
 [data-screen=viewing] header {
   --pad:14px;container:toolbar / inline-size;
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
-  grid-template-rows:minmax(38px,auto);
+  flex-wrap:wrap;
   min-height:48px;padding:4px var(--pad);gap:4px 10px;border-bottom:2px solid var(--accent);
 }
-[data-screen=viewing] header:has(#tools:not([hidden])) {grid-template-columns:auto minmax(0,1fr) auto auto auto}
+.location {display:contents}
+/* Give the actual site name room before wrapping the controls. Keep the
+   brand and the address on the same row even for very long domain names. */
+[data-screen=viewing] .location {
+  display:flex;align-items:center;gap:inherit;flex:1;min-width:min(300px,100%);
+  container:location / inline-size;
+}
 [data-screen=viewing] .brand {min-height:0;margin:0;padding:0;font-size:16px;gap:7px}
 [data-screen=viewing] .brand img {width:20px;height:20px}
 [data-screen=viewing] .brand::before,[data-screen=viewing] .brand::after {display:none}
@@ -151,9 +164,11 @@ header button {
 }
 header button:hover:enabled {background:var(--paper);border-color:var(--tab-line)}
 header button:focus-visible,header select:focus-visible {outline-offset:-2px}
+header .primary:focus-visible {outline-color:var(--primary-ink);outline-offset:-4px}
 header button[aria-pressed=true],#java[aria-expanded=true] {color:var(--hover);background:var(--pressed)}
+header button.suggest {color:var(--accent);background:var(--paper);border-color:var(--accent)}
 header button[aria-pressed=true] .slash {display:none}
-#actions {min-width:0;gap:2px}
+#actions {flex:auto;min-width:0;gap:2px}
 #actions button:not(#origin),#fullscreen {width:34px;padding:0;flex:none}
 #actions svg {width:19px;height:19px}
 #origin {
@@ -169,11 +184,12 @@ header button[aria-pressed=true] .slash {display:none}
   border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
 }
 #origin[aria-expanded=true]::after {top:15px;transform:rotate(225deg)}
-#buttons {gap:2px}
+#buttons {gap:2px;margin-left:auto}
 #buttons svg {width:16px;height:16px}
 #fullscreen svg {width:18px;height:18px}
 #fullscreen[data-active=true] .enter,#fullscreen:not([data-active=true]) .exit {display:none}
 #stop {margin-left:6px;border-left-color:var(--tab-line);border-radius:0}
+#stop [data-text=stopShort] {display:none}
 #stop:enabled:hover {color:var(--error);background:var(--danger);border-color:transparent;border-radius:5px}
 [data-overlay=false] #detach:enabled {color:var(--accent);font-weight:600}
 #focus:enabled {color:var(--accent);background:var(--paper);border-color:var(--tab-line)}
@@ -185,7 +201,7 @@ header button[aria-pressed=true] .slash {display:none}
 #java:enabled {color:var(--copy)}
 #java svg {width:16px;height:16px}
 #panel {
-  grid-column:1/-1;order:3;gap:6px;min-width:0;
+  flex:1 0 calc(100% + 2 * var(--pad));order:3;gap:6px;min-width:0;
   margin:0 calc(-1 * var(--pad)) -4px;padding:7px var(--pad);border-top:1px solid var(--tab-line);background:var(--paper);
 }
 #panelText {margin:0 8px 0 0;color:var(--ink);line-height:1.5}
@@ -212,6 +228,8 @@ header button[aria-pressed=true] .slash {display:none}
 #modeSummary:not(:has(> :not([hidden]))) {display:none}
 #modeSummary b {color:var(--ink);font-weight:600;flex-shrink:0;max-width:55%;text-align:end}
 #siteHelp {margin-top:4px;color:var(--warn)}
+#siteDetails[data-recovery=true] #newTab {color:var(--accent);background:var(--tint);border-color:var(--accent)}
+#siteDetails[data-recovery=true] #copySite {color:var(--ink);background:var(--paper)}
 .siteActions {display:contents}
 .siteActions button {
   min-width:0;padding:5px 10px;line-height:1.4;white-space:normal;
@@ -227,43 +245,47 @@ header button[aria-pressed=true] .slash {display:none}
 @media(max-width:1480px){
   [data-screen=viewing] #status {max-width:170px;line-height:1.3}
 }
+@container location (width < 760px) {
+  .brand span {display:none}
+}
 @media(max-width:1279px){
   [data-screen=viewing] header {--pad:10px;gap:4px 8px}
-  [data-screen=viewing] header:has(#tools:not([hidden])) .brand span {display:none}
   header button {padding-inline:6px}
 }
-@media(1080px < width < 1160px),(900px < width < 970px) {
+@media(max-width:1159px) {
   #buttons button:not(#fullscreen) svg {display:none}
 }
 @media(max-width:1080px){
   [data-screen=viewing] .brand span {display:none}
-  /* Keep navigation and status together. Put mode and window controls below. */
-  [data-screen=viewing] header {display:flex;flex-wrap:wrap;gap:2px 8px}
-  #actions {flex:1;min-width:min(270px,100%)}
-  [data-screen=viewing] header:has(#tools:not([hidden]))::before {content:"";order:1;flex-basis:100%}
-  #tools,#buttons {order:2}
-  #buttons {margin-left:auto}
-  #panel {flex:1 0 calc(100% + 2 * var(--pad))}
+  [data-screen=viewing] header {--pad:8px;gap:2px 6px}
+  [data-screen=viewing] .location {container-type:normal;flex:auto;max-width:100%}
+  #actions {min-width:min(348px,100%)}
+  [data-screen=viewing] #status {max-width:140px}
+  #buttons button {padding-inline:5px}
+  #stop {margin-left:2px;min-width:42px}
+  #stop [data-text=stop] {display:none}
+  #stop [data-text=stopShort] {display:inline}
 }
-@media(max-width:900px){
-  #tools[hidden]~#buttons {flex-basis:100%;justify-content:flex-end}
+@media(max-width:960px){
+  [data-screen=viewing] .brand {display:none}
+  [data-screen=viewing] #status {max-width:130px}
+}
+@media(max-width:759px){
+  [data-screen=viewing] #status {margin-left:0}
+  #tools {margin-left:auto}
+  #buttons {flex-wrap:wrap}
 }
 @media(max-width:660px){
-  #modes {grid-template-columns:auto minmax(0,1fr)}
-  #modeHint {grid-column:1/-1;grid-row:auto}
   #requested {flex-wrap:wrap}
   [data-screen=confirm] #site {flex:1 1 140px}
-  [data-screen=viewing] header {--pad:8px}
-  [data-screen=viewing] .brand,[data-screen=viewing] header:has(#tools:not([hidden]))::before {display:none}
-  #actions {flex-basis:100%}
-  [data-screen=viewing] #status {margin-left:6px;max-width:none;flex:1;font-size:12px}
-  #tools {margin-left:auto}
-  #buttons,#tools[hidden]~#buttons {flex-basis:100%;justify-content:space-between}
-  #stop {margin-left:0}
+  [data-screen=viewing] .location {flex-basis:100%}
+  [data-screen=viewing] #status {margin-left:6px;max-width:none;flex:1 0 min(108px,100%);font-size:12px}
   #panel:has(#siteDetails[hidden]) {flex-wrap:wrap}
   #panelText {flex-basis:100%;margin:0}
 }
 @media(max-width:560px){
+  #modes {grid-template-columns:auto minmax(0,1fr)}
+  #modeHint {grid-column:1/-1;grid-row:auto}
   #origin {font-size:13px;padding-inline:24px 6px}
   [data-screen=viewing]:has(#focus:not([hidden])) #session {display:block;padding-top:10px}
   [data-screen=viewing]:has(#focus:not([hidden])) .desktop {display:none}
@@ -272,7 +294,7 @@ header button[aria-pressed=true] .slash {display:none}
 }
 @media(max-width:500px){
   :root {--gutter:18px}
-  header {padding-top:18px;gap:8px}
+  header {padding-top:12px;gap:8px}
   .brand {gap:7px;min-height:44px;font-size:17px;margin-left:-10px;padding:0 30px 0 10px}
   .brand img {width:21px;height:21px}
   #status {font-size:12px;line-height:1.3}
@@ -285,16 +307,17 @@ header button[aria-pressed=true] .slash {display:none}
   #download {width:100%}
   #open,#download:not([hidden])~button {flex:1}
   .controls>* {padding-inline:10px}
-  #buttons button {font-size:12px;padding-inline:5px}
-  #buttons svg {display:none}
-  #fullscreen svg {display:block}
+  #buttons button {font-size:12px}
+}
+@media(max-width:410px){
+  #buttons {flex-basis:100%;justify-content:space-between;gap:1px}
+  #buttons button {padding-inline:3px}
+  #tools {gap:1px;font-size:12px}
+  #java,#sessionMode {padding-inline:3px;gap:3px}
 }
 @media(max-width:359px){
   [data-screen=viewing] header {--pad:4px}
   #actions {gap:0}
-  #tools {gap:1px;font-size:12px}
-  #java,#sessionMode {padding-inline:3px;gap:3px}
-  #buttons button {padding-inline:2px;letter-spacing:-.02em}
 }
 @media(max-height:720px){
   main {padding-block:20px}
@@ -303,10 +326,32 @@ header button[aria-pressed=true] .slash {display:none}
   #modes {padding-bottom:12px}
   .controls,#addressForm:not([hidden])~details {margin-top:18px}
 }
+@media(max-height:620px),(max-width:500px){
+  main {padding-block:16px}
+  #addressForm,#requested {margin-top:12px}
+  #description {font-size:15px;margin-top:6px}
+  #modes {gap:4px 10px;padding-bottom:10px;margin-bottom:10px}
+  #agreement,aside {margin-top:8px}
+  .controls,#addressForm:not([hidden])~details {margin-top:14px}
+}
+@media(max-width:420px) and (max-height:640px) {
+  /* Keep the mode hint as the accessible description, leaving visual
+     priority to the address, the consent notice and the action. */
+  #modeHint {display:none}
+  #modes {padding-bottom:8px;margin-bottom:8px}
+  #privacy,#agreement,aside {line-height:1.5}
+  #manual {margin-bottom:8px}
+  #open {flex-basis:auto}
+}
+@media(max-height:500px) {
+  .desktop {display:none}
+  #session,[data-screen=viewing]:has(#focus:not([hidden])) #session {display:block;padding-top:4px}
+  [data-screen=viewing]:has(#focus:not([hidden])) .desktop {display:none}
+}
 
 /* Line heights also track Chrome's minimum font size when the window is wide. */
 @container toolbar (width < 49lh){
-  #buttons {grid-column:1/-1;justify-self:end;min-width:0;flex-wrap:wrap}
+  #buttons {min-width:0;flex-wrap:wrap}
 }
 @container toolbar (width < 41lh){
   #panel:has(#siteDetails:not([hidden])) {align-items:flex-start}
@@ -327,8 +372,7 @@ header button[aria-pressed=true] .slash {display:none}
 @container toolbar (width < 13lh){
   [data-screen=viewing] #status {flex-basis:5lh}
   #tools button,#buttons button,#dismiss {line-height:1.25;padding-block:2px}
-  #buttons button:not(#fullscreen) {flex:1 0 40%;white-space:normal}
-  #buttons button#popups {flex-basis:70%}
+  #buttons button:not(#fullscreen) {white-space:normal;flex:1 1 min-content}
   #panel:has(#siteDetails:not([hidden])) {flex-wrap:wrap;gap:4px;padding-block:5px}
   #siteDetails {flex-basis:100%;line-height:1.35;row-gap:2px}
   #siteDetails:not([hidden])~#dismiss {margin-left:auto}

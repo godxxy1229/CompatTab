@@ -51,10 +51,10 @@
     "message": "The viewer is in a separate window"
   },
   "windowInfo": {
-    "message": "Click “Show window” to bring the viewer to the front. Closing this tab also closes the viewer."
+    "message": "Closing this tab also closes the viewer."
   },
   "hiddenInfo": {
-    "message": "Make the Chrome window larger, close the side panel or select “Separate window”."
+    "message": "Make the Chrome window larger or close the side panel."
   },
   "loading": {
     "message": "Connecting"
@@ -69,7 +69,7 @@
     "message": "Response delayed"
   },
   "blocked": {
-    "message": "Other site blocked"
+    "message": "Navigation blocked"
   },
   "popup": {
     "message": "Pop-up blocked"
@@ -93,7 +93,7 @@
     "message": "Open a legacy site"
   },
   "intro": {
-    "message": "Enter a web address, or switch to the tab you want and click CompatTab in Chrome’s toolbar."
+    "message": "Enter a public or internal web address, or click CompatTab on the tab you want."
   },
   "urlLabel": {
     "message": "Website address"
@@ -105,10 +105,10 @@
     "message": "Only open sites you trust. ActiveX runs on this PC. Some sites need their own 32-bit ActiveX control, installed separately."
   },
   "privacy": {
-    "message": "The app on this PC receives the full address. Chrome cookies and passwords stay in Chrome."
+    "message": "The app on this PC gets the full URL, including any sign-in codes. Chrome cookies and saved passwords stay in Chrome."
   },
   "agreement": {
-    "message": "You can open public or internal sites. See “How it works” for addresses that open without asking next time."
+    "message": "The toolbar button can then open other private IPs without asking. See “How it works”."
   },
   "more": {
     "message": "How it works"
@@ -132,7 +132,7 @@
     "message": "Windows app required"
   },
   "setupInfo": {
-    "message": "Install the free app, then return to this tab."
+    "message": "The free app displays older sites on this PC. Install it once, then return to this tab."
   },
   "publisher": {
     "message": "Before you run the installer, check that its digital signature is valid."
@@ -225,10 +225,10 @@
     "message": "The full address may include search terms or sign-in codes after the site name."
   },
   "unverified": {
-    "message": "Stopped, destination not confirmed"
+    "message": "Destination not verified"
   },
   "unsupported": {
-    "message": "Stopped, navigation not supported"
+    "message": "Navigation not supported"
   },
   "originHintApproved": {
     "message": "You can visit this site and other HTTPS sites that you approve."
@@ -249,7 +249,7 @@
     "message": "Default mode"
   },
   "modeHint": {
-    "message": "Default uses this PC’s settings. Switch only if the site requires it."
+    "message": "Change only if the site requires a specific version."
   },
   "modeConfirm": {
     "message": "Reopen the original address in this mode? Unsaved input will be lost, and you may need to sign in again."
@@ -331,5 +331,44 @@
   },
   "editAddress": {
     "message": "Enter a different address"
+  },
+  "navHelp": {
+    "message": "If you know and trust the final HTTPS address, enter it in a new tab. You may need to sign in again."
+  },
+  "detachHere": {
+    "message": "Open in a separate window"
+  },
+  "installNext": {
+    "message": "When the download finishes, run the installer. Return to this tab after installation to check the connection automatically."
+  },
+  "slowHelp": {
+    "message": "Wait a little longer, or end the session and re-enter the address."
+  },
+  "typedSite": {
+    "message": "Site"
+  },
+  "startupTitle": {
+    "message": "Couldn’t check this tab"
+  },
+  "startupInfo": {
+    "message": "Try again to get the tab details from Chrome. No address was sent to the app."
+  },
+  "stopShort": {
+    "message": "End"
+  },
+  "popupAllow": {
+    "message": "Allow pop-ups"
+  },
+  "modeReopenIn": {
+    "message": "Reopen in {mode}"
+  },
+  "attaching": {
+    "message": "Returning to tab…"
+  },
+  "attachDelayed": {
+    "message": "The viewer hasn’t responded yet. Check the separate window or try again."
+  },
+  "addressTooLong": {
+    "message": "This address is too long. Enter a shorter one."
   }
 }

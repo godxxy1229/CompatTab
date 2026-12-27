@@ -51,10 +51,10 @@
     "message": "已在獨立視窗中開啟"
   },
   "windowInfo": {
-    "message": "如果看不到檢視器，請按一下「顯示視窗」。關閉這個分頁也會關閉檢視器。"
+    "message": "關閉這個分頁也會關閉檢視器。"
   },
   "hiddenInfo": {
-    "message": "請放大 Chrome 視窗或關閉側邊面板，也可以按一下「獨立視窗」。"
+    "message": "請放大 Chrome 視窗或關閉側邊面板。"
   },
   "loading": {
     "message": "連線中"
@@ -69,7 +69,7 @@
     "message": "回應延遲"
   },
   "blocked": {
-    "message": "已封鎖前往其他網站"
+    "message": "已封鎖頁面跳轉"
   },
   "popup": {
     "message": "已封鎖彈出式視窗"
@@ -93,7 +93,7 @@
     "message": "開啟舊版網站"
   },
   "intro": {
-    "message": "請輸入網址，或切換到要開啟的網頁，再按一下 Chrome 工具列上的 CompatTab。"
+    "message": "請輸入公開或內部網站的網址，或在要開啟的網頁上按一下 CompatTab。"
   },
   "urlLabel": {
     "message": "網址"
@@ -105,10 +105,10 @@
     "message": "請只開啟您信任的網站。ActiveX 會在這台電腦上執行。部分網站須另外安裝 32 位元 ActiveX 控制項。"
   },
   "privacy": {
-    "message": "完整網址會傳給這台電腦上的配套應用程式。不會傳送 Chrome 的 Cookie 或密碼。"
+    "message": "這台電腦上的應用程式會收到完整網址，其中可能包含登入代碼。不會傳送 Chrome 的 Cookie 和已儲存的密碼。"
   },
   "agreement": {
-    "message": "公開網站和內部網站都可以開啟。下次不需確認即可開啟的網址，請見「使用須知」。"
+    "message": "之後按下工具列按鈕時，即使是首次開啟的內部網路 IP 位址，也可能不會詢問。適用範圍請見「使用須知」。"
   },
   "more": {
     "message": "使用須知"
@@ -132,7 +132,7 @@
     "message": "需要 Windows 配套應用程式"
   },
   "setupInfo": {
-    "message": "安裝免費應用程式後，請返回這個分頁。"
+    "message": "這款免費應用程式可在這台電腦上顯示舊版網站。只需安裝一次，再回到這個分頁。"
   },
   "publisher": {
     "message": "執行前，請確認安裝程式的數位簽章有效。"
@@ -213,7 +213,7 @@
     "message": "在這台電腦上執行"
   },
   "controlWarning": {
-    "message": "請只開啟您信任的網站。網站可能會在這台電腦上執行程式。"
+    "message": "網站可能會在這台電腦上執行程式。請只開啟您信任的網站。"
   },
   "hiddenTitle": {
     "message": "檢視器未顯示"
@@ -225,10 +225,10 @@
     "message": "完整網址中，網站名稱後面可能包含搜尋字詞或登入碼。"
   },
   "unverified": {
-    "message": "無法確認目標網站，已停止"
+    "message": "無法確認目標網站"
   },
   "unsupported": {
-    "message": "不支援此導覽方式，已停止"
+    "message": "不支援此跳轉方式"
   },
   "originHintApproved": {
     "message": "可以瀏覽此網站以及您允許的其他 HTTPS 網站。"
@@ -249,7 +249,7 @@
     "message": "預設模式"
   },
   "modeHint": {
-    "message": "預設使用這台電腦的設定。只有在網站需要時才變更模式。"
+    "message": "網站指定版本時才需變更。"
   },
   "modeConfirm": {
     "message": "要以所選模式重新開啟原始網址嗎？尚未儲存的輸入內容會遺失，而且可能需要重新登入。"
@@ -331,5 +331,44 @@
   },
   "editAddress": {
     "message": "輸入其他網址"
+  },
+  "navHelp": {
+    "message": "如果您知道並信任最終的 HTTPS 網址，請在新分頁中直接輸入。您可能需要重新登入。"
+  },
+  "detachHere": {
+    "message": "在獨立視窗中開啟"
+  },
+  "installNext": {
+    "message": "下載完成後，請執行安裝程式。安裝後回到這個分頁，系統會自動檢查連線。"
+  },
+  "slowHelp": {
+    "message": "請再等一下，或結束工作階段後重新輸入網址。"
+  },
+  "typedSite": {
+    "message": "即將開啟的網站"
+  },
+  "startupTitle": {
+    "message": "無法檢查這個分頁"
+  },
+  "startupInfo": {
+    "message": "無法從 Chrome 取得分頁資訊。尚未將網址傳送至應用程式，請再試一次。"
+  },
+  "stopShort": {
+    "message": "結束"
+  },
+  "popupAllow": {
+    "message": "允許彈出式視窗"
+  },
+  "modeReopenIn": {
+    "message": "以 {mode} 模式重新開啟"
+  },
+  "attaching": {
+    "message": "正在移回分頁…"
+  },
+  "attachDelayed": {
+    "message": "檢視器尚未回應。請查看獨立視窗或再試一次。"
+  },
+  "addressTooLong": {
+    "message": "網址過長。請輸入較短的網址。"
   }
 }

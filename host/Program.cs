@@ -7,6 +7,46 @@ namespace CompatTab
 {
     internal static class Program
     {
+        // Start can pump messages. Hold the one outstanding dispatch until it
+        // returns. On disconnect, Stop invalidates that dispatch and Close replaces it.
+        sealed class Startup
+        {
+            readonly object gate = new object();
+            bool finished;
+            Control dispatcher;
+            Action pending;
+
+            internal void Post(Action action)
+            {
+                lock (gate)
+                {
+                    if (!finished) { pending = action; return; }
+                }
+                if (dispatcher != null) dispatcher.BeginInvoke(action);
+            }
+
+            internal void Finish(Control ready)
+            {
+                lock (gate)
+                {
+                    dispatcher = ready; // null if startup failed or the viewer already closed
+                    finished = true;
+                    Monitor.Pulse(gate);
+                }
+                if (ready != null && pending != null) ready.BeginInvoke(pending);
+            }
+
+            // Only a full queue needs to wait. Until Start returns the UI cannot
+            // drain it, so the normal stall timeout would be premature.
+            internal void WaitUntilReady()
+            {
+                lock (gate)
+                {
+                    while (!finished) Monitor.Wait(gate);
+                }
+            }
+        }
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -50,23 +90,25 @@ namespace CompatTab
                     using (var dispatcher = new Control())
                     {
                         dispatcher.CreateControl();
-                        var pump = direct ? null : new CommandPump(action => dispatcher.BeginInvoke(action), form.Receive);
+                        var startup = direct ? null : new Startup();
+                        var pump = direct ? null : new CommandPump(startup.Post, form.Receive);
+                        bool run = false, closed = false;
                         form.FormClosed += (sender, ev) =>
                         {
+                            closed = true;
                             if (pump != null) pump.Stop();
-                            Application.ExitThread();
+                            if (run) Application.ExitThread();
                         };
-                        form.Start(first);
                         if (pump != null)
                         {
                             var uiThread = Thread.CurrentThread;
                             var reader = new Thread(() =>
                             {
-                                try { pump.Read(input); }
+                                try { pump.Read(input, startup.WaitUntilReady); }
                                 catch
                                 {
                                     // EOF, invalid input or a stalled full queue ends this session.
-                                    try { dispatcher.BeginInvoke(new Action(form.Close)); }
+                                    try { startup.Post(form.Close); }
                                     catch (InvalidOperationException) { }
                                 }
                                 // FormClosed also stops the pump. Even when Read returns normally,
@@ -77,7 +119,18 @@ namespace CompatTab
                             reader.IsBackground = true;
                             reader.Start();
                         }
-                        Application.Run();
+                        // Start itself may close or dispose the viewer in a nested loop.
+                        try
+                        {
+                            form.Start(first);
+                            run = !closed && !form.IsDisposed;
+                        }
+                        finally
+                        {
+                            if (!run && pump != null) pump.Stop();
+                            if (startup != null) startup.Finish(run ? dispatcher : null);
+                        }
+                        if (run) Application.Run();
                     }
                 }
                 return 0;

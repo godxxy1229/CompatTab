@@ -33,8 +33,10 @@ const address=s=>"http://127.0.0.1:"+s.address().port+"/";
 async function run(){
   for(const s of [first,second]){s.listen(0,"127.0.0.1");await once(s,"listening");}
   const visible=process.argv.includes("--fullscreen");
+  const stress=visible&&process.argv.includes("--stress");
   const proc=spawn(path.join(__dirname,"../bin/engine-test/CompatTab.exe"),[address(first),address(second),...(visible?["fullscreen"]:[])],
-    {windowsHide:!visible,timeout:35000,stdio:["ignore","pipe","inherit"]});
+    {windowsHide:!visible,timeout:stress?180000:35000,stdio:["ignore","pipe","inherit"],
+      env:{...process.env,COMPATTAB_ENGINE_STRESS:stress?"1":"0"}});
   const chunks=[];
   proc.stdout.on("data",c=>chunks.push(c));
   const [code]=await once(proc,"close");
@@ -71,6 +73,11 @@ async function run(){
     assert(states.some(s=>s.window&&s.canAttach===true));
     assert(states.every(s=>s.window||!s.canAttach));
     assert(states.some((s,i)=>i>0&&!s.window&&s.shown&&states[i-1].window),"viewer returns to tab");
+    if (stress) {
+      const count=states.filter((s,i)=>i>0&&!s.window&&s.shown&&states[i-1].window).length;
+      assert.ok(count>=100,"a successful return must also be visible to the extension");
+      console.log("PASS 100 returns reported over the native connection");
+    }
     assert.equal(states.at(-1).window,true);
     assert.equal(states.at(-1).canAttach,false,"no return offered after the main page closes");
     const notice=states.findIndex((s,i)=>s.page==="popup"&&!s.popups&&states[i-1]?.page==="blocked");

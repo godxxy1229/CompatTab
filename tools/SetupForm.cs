@@ -118,6 +118,8 @@ namespace CompatTab
             {
                 header, headerLine, stateMark, stateTitle, stateDetail, options, line, ieOption, ieHint, footer
             });
+            foreach (Control field in new Control[] { languages, options, ieOption })
+                field.Enter += (sender, args) => content.ScrollControlIntoView((Control)sender);
             Controls.AddRange(new Control[] { primary, close, content, remove, barLine });
             autoClose.Tick += (sender, args) =>
             {
@@ -171,10 +173,16 @@ namespace CompatTab
         void ChangeLanguage(int language)
         {
             text = new SetupText(language);
+            using (Font system = SystemFonts.MessageBoxFont) SetTextSize(system.SizeInPoints);
+        }
+
+        void SetTextSize(float points)
+        {
+            points = Math.Max(9f, points);
             Font oldBody = body, oldBold = bold, oldLarge = large;
-            body = new Font(text.FontName, 9f);
-            bold = new Font(text.FontName, 12f, FontStyle.Bold);
-            large = new Font(text.FontName, 15f, FontStyle.Bold);
+            body = new Font(text.FontName, points);
+            bold = new Font(text.FontName, points + 3f, FontStyle.Bold);
+            large = new Font(text.FontName, points + 6f, FontStyle.Bold);
             Font = body;
             title.Font = large;
             stateTitle.Font = bold;
@@ -314,7 +322,7 @@ namespace CompatTab
             line.Visible = ieOption.Visible = ieHint.Visible = footer.Visible = canInstall && expanded;
             ieOption.Enabled = canInstall;
             languages.Enabled = true;
-            Arrange(canInstall);
+            Arrange(canInstall, canRemove);
             ResumeLayout(true);
         }
 
@@ -371,11 +379,11 @@ namespace CompatTab
             area.Width -= area.X;
             using (var brush = new SolidBrush(ieOption.BackColor)) graphics.FillRectangle(brush, area);
             TextRenderer.DrawText(graphics, ieOption.Text, ieOption.Font, area, SystemColors.GrayText,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak);
         }
 
         // Keep the actions in view on short screens. Reflow the text before resorting to scrolling.
-        void Arrange(bool canInstall)
+        void Arrange(bool canInstall, bool canRemove)
         {
             if (AutoScroll) AutoScrollPosition = Point.Empty;
             Rectangle work = Screen.FromControl(this).WorkingArea;
@@ -383,14 +391,22 @@ namespace CompatTab
             bool compact = work.Width - frame.Width < S(380);
             int margin = S(compact ? 12 : 24), gap = S(8), hairline = Math.Max(1, S(1));
             int working = ButtonWidth(text[SetupMessage.Working], 0);
-            int mainWidth = Math.Max(working, ButtonWidth(primary.Text, compact ? 100 : 124));
-            int removeWidth = Math.Max(working, ButtonWidth(remove.Text, compact ? 76 : 92));
+            int mainWidth = canInstall ? Math.Max(working, ButtonWidth(primary.Text, compact ? 100 : 124)) : 0;
+            int removeWidth = canRemove ? Math.Max(working, ButtonWidth(remove.Text, compact ? 76 : 92)) : 0;
             int closeWidth = ButtonWidth(close.Text, compact ? 76 : 92);
-            // The longer copy-specific removal button never shares a row with Install.
-            int minWidth = 2 * margin + removeWidth + gap + closeWidth + (canInstall ? mainWidth + gap : 0);
+            // Keep Close on the right. Move actions up a row before scrolling the whole window.
+            int minWidth = 2 * margin + Math.Max(S(200), Math.Max(mainWidth, closeWidth));
             int pageWidth = Math.Max(minWidth, Math.Min(S(580), work.Width - frame.Width));
+            removeWidth = Math.Min(removeWidth, pageWidth - 2 * margin);
+            int closeLeft = pageWidth - margin - closeWidth;
+            bool stackMain = canInstall && closeLeft - gap - mainWidth < margin;
+            int mainLeft = (stackMain ? pageWidth - margin : closeLeft - gap) - mainWidth;
+            bool stackRemove = canRemove && margin + removeWidth + gap > (canInstall ? mainLeft : closeLeft);
             int height = Math.Max(S(32), body.Height + S(12)), padding = S(14);
+            int removeHeight = stackRemove ? Math.Max(height, WrappedHeight(remove, removeWidth - S(16)) + S(10)) : height;
             int available = work.Height - frame.Height - hairline - 2 * padding - height;
+            if (stackMain) available -= height + gap;
+            if (stackRemove) available -= removeHeight + gap;
             if (pageWidth + frame.Width > work.Width) available -= SystemInformation.HorizontalScrollBarHeight;
             available = Math.Max(S(64), available);
 
@@ -401,7 +417,7 @@ namespace CompatTab
             if (needed > available)
                 needed = ArrangeContent(pageWidth - SystemInformation.VerticalScrollBarWidth, margin, canInstall);
             // Keep Close in place while the completion message replaces the options.
-            int extra = Math.Min(content.Height, available) - needed;
+            int extra = Math.Min(close.Top - padding - hairline, available) - needed;
             if (lastAction == LastAction.Installed && extra > 0)
             {
                 stateTitle.Top += extra / 2;
@@ -412,14 +428,19 @@ namespace CompatTab
             content.SetBounds(0, 0, pageWidth, Math.Min(needed, available));
             content.AutoScrollMinSize = new Size(0, needed);
             content.ResumeLayout(true);
-            if (scroll.Y < 0 && lastAction == LastAction.None)
+            if (ActiveControl == languages) content.ScrollControlIntoView(languages);
+            else if (scroll.Y < 0 && lastAction == LastAction.None)
                 content.AutoScrollPosition = new Point(0, -scroll.Y);
+            else if (stateDetail.Bottom > content.ClientSize.Height)
+                content.AutoScrollPosition = new Point(0, stateTitle.Top - gap);
 
             barLine.SetBounds(0, content.Bottom, pageWidth, hairline);
             int y = barLine.Bottom + padding;
-            remove.SetBounds(margin, y, removeWidth, height);
-            close.SetBounds(pageWidth - margin - closeWidth, y, closeWidth, height);
-            primary.SetBounds(close.Left - gap - mainWidth, y, mainWidth, height);
+            remove.SetBounds(margin, y, removeWidth, removeHeight);
+            if (stackRemove) y += removeHeight + gap;
+            primary.SetBounds(mainLeft, y, mainWidth, height);
+            if (stackMain) y += height + gap;
+            close.SetBounds(closeLeft, y, closeWidth, height);
             FitPage(work, new Size(pageWidth, close.Bottom + padding));
             Invalidate();
         }
@@ -432,14 +453,21 @@ namespace CompatTab
             // Windows supplies the icon at 32 px per 96 DPI. The same size here keeps it sharp.
             int left = margin + S(32) + S(14);
             int headerWidth = right - left - S(8);
-            int languageWidth = Math.Min(S(126), Math.Max(S(88), headerWidth - title.PreferredWidth - S(20)));
-            headerWidth -= languageWidth;
+            int languageWidth = S(88);
+            foreach (string name in SetupText.LanguageNames)
+                languageWidth = Math.Max(languageWidth, TextRenderer.MeasureText(name, body).Width + SystemInformation.VerticalScrollBarWidth + S(8));
+            bool below = headerWidth < title.PreferredWidth + languageWidth;
+            if (!below) languageWidth = Math.Max(languageWidth, Math.Min(S(126), headerWidth - title.PreferredWidth - S(20)));
+            headerWidth = below ? right - left : headerWidth - languageWidth;
             int titleBottom = PlaceText(title, left, S(14), headerWidth);
             int subtitleBottom = PlaceText(subtitle, left, titleBottom + S(2), headerWidth);
-            header.SetBounds(0, 0, pageWidth, Math.Max(S(80), subtitleBottom + S(14)));
+            int headerHeight = Math.Max(S(80), subtitleBottom + S(14));
+            if (below) headerHeight += languages.Height + S(8);
+            header.SetBounds(0, 0, pageWidth, headerHeight);
             headerLine.SetBounds(0, header.Bottom, pageWidth, hairline);
-            logo.SetBounds(margin, (header.Height - S(32)) / 2, S(32), S(32));
-            languages.SetBounds(right - languageWidth, (header.Height - languages.Height) / 2, languageWidth, languages.Height);
+            logo.SetBounds(margin, below ? S(14) : (header.Height - S(32)) / 2, S(32), S(32));
+            languages.SetBounds(below ? left : right - languageWidth, below ? subtitleBottom + S(8) :
+                (header.Height - languages.Height) / 2, languageWidth, languages.Height);
 
             int column = margin + S(20), width = right - column;
             int y = PlaceText(stateTitle, column, headerLine.Bottom + S(20), width) + S(4);
@@ -447,12 +475,14 @@ namespace CompatTab
             y = PlaceText(stateDetail, column, y, width) + S(12);
             if (canInstall)
             {
-                options.SetBounds(column - S(8), y, TextRenderer.MeasureText(options.Text, body).Width + S(16), S(28));
+                int optionWidth = Math.Min(width + S(8), TextRenderer.MeasureText(options.Text, body).Width + S(16));
+                int optionHeight = WrappedHeight(options, optionWidth - S(16)) + S(10);
+                options.SetBounds(column - S(8), y, optionWidth, Math.Max(S(28), optionHeight));
                 y = options.Bottom + S(10);
                 if (expanded)
                 {
                     line.SetBounds(margin, y, right - margin, hairline);
-                    int checkHeight = ieOption.GetPreferredSize(new Size(right - margin, 0)).Height;
+                    int checkHeight = WrappedHeight(ieOption, width) + S(6);
                     ieOption.SetBounds(margin, line.Bottom + S(14), right - margin, Math.Max(S(24), checkHeight));
                     y = PlaceText(ieHint, column, ieOption.Bottom + S(1), width) + S(14);
                     y = PlaceText(footer, column, y, width) + S(20);
@@ -505,6 +535,13 @@ namespace CompatTab
         int ButtonWidth(string caption, int minimum)
         {
             return Math.Max(S(minimum), TextRenderer.MeasureText(caption, body).Width + S(24));
+        }
+
+        // ButtonBase.GetPreferredSize can report one line even when the caption wraps.
+        int WrappedHeight(ButtonBase button, int width)
+        {
+            return TextRenderer.MeasureText(button.Text, body, new Size(width, 0),
+                TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak).Height;
         }
 
         async void Run(bool installing)
@@ -605,7 +642,8 @@ namespace CompatTab
                 : text[SetupMessage.ConfirmRemove];
             if (MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            // Reactivation after the dialog can change which copy the button refers to.
+            // Another setup can change which copy this means without an Activated event.
+            RefreshStatus();
             if (remove.Enabled && SameInstallation(requested, status)) Run(false);
         }
 

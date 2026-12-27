@@ -77,6 +77,12 @@ namespace CompatTab
             "请输入网站地址。", "請輸入網站網址。"); } }
         internal static string AddressError { get { return Pick(
             "Address error", "주소 오류", "アドレス エラー", "地址错误", "網址錯誤"); } }
+        internal static string AddressTooLong { get { return Pick(
+            "This address is too long. Enter a shorter one.",
+            "주소가 너무 깁니다. 더 짧은 주소를 입력하세요.",
+            "アドレスが長すぎます。短いアドレスを入力してください。",
+            "网址过长。请输入较短的网址。",
+            "網址過長。請輸入較短的網址。"); } }
         internal static string BadAddress { get { return Pick(
             "Check the address. Enter any user name and password on the page itself.",
             "주소를 확인하세요. 아이디와 암호는 페이지에서 입력하세요.",

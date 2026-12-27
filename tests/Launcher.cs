@@ -102,6 +102,38 @@ namespace CompatTab
                 Check(error.Text.Contains(Strings.AddressError) && error.ForeColor==SystemColors.ControlText,"contrast error label");
         }
 
+        static void CheckLanguageChange(Font font,float scale,Rectangle work,int[] modes)
+        {
+            Strings.SetLanguage("ko");
+            using (var dialog=new Launcher(modes,0))
+            {
+                var controls=Controls(dialog);
+                var language=controls.OfType<ComboBox>().OrderBy(c=>c.TabIndex).Last();
+                var url=controls.OfType<TextBox>().Single();
+                url.Text="two words";
+                Click(dialog.AcceptButton);
+                dialog.Arrange(scale,work,font);
+                dialog.ActiveControl=language;
+                float pixels=dialog.Font.Size;
+                var bounds=controls.Select(c=>c.Bounds).ToArray();
+                int korean=language.SelectedIndex;
+                dialog.Location=new Point(work.Left+(work.Width-dialog.Width)/2,work.Bottom-dialog.Height);
+                Point start=dialog.Location;
+                language.SelectedIndex=Array.IndexOf(Strings.Codes,"ja");
+                Check(dialog.Location==new Point(start.X,Math.Min(start.Y,work.Bottom-dialog.Height)),
+                    "language change keeps actions on screen without recentering");
+                CheckLayout(dialog,work.Size);
+                Point moved=dialog.Location;
+                language.SelectedIndex=korean;
+                Check(dialog.Location==moved && work.Contains(dialog.Bounds),"keep a fitting window in place");
+                Check(dialog.Font.Size==pixels && bounds.SequenceEqual(controls.Select(c=>c.Bounds)),
+                    "returning to Korean restores font and layout");
+                Check(dialog.ActiveControl==language && url.Text=="two words" && dialog.DialogResult==DialogResult.None,
+                    "changing language keeps focus and does not submit");
+                CheckLayout(dialog,work.Size);
+            }
+        }
+
         static void Exercise(int[] modes,Font system)
         {
             var area=new Size(1024,560);
@@ -117,7 +149,7 @@ namespace CompatTab
                 var open=(Button)dialog.AcceptButton;
                 var cancel=(Button)dialog.CancelButton;
                 Check(dialog.AccessibleRole==AccessibleRole.Dialog && dialog.ActiveControl==url,"address gets focus");
-                Check(url.Text=="" && url.MaxLength==4096 && url.AutoCompleteMode==AutoCompleteMode.None,"empty private entry");
+                Check(url.Text=="" && url.MaxLength>4096 && url.MaxLength<=8192 && url.AutoCompleteMode==AutoCompleteMode.None,"bounded private entry with overflow detection");
                 Check(Shown(mode)==(modes.Length>0) && Shown(language),"mode availability");
                 Check(mode.Items.Cast<string>().Skip(1).SequenceEqual(modes.Reverse().Select(n=>"IE "+n)),"mode order");
                 Check(mode.SelectedIndex==(modes.Length==0 ? 0 : 2),"initial mode");
@@ -165,6 +197,14 @@ namespace CompatTab
                     language.SelectedIndex=(i+1)%Strings.Codes.Length;
                     CheckError(url,error,Strings.EmptyAddress);
                     language.SelectedIndex=i;
+                    foreach (string oversized in new[]{"http://office/".PadRight(url.MaxLength,'a'),"http://office/"+new string('가',460)})
+                    {
+                        url.Text=oversized;
+                        Click(open);
+                        CheckError(url,error,Strings.AddressTooLong);
+                        Check(dialog.DialogResult==DialogResult.None && url.SelectionLength==url.Text.Length &&
+                            open.Bounds==before,"oversized paste stays selected and never opens its prefix");
+                    }
                     url.Text="two words";
                     Click(open);
                 }
@@ -193,6 +233,8 @@ namespace CompatTab
                 {
                     Exercise(new int[0],font);
                     Exercise(new[]{7,9,11},font);
+                    CheckLanguageChange(font,1.25f,new Rectangle(0,0,320,480),new int[0]);
+                    CheckLanguageChange(font,2.5f,new Rectangle(-800,-120,800,480),new[]{7,9,11});
                     foreach (string locale in Strings.Codes)
                     {
                         CheckSizes(locale,font,new int[0]);

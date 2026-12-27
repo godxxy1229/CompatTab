@@ -146,6 +146,12 @@ namespace CompatTab
                     Same(null,JavaSupport.Detect(browser.Document,required=>{asked=true;return "fake";}),"IE "+mode+" other "+html);
                     Check(!asked,"IE "+mode+" registry is not read without an applet");
                 }
+                string incomplete="application/x-java-applet"+new string(' ',256)+"other";
+                foreach (var markup in new[]{Object("type='"+incomplete+"'"),"<embed type='"+incomplete+"' />"})
+                {
+                    Load(browser,mode,markup);
+                    Same(null,JavaSupport.Detect(browser.Document,required=>"unexpected"),"IE "+mode+" incomplete media type");
+                }
                 Same(mode,Mode(browser.Document).ToString(),"document mode");
                 Check(browser.DocumentTitle=="Inert","IE "+mode+" scripts stay off");
             }
@@ -194,6 +200,37 @@ namespace CompatTab
             }
             Load(browser,"11",Object("classid='clsid:"+version+@"\Other'"));
             Same(null,JavaSupport.Detect(browser.Document,required=>"unexpected"),"no lookup for a class with a path");
+
+            Fallbacks((html,child)=>{
+                Load(browser,"11",html);
+                if (child!=null) Fill(browser.Document,0,child);
+                return JavaSupport.Detect(browser.Document,required=>
+                    required.HasValue ? required.Value.ToString("B").ToUpperInvariant() : "generic");
+            });
+        }
+
+        // Supply a detector for the document and optional first frame so these
+        // fixtures can also run on an in-memory DOM without a WebBrowser.
+        static void Fallbacks(Func<string,string,string> detect)
+        {
+            const string version="CAFEEFAC-0016-0000-FFFF-ABCDEFFEDCBA", mime="application/x-java-applet";
+            string pinned=Object("classid='clsid:"+version+"'"), exact="{"+version+"}";
+            string applet="<applet>"+Repeat("<param name='color' value='red' />",11)+
+                "<param name='java_code' value='Main.class' /></applet>";
+            string many=Repeat(applet,20); // 260 visits if every fallback is inspected.
+            Same(exact,detect(many+pinned,null),"repeated applet parameters cannot hide a versioned object");
+            string embeds="<embed type='"+mime+"' />"+Repeat("<embed type='application/pdf' />",JavaSupport.MaxElements);
+            Same(exact,detect(embeds+"<iframe></iframe>",many+pinned),"keep looking for a version across frames");
+
+            string filler=Repeat(Object("type='application/pdf'"),JavaSupport.MaxElements-1);
+            Same("generic",detect("<applet code='Main.class'></applet>"+filler+pinned,null),
+                "a generic match does not reset the element limit");
+            string padding=new string(' ',256);
+            Same(null,detect(Object("type='"+mime+padding+"other'"),null),"truncated MIME token");
+            Same(null,detect("<applet><param name='code"+padding+"other' value='x' /></applet>",null),
+                "truncated parameter name");
+            Same("generic",detect(Object("type='"+mime+";version=1.6;extra="+new string('x',300)+"'"),null),
+                "complete MIME token with long parameters");
         }
 
         static void Limits(InertBrowser browser)
